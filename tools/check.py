@@ -21,7 +21,7 @@ Comprueba:
   - que data/pois.json tenga ids únicos y que cada recorrido apunte a lugares que existen;
   - que lo que modelo3d/ y tools/ copian de la página siga igual (modelo3d_contratos: el contorno y los prados de la plaza,
     LEJOS, config/fachadas.json, data/plaza-osm.json, los tipos de config/autos.json contra auto.gd, las fórmulas del
-    relieve de tools/relieve.py);
+    relieve de tools/relieve.py), y que cada script y sombreador de modelo3d/ tenga su .uid (modelo3d_uids);
   - que el script de dist/assets/ compile (node --check; el error da el archivo de src/ y la línea, con build.where()),
     que cada archivo que pide dist/index.html (src, href, srcset y lo que pide desde JS en assets/) exista en dist/, y que
     dist/assets/ no tenga otros;
@@ -130,6 +130,19 @@ def _nums(text, name, src):
     m = re.search(r'\b' + name + r'\s*:?=\s*(?:\w+\()?\[([^\[\]]*)\]', text)
     if not m: raise ValueError(f'{src}: no encuentro {name}')
     return [float(x) for x in re.findall(r'-?\d+(?:\.\d+)?', m.group(1))]
+
+def modelo3d_uids(fail):
+    """Every script and shader of modelo3d/ in git has its .uid in git too. Godot writes the .uid when it first imports
+    the file; without it in git, each checkout makes up its own (untracked files in a project that brings this one as
+    a submodule, and a different uid in each copy)."""
+    r = subprocess.run(['git', 'ls-files', '--cached', '--others', '--exclude-standard', 'modelo3d'], cwd=ROOT,
+                       capture_output=True, text=True)
+    en = set(r.stdout.split('\n'))
+    for f in sorted(en):
+        if f.endswith(('.gd', '.gdshader', '.gdshaderinc')) and f + '.uid' not in en:
+            fail(f'{f}: falta {f}.uid (Godot lo escribe al importar el archivo: `/Applications/Godot.app/Contents/MacOS/Godot '
+                 f'--headless --path modelo3d --import`, y va en git junto al archivo)')
+
 
 def modelo3d_contratos(fail):
     """What the 3D model (modelo3d/) and the tools copy from the page, compared with it: the plaza's outline and lawns, how
@@ -375,6 +388,7 @@ def main(dist=True):
     for check in PIPELINE: check(fail)
     hitos_spec.revisar(fail)
     modelo3d_contratos(fail)  # calidad-tools
+    modelo3d_uids(fail)
 
     for m in bad: print('FALLA:', m)
     print(f'check: {len(bad)} fallas' if bad else f'check: ok ({(time.time()-t0)*1000:.0f} ms)')
