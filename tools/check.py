@@ -31,7 +31,7 @@ Comprueba:
   - las fichas de los hitos (config/hitos/<id>.json; pipeline/hitos_spec.py revisar): sus campos, que cada pieza y cada
     plantilla de fachada cite una fuente de la ficha o diga que es aproximada, que cada fuente tenga fecha y licencia y
     esté en docs/FUENTES.md, que el modelo de cerca tenga una función por cada pieza propia, que el hito de la página
-    lea la ficha (hitoSpec) y que la copia de modelo3d/datos/hitos/, si está, sea la misma (`make datos3d`).
+    lea la ficha (hitoSpec) y que la copia modelo3d/datos/hito-<id>.json, si está, sea la misma (`make datos3d`).
 Termina con código 1 y una línea por falla. No reemplaza a `make smoke` (carga la página en Chromium y revisa la
 generación) ni a `python pipeline/usos.py check` (~8 s; avisos sobre los usos de suelo). `make check` corre además las
 pruebas de tests/ y compileall.

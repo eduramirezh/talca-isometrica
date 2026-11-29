@@ -8,7 +8,7 @@
 
 Una ficha la leen los dos dibujos del hito: la página (build.py pone pagina() en DATA.hitos; src/js/hitos/<id>.js la
 toma con hitoSpec('<id>')) y el modelo de cerca del 3D (modelo3d/modelos/<modelo>.gd, que extiende
-modelos/entorno/hito.gd y lee la copia de modelo3d/datos/hitos/, que hace `make datos3d`). Cada lado conserva su
+modelos/entorno/hito.gd y lee la copia modelo3d/datos/hito-<id>.json, que hace `make datos3d`). Cada lado conserva su
 código de dibujo; lo que comparten es esto:
 
   id, nombre     el id es el del archivo (y el de pois.py, si es un lugar)
@@ -44,13 +44,13 @@ TEXTO = ('_', 'nota', 'aprox', 'f')   # lo que la página no necesita de una pie
 COMUNES = {'tipo', 'f', 'nota', 'aprox', 'osm', 'pagina', 'm3d'}
 TIPOS = {
     'propia': None,   # cualquier medida: la lee su función
-    'cuerpo': {'planta', 'caja', 'h', 'muro', 'mat', 'lados', 'techo', 'tapa', 'colision'},
+    'cuerpo': {'planta', 'caja', 'h', 'muro', 'mat', 'lados', 'techo'},
     'suelo': {'planta', 'caja', 'h', 'color', 'mat'},
 }
-FACHADA = {'f', 'nota', 'aprox', 'bahia', 'n', 'alto', 'zocalo', 'pilastras', 'bandas', 'vanos', 'cornisa', 'pretil',
-           'color', 'mat', 'grueso', 'remate'}
+FACHADA = {'f', 'nota', 'aprox', 'bahia', 'n', 'alto', 'grueso', 'zocalo', 'pilastras', 'bandas', 'vanos', 'cornisa',
+           'color', 'mat', 'remate'}
 VANOS = ('ventana', 'puerta', 'cortina', 'reja', 'hueco', 'persiana')
-TECHOS = ('plano', 'dos_aguas', 'un_agua', 'cuatro_aguas', 'perfil')
+TECHOS = ('plano', 'dos_aguas', 'perfil')
 HEX = re.compile(r'[0-9a-fA-F]{6}$')
 FECHA = re.compile(r'\d{4}(-\d\d(-\d\d)?)?$')
 
@@ -78,6 +78,7 @@ def pagina(spec):
     s = lado(spec, 'pagina')
     return {'marco': {k: s['marco'][k] for k in ('x', 'y', 'a')}, 'planta': s['planta'], 'colores': s['colores'],
             'piezas': {n: {k: v for k, v in p.items() if k not in TEXTO} for n, p in s['piezas'].items()},
+            'fachadas': {n: {k: v for k, v in p.items() if k not in TEXTO} for n, p in s.get('fachadas', {}).items()},
             **s['pagina']}
 
 
@@ -172,9 +173,13 @@ def revisar(fail, root=ROOT):
             if f"hitoSpec('{f.stem}')" not in t: fail(f'src/js/hitos/{js.name}: tiene ficha ({d}) y no la lee con hitoSpec(\'{f.stem}\')')
             if re.search(r'localFrame\(\s*-?\d', t): fail(f'src/js/hitos/{js.name}: repite el marco con números; lo da hitoSpec(\'{f.stem}\').F')
         # la copia que lee Godot, si está: la misma (make datos3d)
-        copia = root / 'modelo3d' / 'datos' / 'hitos' / f.name
+        copia = root / 'modelo3d' / 'datos' / f'hito-{f.name}'
         if copia.exists() and copia.read_bytes() != f.read_bytes():
-            fail(f'modelo3d/datos/hitos/{f.name} no es la copia de {d}: corra `make datos3d` (el 3D dibujaría la ficha anterior)')
+            fail(f'modelo3d/datos/hito-{f.name} no es la copia de {d}: corra `make datos3d` (el 3D dibujaría la ficha anterior)')
+    # una copia sin ficha: la de un hito que se quitó (make datos3d no borra nada)
+    for c in sorted((root / 'modelo3d' / 'datos').glob('hito-*.json')) if (root / 'modelo3d' / 'datos').is_dir() else []:
+        if not (root / 'config' / 'hitos' / c.name[5:]).exists():
+            fail(f'modelo3d/datos/{c.name} no tiene ficha en config/hitos/: bórrela')
 
 
 def _fuente(x):
@@ -208,10 +213,10 @@ def cmd_hito(i):
 def cmd_fuentes(i):
     """Las fuentes de una ficha como la línea de docs/FUENTES.md."""
     s = specs().get(i) or cli.fail(f'no hay config/hitos/{i}.json')
-    ps = {**s['piezas'], **s.get('fachadas', {})}
+    ps = list(s['piezas'].items()) + [(f'fachada {n}', p) for n, p in s.get('fachadas', {}).items()]
     out = []
     for k, x in s['fuentes'].items():
-        en = ', '.join(n for n, p in ps.items() if k in p.get('f', []))
+        en = ', '.join(n for n, p in ps if k in p.get('f', []))
         nombre = f"«{x['titulo']}»" if x.get('titulo') else f"{x['de']} {x['id']}"
         out.append(f"[{nombre}]({x['url']}) ({_fuente(x)}: {en})")
     print(f"- **{s['nombre']}** (`config/hitos/{i}.json`, que dice qué pieza respalda cada una): " + '; '.join(out) + '.')

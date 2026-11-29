@@ -140,8 +140,9 @@ func hojas(a: Vector2, b: Vector2, s: float, w: float, h0: float, h1: float, pro
 # ---------------------------------------------------------------- techos
 
 # un techo de dos aguas con la cumbrera a lo largo de `eje` ("u" o "v"), sobre la caja (u0, v0)–(u1, v1): alero a h
-# (que sale `alero` m, más abajo, por la pendiente) y cumbrera a h + alto; vuela `vuelo` m sobre los extremos; con
-# hastial, un triángulo de ese color (y material) en cada extremo
+# (que sale `alero` m, más abajo, por la pendiente; o [a un lado, al otro], y negativo: retirado, detrás de un pretil)
+# y cumbrera a h + alto; vuela `vuelo` m sobre los extremos; con hastial, un triángulo de ese color (y material) en
+# cada extremo
 func dos_aguas(eje: String, u0: float, v0: float, u1: float, v1: float, h: float, alto: float, o := {}) -> void:
 	var av := eje == "v"  # la cumbrera corre a lo largo de v, los faldones bajan hacia -u y +u
 	var t0 := u0 if av else v0  # a través
@@ -150,12 +151,13 @@ func dos_aguas(eje: String, u0: float, v0: float, u1: float, v1: float, h: float
 	var l1 := v1 if av else u1
 	var V := func(t: float, l: float, hh: float) -> Vector3: return f.V(t, l, hh) if av else f.V(l, t, hh)
 	var N := func(nt: float, nl: float, ny: float) -> Vector3: return f.N(nt, nl, ny) if av else f.N(nl, nt, ny)
-	var e: float = o.get("alero", 0.5)
+	var al: Variant = o.get("alero", 0.5)
 	var vu: float = o.get("vuelo", 0.3)
 	var col := c(o.get("color", "teja"))
 	var mat: String = o.get("mat", "teja")
 	var tm := (t0 + t1) / 2
 	for sg in [-1.0, 1.0]:
+		var e: float = (al[0] if sg < 0 else al[1]) if al is Array else al
 		var te := (t0 - e) if sg < 0 else (t1 + e)
 		var he := h - alto * e / ((t1 - t0) / 2)
 		m.cara([V.call(te, l0 - vu, he), V.call(te, l1 + vu, he), V.call(tm, l1 + vu, h + alto), V.call(tm, l0 - vu, h + alto)], col, mat, N.call(sg * alto, 0, (t1 - t0) / 2))
@@ -171,15 +173,18 @@ func dos_aguas(eje: String, u0: float, v0: float, u1: float, v1: float, h: float
 			m.cara([V.call(t0, l, h), V.call(t1, l, h), V.call(tm, l, h + alto)], c(o.get("hastial", "ladrillo")), o.get("hastial_mat", "ladrillo"), N.call(0, sl, 0))
 
 
-# un techo de perfil repetido a lo largo de `eje`: `n` tramos iguales, cada uno con el perfil [[d, dh], …] (d m desde
-# el comienzo del tramo, o desde su fin si es negativo; dh sobre h), sus facetas en dos tonos (las planas, en
-# `plano`), y al final de cada tramo un frente vertical que baja a h (`frente`: su color y, con «ventanas», una fila
-# de [paso, ancho, dh0, dh1]); los costados se cierran con `costado`. La nave del Mercado Central: tres tramos de
-# faldón curvo hasta una linterna plana, con el frente vidriado al norte
+# un techo de perfil repetido a lo largo de `eje`: `n` tramos iguales, cada uno un faldón de facetas que sube por
+# `faldon` [[d, h], …] (d m desde el comienzo del tramo, h sobre la base del marco) hasta una linterna plana
+# (`linterna` [ancho, h], al final del tramo) y baja de golpe en un frente vertical hasta el alto del muro (`frente`:
+# su color y, con «ventanas» [paso, ancho, h0, h1], una fila de ellas). Las facetas van en los `colores`, alternados;
+# la linterna, en `plano`, con sus `lucernarios` [inicio, paso, ancho, d0, d1] (franjas de vidrio de ancho m cada
+# paso m, de d0 a d1 m antes del fin del tramo); los costados se cierran con `costado`. La nave del Mercado Central:
+# tres tramos de faldón curvo hasta una linterna, con el frente vidriado al norte
 func perfil(eje: String, u0: float, v0: float, u1: float, v1: float, h: float, o: Dictionary) -> void:
 	var av := eje == "v"
-	var t0 := (u0 if av else v0) - float(o.get("alero", 0.3))
-	var t1 := (u1 if av else v1) + float(o.get("alero", 0.3))
+	var al := float(o.get("alero", 0.3))
+	var t0 := (u0 if av else v0) - al
+	var t1 := (u1 if av else v1) + al
 	var l0 := v0 if av else u0
 	var l1 := v1 if av else u1
 	var V := func(t: float, l: float, hh: float) -> Vector3: return f.V(t, l, hh) if av else f.V(l, t, hh)
@@ -189,41 +194,53 @@ func perfil(eje: String, u0: float, v0: float, u1: float, v1: float, h: float, o
 	var cols: Array = o.get("colores", ["techo", "techo"])
 	var mat: String = o.get("mat", "metal")
 	var fr: Dictionary = o.get("frente", {})
+	var lin: Array = o["linterna"]
 	for k in n:
 		var la := l0 + k * largo
+		var lb := la + largo
 		var pts := []
-		for q in o["perfil"]:
-			pts.append(Vector2(la + q[0] if q[0] >= 0 else la + largo + q[0], h + q[1]))
+		for q in o["faldon"]:
+			pts.append(Vector2(la + q[0], q[1]))
+		pts.append(Vector2(lb - lin[0], lin[1]))
+		pts.append(Vector2(lb, lin[1]))
 		for i in pts.size() - 1:
 			var p: Vector2 = pts[i]
 			var q: Vector2 = pts[i + 1]
 			var plana := absf(q.y - p.y) < 0.01
 			var col := c(o.get("plano", cols[0])) if plana else c(cols[i % cols.size()])
 			m.cara([V.call(t0, p.x, p.y), V.call(t1, p.x, p.y), V.call(t1, q.x, q.y), V.call(t0, q.x, q.y)], col, mat, N.call(0, -(q.y - p.y), q.x - p.x))
-		# el frente: de la punta del perfil hasta h, mirando hacia donde avanza el eje
-		var fin: Vector2 = pts[-1]
-		var fa := Vector2(t1, fin.x) if av else Vector2(fin.x, t0)
-		var fb := Vector2(t0, fin.x) if av else Vector2(fin.x, t1)
+		if o.has("lucernarios"):
+			var lu: Array = o["lucernarios"]
+			var t := t0 + al + float(lu[0])
+			while t + lu[2] <= t1 - al - 0.3:
+				m.cara([V.call(t, lb - lu[3], lin[1] + 0.03), V.call(t + lu[2], lb - lu[3], lin[1] + 0.03), V.call(t + lu[2], lb - lu[4], lin[1] + 0.03),
+					V.call(t, lb - lu[4], lin[1] + 0.03)], c("vidrio"), "vidrio", Vector3.UP)
+				t += lu[1]
+		# el frente: de la linterna hasta el alto del muro, mirando hacia donde avanza el eje
+		var fa := Vector2(t1, lb) if av else Vector2(lb, t0)
+		var fb := Vector2(t0, lb) if av else Vector2(lb, t1)
 		var huecos := []
 		if fr.has("ventanas"):
 			var vn: Array = fr["ventanas"]
-			var s: float = vn[0] / 2.0
-			while s + vn[1] / 2.0 < fa.distance_to(fb):
-				var hq := PackedVector2Array([Vector2(s - vn[1] / 2.0, h + vn[2]), Vector2(s + vn[1] / 2.0, h + vn[2]),
-					Vector2(s + vn[1] / 2.0, h + vn[3]), Vector2(s - vn[1] / 2.0, h + vn[3])])
+			var s: float = al + vn[0] / 2.0
+			while s + vn[1] / 2.0 < fa.distance_to(fb) - al:
+				var hq := PackedVector2Array([Vector2(s - vn[1] / 2.0, vn[2]), Vector2(s + vn[1] / 2.0, vn[2]),
+					Vector2(s + vn[1] / 2.0, vn[3]), Vector2(s - vn[1] / 2.0, vn[3])])
 				m.derrame(f, fa, fb, hq, 0.1, c(fr.get("color", "blanco")).darkened(0.1), "liso", c("vidrio"), "vidrio")
 				huecos.append(hq)
 				s += vn[0]
-		m.muro_vanos(f, fa, fb, h, fin.y, huecos, c(fr.get("color", "blanco")), fr.get("mat", "liso"))
-		# los costados: el perfil cerrado hasta h, en cada extremo
+		m.muro_vanos(f, fa, fb, h, lin[1], huecos, c(fr.get("color", "blanco")), fr.get("mat", "liso"))
+		# los costados: el perfil cerrado hasta el alto del muro, en el plano de cada muro
 		if o.has("costado"):
-			var base := [Vector2(fin.x, h), Vector2(pts[0].x, h)]
 			for sg in [-1.0, 1.0]:
-				var tt := (t0 + 0.3) if sg < 0 else (t1 - 0.3)
-				var cara := []
-				for p in pts + base:
-					cara.append(V.call(tt, p.x, p.y))
-				m.cara(cara, c(o["costado"]), "liso", N.call(sg, 0, 0))
+				var tt := (t0 + al) if sg < 0 else (t1 - al)
+				var lado := []
+				for p in pts:
+					lado.append(V.call(tt, p.x, p.y))
+				lado.append(V.call(tt, lb, h))
+				if pts[0].y > h + 0.001:
+					lado.append(V.call(tt, la, h))
+				m.cara(lado, c(o["costado"]), "liso", N.call(sg, 0, 0))
 
 
 # ---------------------------------------------------------------- de la ficha
@@ -287,7 +304,7 @@ func techo(t: Dictionary, q: PackedVector2Array, h: float) -> void:
 		"dos_aguas":
 			dos_aguas(t.get("eje", "v"), r.position.x, r.position.y, r.end.x, r.end.y, h, t["alto"], t)
 		"perfil":
-			perfil(t.get("eje", "v"), r.position.x, r.position.y, r.end.x, r.end.y, h, t)
+			perfil(t.get("eje", "v"), r.position.x, r.position.y, r.end.x, r.end.y, h - float(t.get("sobre", 0.0)), t)
 
 
 # una banda horizontal (zócalo, faja, cornisa) de z0 a z1 a lo largo de a -> b, que sale sal m y se corta en los
@@ -317,9 +334,10 @@ func banda(a: Vector2, b: Vector2, z0: float, z1: float, sal: float, col: Color,
 # la fachada de un lado a -> b de un cuerpo, de h0 a h1 (o al `alto` de la plantilla: un pretil sobre el alero), según
 # la plantilla T: bahías de ~`bahia` m (o `n`), en cada una los `vanos` (cada uno {tipo, w, h: [z0, z1], arco, en:
 # «cada» bahía, «centro» del lado o [corrimientos desde el centro]}), `zocalo` [alto, color], `bandas` [[z0, z1, sal,
-# color], …], `pilastras` {w, sal, color, h} en cada eje, `cornisa` {h, sal, color, denticulos} y `remate` [[medio
-# ancho, z0, z1], …] (un ático escalonado al medio). `saltar` deja sin vanos ni pilastras los tramos de s que tapa otro
-# cuerpo (un pabellón)
+# color], …], `pilastras` {w, sal, color, h} en cada eje (o `en`: a esos metros del centro), `cornisa` {h, sal, color,
+# denticulos} y `remate` [[medio ancho, z0, z1], …] (un ático escalonado al medio). Si su `alto` pasa el del cuerpo, lo
+# que sobra es un pretil de `grueso` m. `saltar` deja sin vanos ni pilastras los tramos de s que tapa otro cuerpo (un
+# pabellón); un vano de arco con `arquivolta` lleva su anillo blanco de ese ancho
 func fachada(a: Vector2, b: Vector2, h0: float, h1: float, col: Color, mat: String, T: Dictionary, o := {}) -> void:
 	var L := a.distance_to(b)
 	var top: float = T.get("alto", h1)
@@ -349,7 +367,9 @@ func fachada(a: Vector2, b: Vector2, h0: float, h1: float, col: Color, mat: Stri
 		for s in ss:
 			if not fuera.call(s) and s - v["w"] / 2.0 > 0.05 and s + v["w"] / 2.0 < L - 0.05:
 				huecos.append(vano(a, b, v, s, col))
-	m.muro_vanos(f, a, b, h0, top, huecos, col, mat)
+	m.muro_vanos(f, a, b, h0, minf(h1, top), huecos, col, mat)
+	if top > h1:  # el pretil: sobre el alero, con su grueso, su cara de atrás y su canto
+		m.moldura(f, a, b, 0.0, L, h1, top, 0.0, col, mat, -float(T.get("grueso", 0.3)))
 	var era := m.solido
 	m.solido = false
 	if T.has("zocalo"):
@@ -360,8 +380,14 @@ func fachada(a: Vector2, b: Vector2, h0: float, h1: float, col: Color, mat: Stri
 	if T.has("pilastras"):
 		var pl: Dictionary = T["pilastras"]
 		var hw: float = pl.get("w", 0.6) / 2.0
-		for k in nb + 1:
-			var s := k * bw
+		var ejes := []
+		if pl.has("en"):  # a tantos metros del centro del lado
+			for dd in pl["en"]:
+				ejes.append(L / 2 + dd)
+		else:
+			for k in nb + 1:
+				ejes.append(k * bw)
+		for s in ejes:
 			if fuera.call(s):
 				continue
 			m.moldura(f, a, b, maxf(0.0, s - hw), minf(L, s + hw), pl["h"][0], pl["h"][1], pl.get("sal", 0.12), c(pl.get("color", "blanco")))
@@ -468,6 +494,9 @@ func vano(a: Vector2, b: Vector2, v: Dictionary, s: float, muro: Color) -> Packe
 				h += 0.14
 		_:  # hueco
 			m.derrame(f, a, b, hq, prof, derr, "liso", c(v.get("fondo", "oscuro")), "pintura")
+	m.solido = false
+	if arco and v.has("arquivolta"):  # el anillo blanco del arco y sus jambas, de ese ancho
+		archivolta(a, b, s, w / 2, ha, z0, v["arquivolta"], 0.08, c("blanco"))
 	m.solido = era
 	return hq
 

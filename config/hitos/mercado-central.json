@@ -1,0 +1,151 @@
+{
+  "_": "La ficha del Mercado Central: lo medido una sola vez, para el hito de la página (src/js/hitos/mercado-central.js) y su modelo de cerca en 3D (modelo3d/modelos/mercado_central.gd). El formato: pipeline/hitos_spec.py. Alturas en metros sobre la explanada; (u, v) en el marco: u al oriente, v al norte.",
+  "id": "mercado-central",
+  "nombre": "Mercado Central",
+  "osm": {"crujia": "w114237042", "nave": "w110971686", "galpon": "w798984630", "local_nw": "w975735413", "local_ne": "w975735414"},
+  "marco": {"x": 502, "y": -16, "a": 90, "de": "landmark.py frame mercado-central 114237042 110971686 798984630", "ejes": "u = x de grilla (oriente), v = y de grilla (norte): la manzana entre 4 y 5 Oriente, 1 Sur (v = -44) y 1 Norte (v = 62)"},
+  "planta": [[-54, -40], [-49, -44], [51, -44], [54, -41], [54, 62], [-54, 62]],
+  "colores": {
+    "muro": "DCD5C6", "muro_int": "CBC4B5", "blanco": "EFEAE0", "zocalo": "BDB6A8", "oxido": "8A5E48", "oxido2": "79523F",
+    "galpon": "C9C9C1", "galpon2": "B5B7B0", "nave": "CFC8BA", "linterna": "DCD6BF", "faldon": "AEB5A6", "faldon2": "9DA597",
+    "cortina": "5E5A55", "patio": "BDB197"
+  },
+  "fuentes": {
+    "m2018a": {"de": "Commons", "titulo": "Mercado de Talca en Ruinas.jpg", "url": "https://commons.wikimedia.org/wiki/File:Mercado_de_Talca_en_Ruinas.jpg", "fecha": "2018-05-26", "licencia": "CC BY-SA 4.0", "autor": "Bcx22", "muestra": "el frente de 1 Sur en escorzo: los tramos entre pilastras, el local con su cortina y su letrero abajo, la ventana apaisada del altillo, la cornisa con dentículos, el pretil con sus dados; el arco grande del pabellón, con pedestales, y el cierro de malla"},
+    "m2018b": {"de": "Commons", "titulo": "Ruinas del Mercado de Talca 2018.jpg", "url": "https://commons.wikimedia.org/wiki/File:Ruinas_del_Mercado_de_Talca_2018.jpg", "fecha": "2018-05-26", "licencia": "CC BY-SA 4.0", "autor": "Bcx22", "muestra": "el pabellón de 1 Sur de frente: el arco central con su reja en abanico entre dos arcos menores, y el letrero con el render de la restauración"},
+    "m2017": {"de": "Commons", "titulo": "Talca, abandono (37107638631).jpg", "url": "https://commons.wikimedia.org/wiki/File:Talca,_abandono_(37107638631).jpg", "fecha": "2017-02-23", "licencia": "CC BY-SA 2.0", "autor": "RL GNZLZ", "muestra": "un pabellón de calle Oriente: tres arcos entre pilastras, el del medio con una reja de fierro de toda su altura y abanico, los laterales con abanico, paño y cortina; la crujía a su lado, con sus locales"},
+    "m2015": {"de": "Commons", "titulo": "Mural Mercado Talca.JPG", "url": "https://commons.wikimedia.org/wiki/File:Mural_Mercado_Talca.JPG", "fecha": "2015-09-05", "licencia": "CC BY-SA 4.0", "autor": "Xarucoponce", "muestra": "el mural del muro de 1 Norte: paños de colores vivos de piso a coronación"},
+    "m2013a": {"de": "Commons", "titulo": "Mercado municipal.JPG", "url": "https://commons.wikimedia.org/wiki/File:Mercado_municipal.JPG", "fecha": "2013-09-15", "licencia": "CC BY-SA 3.0", "autor": "Miguel De Pablo", "muestra": "un pabellón de esquina de 1 Sur: más alto que la crujía, en ochavo, con un arco de abanico de concha sobre la cortina de cada lado, cornisa y un ático curvo con restos de balaustrada"},
+    "m2013b": {"de": "Commons", "titulo": "Puertas alMercado.JPG", "url": "https://commons.wikimedia.org/wiki/File:Puertas_alMercado.JPG", "fecha": "2013-09-15", "licencia": "CC BY-SA 3.0", "autor": "Miguel De Pablo", "muestra": "la reja de fierro de una entrada: dos hojas de barrotes, un friso y el abanico del medio punto con «1890»"},
+    "mp2018": {"de": "Mapillary", "id": "554205915563758", "url": "https://www.mapillary.com/app/?pKey=554205915563758", "fecha": "2018-02-13", "licencia": "CC BY-SA 4.0", "autor": "kaartcam", "muestra": "el muro de 1 Norte: el mural con arcos pintados, un zócalo bajo y oscuro, la coronación de lata a unos 6 m; los locales de las esquinas, blancos, con celosías cuadradas arriba"},
+    "mp2023": {"de": "Mapillary", "id": "2747133698787849", "url": "https://www.mapillary.com/app/?pKey=2747133698787849", "fecha": "2023-12-03", "licencia": "CC BY-SA 4.0", "autor": "SolutivaSistemas", "muestra": "el frente de 5 Oriente hoy (panorámica): la crujía de unos 7–8 m y el pabellón de unos 10 m en la regla de mapillary.py fachada"},
+    "mp2024": {"de": "Mapillary", "id": "1240674943754660", "url": "https://www.mapillary.com/app/?pKey=1240674943754660", "fecha": "2024-09-28", "licencia": "CC BY-SA 4.0", "autor": "Cristian_Adonay_Baeza", "muestra": "el frente de 5 Oriente hoy (panorámica): el pabellón con su reja y su arco de abanico, las ventanas del altillo en grupos, el color del estuco"},
+    "esri": {"de": "Esri", "titulo": "World Imagery (z19, WorldView-3)", "url": "https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9", "fecha": "2015-03-31", "licencia": "solo consulta", "muestra": "los techos: fierro oxidado en la crujía, un galpón claro al norte y la nave en tres tramos, cada uno un faldón curvo y una linterna"}
+  },
+  "aproximado": "Todas las alturas (no hay un alzado medido: salen de la regla de las panorámicas y de la proporción con los tramos de 4,5 m); los muros de la nave y el estado de su techo (el daño de los incendios de 2014 no se ve en las fuentes); la posición exacta de los pabellones de las calles Oriente; el patio interior. El cierro de obra que rodea el edificio no se dibuja.",
+  "piezas": {
+    "patio": {"tipo": "suelo", "f": ["esri"], "aprox": "escombro y ripio desde el cierre, a ojo", "caja": [-41, -31, 41, 40], "h": 0.3, "color": "patio", "mat": "tierra"},
+    "ala_sur": {
+      "tipo": "cuerpo", "osm": "crujia", "f": ["m2018a", "mp2023", "esri"], "nota": "la crujía de 1 Sur, de 13 m, entre los pabellones de esquina",
+      "caja": [-44, -44, 44, -31], "h": [0, 7.4], "muro": "muro",
+      "lados": [{"fachada": "frente", "saltar": [[36, 51]]}, "-", {"fachada": "patio", "saltar": [[0, 3], [40, 49], [85, 88]]}, "-"],
+      "techo": {"tipo": "dos_aguas", "eje": "u", "alto": 2, "alero": [-0.3, 0.4], "color": "oxido", "cumbrera": "oxido2", "mat": "metal", "hastial": null}
+    },
+    "ala_poniente": {
+      "tipo": "cuerpo", "osm": "crujia", "f": ["mp2018", "esri"], "aprox": "el frente de 4 Oriente repite el de 5 Oriente (sin fotos de frente)",
+      "caja": [-54, -35, -41, 62], "h": [0, 7.4], "muro": "muro",
+      "lados": ["-", {"fachada": "patio", "saltar": [[0, 4], [75, 97]]}, "local_norte", {"fachada": "frente", "saltar": [[46.5, 61.5]]}],
+      "techo": {"tipo": "dos_aguas", "eje": "v", "alto": 2, "alero": [-0.3, 0.4], "vuelo": 0.0, "color": "oxido", "cumbrera": "oxido2", "mat": "metal", "hastial": "muro", "hastial_mat": "liso"}
+    },
+    "ala_oriente": {
+      "tipo": "cuerpo", "osm": "crujia", "f": ["m2017", "mp2023", "mp2024", "esri"],
+      "caja": [41, -35, 54, 62], "h": [0, 7.4], "muro": "muro",
+      "lados": ["-", {"fachada": "frente", "saltar": [[35.5, 50.5]]}, "local_norte", {"fachada": "patio", "saltar": [[0, 22], [93, 97]]}],
+      "techo": {"tipo": "dos_aguas", "eje": "v", "alto": 2, "alero": [0.4, -0.3], "vuelo": 0.0, "color": "oxido", "cumbrera": "oxido2", "mat": "metal", "hastial": "muro", "hastial_mat": "liso"}
+    },
+    "galpon_norte": {
+      "tipo": "cuerpo", "osm": "galpon", "f": ["mp2018", "esri"],
+      "caja": [-41, 40, 41, 62], "h": [0, 6.2], "muro": "muro",
+      "lados": ["patio", "-", "muro_norte", "-"],
+      "techo": {"tipo": "dos_aguas", "eje": "u", "alto": 2.4, "alero": [0.3, 0.1], "vuelo": 0.0, "color": "galpon", "cumbrera": "galpon2", "mat": "metal", "hastial": null}
+    },
+    "esquina_sw": {
+      "tipo": "cuerpo", "osm": "crujia", "f": ["m2013a"], "aprox": "se dibuja como el de la esquina de 5 Oriente, el de la foto",
+      "planta": [[-54, -40], [-49, -44], [-44, -44], [-44, -35], [-54, -35]], "h": [0, 10.2], "muro": "muro",
+      "lados": ["ochavo", "esquina", "liso", "liso", "esquina"], "techo": {"tipo": "plano", "color": "azotea"}
+    },
+    "esquina_se": {
+      "tipo": "cuerpo", "osm": "crujia", "f": ["m2013a"],
+      "planta": [[44, -44], [49, -44], [54, -40], [54, -35], [44, -35]], "h": [0, 10.2], "muro": "muro",
+      "lados": ["esquina", "ochavo", "esquina", "liso", "liso"], "techo": {"tipo": "plano", "color": "azotea"}
+    },
+    "aticos": {"tipo": "propia", "f": ["m2013a"], "aprox": "su alto y su flecha, a ojo; la balaustrada, solo los restos de la foto", "nota": "el ático curvo sobre el ochavo de cada pabellón de esquina, con dados y balaustres a los lados; solo en el 3D", "ancho": 4.4, "alto": [10.2, 11.0], "flecha": 0.9},
+    "pabellon_sur": {
+      "tipo": "cuerpo", "osm": "crujia", "f": ["m2018a", "m2018b"], "nota": "la entrada de 1 Sur, que abre el pasaje a la nave",
+      "caja": [-8, -45, 7, -32], "h": [0, 10.6], "muro": "muro", "lados": ["pabellon", "liso", "liso", "liso"], "techo": {"tipo": "plano", "color": "azotea"}
+    },
+    "pabellon_poniente": {
+      "tipo": "cuerpo", "osm": "crujia", "f": ["m2017"], "aprox": "su posición a lo largo de 4 Oriente; se dibuja como el de 5 Oriente",
+      "caja": [-55, 0.5, -42, 15.5], "h": [0, 10.6], "muro": "muro", "lados": ["liso", "liso", "liso", "pabellon"], "techo": {"tipo": "plano", "color": "azotea"}
+    },
+    "pabellon_oriente": {
+      "tipo": "cuerpo", "osm": "crujia", "f": ["m2017", "mp2024", "mp2023"], "aprox": "su posición a lo largo de 5 Oriente (±3 m)",
+      "caja": [42, 0.5, 55, 15.5], "h": [0, 10.6], "muro": "muro", "lados": ["liso", "pabellon", "liso", "liso"], "techo": {"tipo": "plano", "color": "azotea"}
+    },
+    "pasaje": {
+      "tipo": "cuerpo", "osm": "crujia", "f": ["esri"], "aprox": "su alto",
+      "caja": [-4, -31, 3, -16.5], "h": [0, 6], "muro": "muro_int", "lados": ["-", "liso", "-", "liso"], "techo": {"tipo": "plano", "color": "azotea"}
+    },
+    "nave": {
+      "tipo": "cuerpo", "osm": "nave", "f": ["esri"], "aprox": "sus muros y sus ventanas (no hay fotos de la nave desde el cierre); el techo, de la imagen: tres tramos de sur a norte, cada uno un faldón curvo hasta una linterna con el frente vidriado al norte",
+      "caja": [-26, -16.5, 27, 32.5], "h": [0, 10], "muro": "nave",
+      "lados": [{"fachada": "nave", "saltar": [[22, 29]]}, "nave", "nave", "nave"],
+      "techo": {"tipo": "perfil", "eje": "v", "n": 3, "faldon": [[0, 10], [4, 11.6], [8, 12.8]], "linterna": [4, 13.6], "colores": ["faldon", "faldon2"], "plano": "linterna",
+        "lucernarios": [2, 6, 3.6, 3.6, 2.6], "frente": {"color": "muro_int", "ventanas": [2.5, 1.6, 10.6, 13.0]}, "costado": "nave", "alero": 0.3, "mat": "metal"}
+    },
+    "mural": {"tipo": "propia", "f": ["m2015", "mp2018"], "aprox": "el dibujo: paños de color y arcos pintados, no el mural real", "nota": "el mural del muro de 1 Norte, en dos franjas de paños",
+      "v": 62, "u": [-40, 40], "h": [0.9, 3.2, 5.4], "anchos": [5, 3, 6, 4, 7, 3, 5, 4], "colores": ["C8553D", "E2B33C", "4F8A8B", "7A9A3B", "B4372C", "3E6D9C", "E9DDC6", "D9822B"]}
+  },
+  "fachadas": {
+    "frente": {
+      "f": ["m2018a", "m2017", "mp2024"], "nota": "la crujía hacia la calle: tramos entre pilastras con un local (cortina) abajo y la ventana del altillo arriba, cornisa con dentículos y pretil",
+      "bahia": 4.5, "alto": 8.4, "grueso": 0.3, "zocalo": [0.9, "zocalo"],
+      "vanos": [{"tipo": "cortina", "w": 3.0, "h": [0.9, 3.5]}, {"tipo": "ventana", "w": 3.0, "h": [4.5, 6.3], "nv": 2, "nh": 0, "marco": "blanco_s"}],
+      "bandas": [[3.8, 4.15, 0.09, "blanco"], [8.05, 8.4, 0.09, "blanco"]],
+      "pilastras": {"w": 0.6, "sal": 0.12, "h": [0, 8.05], "color": "blanco"},
+      "cornisa": {"h": [6.7, 7.2], "sal": 0.3, "color": "blanco", "denticulos": 0.45}
+    },
+    "pabellon": {
+      "f": ["m2017", "m2018b", "m2013b"], "aprox": "el ático escalonado (del render de la restauración, en m2018b)", "nota": "un pabellón de entrada: el arco grande con su reja de fierro entre dos arcos menores con abanico, paño y cortina",
+      "n": 1, "zocalo": [0.9, "zocalo"],
+      "vanos": [{"tipo": "reja", "w": 4.8, "h": [0.9, 8.7], "arco": true, "en": "centro", "arquivolta": 0.6, "prof": 0.5, "abanico": 11},
+        {"tipo": "cortina", "w": 2.0, "h": [0.9, 6.8], "arco": true, "en": [-4.6, 4.6], "arquivolta": 0.4, "abanico": 7}],
+      "bandas": [[9.3, 9.8, 0.09, "blanco"]],
+      "pilastras": {"en": [-7.0, 7.0], "w": 1.0, "sal": 0.12, "h": [0, 10.25], "color": "blanco"},
+      "cornisa": {"h": [10.25, 10.6], "sal": 0.35, "color": "blanco", "denticulos": 0.5},
+      "remate": [[3.6, 10.6, 11.4], [2.0, 11.4, 12.2]]
+    },
+    "esquina": {
+      "f": ["m2013a"], "nota": "un lado a la calle de un pabellón de esquina: un arco con abanico de concha sobre la cortina",
+      "n": 1, "zocalo": [0.9, "zocalo"],
+      "vanos": [{"tipo": "cortina", "w": 2.6, "h": [0.9, 6.9], "arco": true, "arquivolta": 0.3, "abanico": 9}],
+      "bandas": [[8.9, 9.4, 0.09, "blanco"]],
+      "pilastras": {"en": [-2.5, 2.5], "w": 0.9, "sal": 0.12, "h": [0, 9.85], "color": "blanco"},
+      "cornisa": {"h": [9.85, 10.2], "sal": 0.3, "color": "blanco", "denticulos": 0.5}
+    },
+    "ochavo": {
+      "f": ["m2013a"], "nota": "el ochavo de un pabellón de esquina: el arco mayor, con su abanico",
+      "n": 1, "zocalo": [0.9, "zocalo"],
+      "vanos": [{"tipo": "cortina", "w": 3.0, "h": [0.9, 7.1], "arco": true, "arquivolta": 0.4, "abanico": 9}],
+      "bandas": [[8.9, 9.4, 0.09, "blanco"]],
+      "cornisa": {"h": [9.85, 10.2], "sal": 0.3, "color": "blanco", "denticulos": 0.5}
+    },
+    "patio": {"f": [], "aprox": "no hay fotos del patio desde el cierre: liso, con puertas", "bahia": 8, "vanos": [{"tipo": "puerta", "w": 2.0, "h": [0.3, 3.0]}]},
+    "nave": {
+      "f": [], "aprox": "no hay fotos de la nave desde el cierre: una fila de ventanas de arco y una cornisa",
+      "bahia": 4.2, "zocalo": [1.0, "zocalo"], "vanos": [{"tipo": "ventana", "w": 1.4, "h": [5.2, 8.6], "arco": true, "nv": 1, "nh": 2}],
+      "cornisa": {"h": [9.4, 10.0], "sal": 0.15, "color": "blanco"}
+    },
+    "muro_norte": {"f": ["mp2018"], "nota": "el muro del galpón a 1 Norte, que lleva el mural: zócalo bajo y oscuro y coronación de lata", "zocalo": [0.9, "zocalo_osc"], "cornisa": {"h": [5.95, 6.2], "sal": 0.08, "color": "galpon2"}},
+    "local_norte": {
+      "f": ["mp2018"], "nota": "los locales de las esquinas de 1 Norte: blancos, con cortina abajo y una celosía cuadrada arriba",
+      "bahia": 4.3, "zocalo": [0.9, "zocalo"], "vanos": [{"tipo": "cortina", "w": 2.8, "h": [0.9, 3.5]}, {"tipo": "persiana", "w": 1.6, "h": [4.3, 5.7]}],
+      "cornisa": {"h": [6.9, 7.4], "sal": 0.15, "color": "blanco"}
+    }
+  },
+  "pagina": {"colores": {"blanco_s": "D3CDC0"}, "centro": [0, 8], "alto": 16},
+  "m3d": {
+    "modelo": "mercado_central.gd",
+    "suelo": [502, -8],
+    "colores": {"blanco_s": "CFC9BC", "azotea": "9A958B", "zocalo_osc": "6B665E", "fierro": "4A4744", "vidrio": "39444D", "puerta": "5A4A3A", "oscuro": "161412"},
+    "recortes": [{"planta": 1.6, "capas": ["hitos", "edificios", "ciudad"]}]
+  },
+  "vistas": {
+    "1sur": "--desde 500,-78 --girar 0 --mirar 8",
+    "esquina": "--desde 436,-74 --girar -48 --mirar 8",
+    "5oriente": "--desde 566,-42 --girar 28 --mirar 8",
+    "4oriente": "--desde 432,-8 --girar -90 --mirar 8",
+    "1norte": "--desde 500,64 --girar 180 --mirar 6",
+    "aerea": "--desde 502,-8 --girar 35 --mirar -38 --camara 150"
+  }
+}

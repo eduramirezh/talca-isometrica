@@ -13,12 +13,13 @@ y después de un cambio: dónde pararse frente a un edificio, las capturas y una
       vistas frente a edificios de un tipo (con ese techo, k de FACH: f, g, x, h, s; cuyo lado a la calle es uno de
       --lados; de esa fuente: city, osm, ms, google), repartidas de la plaza hacia afuera
   python3 tools/modelo3d_vistas.py tomar shots/antes [--solo adobe,pobl] [--vista "x=--desde 10,20 --girar 30" …]
-      [--vistas archivo]
+      [--vistas archivo] [--hito catedral]
       una captura por vista con el visor (modelo3d/ver.gd, por tools/godot_oculto.sh --png), a la altura de los ojos
       (--camara 0.01 --mirar 4 si la vista no dice otra cosa; lo que dice cada vista va primero y gana), e imprime la
       línea de fachadas_ciudad.gd (celdas, edificios, triángulos, ms). Sin --vista ni --vistas, las de VISTAS (un tipo
       de edificio cada una, algunas esquinas del centro, dos techos y una de noche: ~8 min); --vistas: un archivo con
-      una vista por línea (nombre=argumentos; # comenta)
+      una vista por línea (nombre=argumentos; # comenta); --hito: las `vistas` de la ficha de ese hito
+      (config/hitos/<id>.json), que es donde se anota desde dónde mirar su modelo de cerca
   uv run tools/modelo3d_vistas.py hoja shots/hoja.jpg shots/antes shots/despues [--ancho 800] -- adobe pobl
       una hoja con las capturas: con un directorio, de a dos por fila; con varios, una columna por vista y una fila
       por directorio (antes sobre después); lo que va después de -- son nombres de vistas
@@ -126,6 +127,11 @@ def buscar(a):
 
 def tomar(a):
     vistas = list(a.vista or [])
+    for h in a.hito or []:
+        f = ROOT / 'config' / 'hitos' / f'{h}.json'
+        if not f.exists():
+            sys.exit(f'modelo3d_vistas.py: no hay {f.relative_to(ROOT)}')
+        vistas += [f'{n}={x}' for n, x in json.load(open(f)).get('vistas', {}).items()]
     if not vistas and not a.vistas:
         vistas = [f'{n}={x}' for n, x in VISTAS]
     if a.vistas:
@@ -226,6 +232,7 @@ def main():
     p.add_argument('dir')
     p.add_argument('--vista', action='append')
     p.add_argument('--vistas')
+    p.add_argument('--hito', action='append')
     p.add_argument('--solo')
     p = sub.add_parser('huellas')
     p.add_argument('--guardar')

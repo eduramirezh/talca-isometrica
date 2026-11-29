@@ -1,4 +1,4 @@
-# La base de un modelo de cerca que tiene ficha (config/hitos/<id>.json, copiada a datos/hitos/ por `make datos3d`;
+# La base de un modelo de cerca que tiene ficha (config/hitos/<id>.json, copiada a datos/hito-<id>.json por `make datos3d`;
 # pipeline/hitos_spec.py dice su formato). Lo medido del hito (el marco, la planta, los colores, las medidas de cada
 # pieza y las fotos que las respaldan) está en la ficha, que lee también el hito de la página (src/js/hitos/<id>.js):
 # el modelo no lo repite. Un modelo es un archivo de modelos/ con el nombre de su ficha (catedral.gd: «catedral»;
@@ -50,7 +50,7 @@ func _init() -> void:
 
 
 static func leer(cual: String) -> Dictionary:
-	var ruta := "res://datos/hitos/%s.json" % cual
+	var ruta := "res://datos/hito-%s.json" % cual
 	var a := FileAccess.open(ruta, FileAccess.READ)
 	if a == null:
 		push_error("hito.gd: falta %s: corra `make datos3d` en la raíz de talca-isometrica" % ruta)

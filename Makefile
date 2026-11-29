@@ -74,8 +74,9 @@ smoke: build lint             ## carga la página en Chromium y falla si hay err
 hooks:                        ## instala .githooks/ (pre-commit = make check; pre-push = make deploy al empujar main a origin, sin bloquear)
 	git config core.hooksPath .githooks
 
-datos3d:                      ## $(M3D)/datos/hitos/: las fichas de los hitos (config/hitos/<id>.json) para sus modelos de cerca en 3D (modelos/entorno/hito.gd); make modelo3d lo corre, y basta este tras editar una ficha
-	mkdir -p $(M3D)/datos/hitos && rm -f $(M3D)/datos/hitos/*.json && cp config/hitos/*.json $(M3D)/datos/hitos/
+datos3d:                      ## $(M3D)/datos/hito-<id>.json: las fichas de los hitos (config/hitos/<id>.json) para sus modelos de cerca en 3D (modelos/entorno/hito.gd); make modelo3d lo corre, y basta este tras editar una ficha
+	mkdir -p $(M3D)/datos
+	for f in config/hitos/*.json; do cp $$f $(M3D)/datos/hito-$$(basename $$f); done
 
 modelo3d: build datos3d       ## modelo3d/mapa/: la comuna en teselas de 500 m, sus árboles, autos, faroles y letreros de las calles (con data/sentidos.json) como datos, sus edificios solos (de 1,8 a 3 km) y lo de lejos (tools/export.py --teselas; ~3 min, ~540 MB); modelo3d/datos/: lo que comparte con la página y el plano de las calles (pipeline/plano.py); y la importación en Godot. Luego: Godot --path modelo3d. M3D=<dir>: a otro proyecto
 	$(PW) tools/export.py --teselas $(M3D)/mapa --comuna --tam 500 --instancias arboles,alamos,autos,autos-ruta5 --faroles --letreros --fachadas --lejos --medio --liviano
