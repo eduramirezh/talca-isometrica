@@ -75,6 +75,7 @@ hooks:                        ## instala .githooks/ (pre-commit = make check; pr
 	git config core.hooksPath .githooks
 
 datos3d:                      ## $(M3D)/datos/hito-<id>.json: las fichas de los hitos (config/hitos/<id>.json) para sus modelos de cerca en 3D (modelos/entorno/hito.gd); make modelo3d lo corre, y basta este tras editar una ficha
+	@for d in datos mapa; do if [ -L $(M3D)/$$d ] && [ ! -e $(M3D)/$$d ]; then echo "make datos3d: $(M3D)/$$d es un enlace roto: apunta a $$(readlink $(M3D)/$$d), que no existe (¿se movió la copia a la que apuntaba?). Rehágalo: ln -sfn <esa copia>/modelo3d/$$d $(M3D)/$$d" >&2; exit 1; fi; done
 	mkdir -p $(M3D)/datos
 	for f in config/hitos/*.json; do cp $$f $(M3D)/datos/hito-$$(basename $$f); done
 

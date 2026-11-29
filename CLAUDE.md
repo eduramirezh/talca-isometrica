@@ -148,4 +148,4 @@ Las demás están en su regla, que se carga al tocar los archivos de su tema. Su
 - **`modelo3d-fachadas.md`**: «Las fachadas de cerca son un registro por edificio, no la geometría del glb» · «La fachada gruesa y los aleros»
 - **`modelo3d-trinchera.md`**: «Un modelo que recorta el terreno no puede leerlo ahí» · «El recorte sale de los datos, no del relieve»
 - **`video3d.md`**: «Una toma que se mueve carga su camino antes» · «Godot no dibuja una ventana tapada»
-- **`herramientas.md`**: «Navegadores sin GPU» · «Rotar en `--js`» · «`__look` no limita el zoom»
+- **`herramientas.md`**: «Navegadores sin GPU» · «Rotar en `--js`» · «`__look` no limita el zoom» · «Los enlaces a la copia principal son rutas absolutas»

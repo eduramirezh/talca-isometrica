@@ -32,7 +32,7 @@ for par in "raw:make fetch" "node_modules:npm install" "scripts/deploy/node_modu
 		continue
 	fi
 	if (( revisar )); then echo "preparar.sh: falta el enlace $n (tools/preparar.sh)" >&2; falta=1; continue; fi
-	ln -s "$(cd "$principal/$n" && pwd -P)" "$n"
+	ln -sfn "$(cd "$principal/$n" && pwd -P)" "$n"   # -fn: reemplaza un enlace roto (la copia principal se movió)
 	echo "preparar.sh: $n -> $principal/$n" >&2
 done
 exit $falta
