@@ -567,7 +567,7 @@ def wall_colour(img, cam, a, b, h):
     top = max(2.5, min(h, 12) - .4); q = [cam.at(*a, 1.2), cam.at(*b, 1.2), cam.at(*b, top), cam.at(*a, top)]
     if any(p is None for p in q): return None
     mask = Image.new('L', img.size, 0); ImageDraw.Draw(mask).polygon(q, fill=255)
-    px = [p for p, m in zip(img.getdata(), mask.getdata()) if m]
+    px = [p for p, m in zip(img.get_flattened_data(), mask.get_flattened_data()) if m]   # getdata() sale de Pillow 14
     if len(px) < 200: return None
     px.sort(key=lambda p: p[0] * .3 + p[1] * .59 + p[2] * .11); px = px[int(len(px) * .45):int(len(px) * .85)]
     return '%02x%02x%02x' % tuple(sorted(p[c] for p in px)[len(px) // 2] for c in range(3))

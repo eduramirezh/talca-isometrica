@@ -9,7 +9,7 @@ Este archivo se carga en cada sesión y es corto a propósito: lo que vale para 
 | Regla | Tema | Se carga al tocar |
 |---|---|---|
 | [`generacion.md`](.claude/rules/generacion.md) | La generación de la maqueta (src/js/) | `src/js/**` |
-| [`hitos.md`](.claude/rules/hitos.md) | Los hitos (src/js/hitos/) | `src/js/hitos/**`, `src/js/45-landmarks.js`, `src/js/74-cerro.js`, `pipeline/landmark.py` y 1 más |
+| [`hitos.md`](.claude/rules/hitos.md) | Los hitos (src/js/hitos/) y sus fichas (config/hitos/) | `src/js/hitos/**`, `src/js/45-landmarks.js`, `src/js/74-cerro.js`, `pipeline/landmark.py` y 5 más |
 | [`ciudad.md`](.claude/rules/ciudad.md) | La ciudad generada (cityGen, lotes, calles) | `src/js/20-grids.js`, `src/js/50-city.js`, `src/js/60-streets.js`, `src/js/62-diagonal.js` y 4 más |
 | [`edificios.md`](.claude/rules/edificios.md) | Los edificios de OSM y las huellas de aprendizaje automático | `pipeline/edificios.py`, `src/js/52-edificios.js`, `config/edificios.json`, `config/techos.json` y 2 más |
 | [`usos.md`](.claude/rules/usos.md) | Los usos de suelo y las fuentes chilenas | `pipeline/usos.py`, `pipeline/fuentes_cl.py`, `pipeline/cobertura.py`, `config/usos*.json` y 4 más |
@@ -24,7 +24,7 @@ Este archivo se carga en cada sesión y es corto a propósito: lo que vale para 
 
 Además:
 
-- la skill `/modelar-hito`: el procedimiento para modelar o rehacer un hito, con sus comandos;
+- la skill `/modelar-hito`: el procedimiento para modelar o rehacer un hito, con sus comandos; lo medido de un hito con modelo de cerca en 3D va una sola vez, en su ficha (`config/hitos/<id>.json`: `hitos.md`);
 - docs/METODOLOGIA.md (el porqué de cada paso), docs/ESTETICA.md (los criterios visuales), docs/FUENTES.md (fuentes y licencias);
 - docs/PENDIENTES.md: las ideas pendientes y lo medido para decidirlas (no son instrucciones);
 - CHANGELOG.md: la historia. Una regla dice qué hacer y por qué en una frase; cuándo cambió y qué se midió va en el CHANGELOG o en `raw/eval/`.
@@ -91,7 +91,7 @@ Cada script de `pipeline/` y `tools/` documenta su uso en su docstring (`python 
 | `30-geometry.js` | el constructor de geometría (`face`, `prism`, `flat`, `drape`), `Y_LAYER`, `STAGE`, `tiled`/`instTiled` y las franjas | `generacion.md` |
 | `35-palettes.js` | colores de la escena | `generacion.md` |
 | `40-three.js` | cámara, luces, `winMat()` | `generacion.md` |
-| `45-landmarks.js` | `buildModels` y lo que comparten los hitos (`KH`, `facade`, `localFrame`, `groundLayer`, `onFinalTerrain`, `deckBridge`…) | `hitos.md` |
+| `45-landmarks.js` | `buildModels` y lo que comparten los hitos (`KH`, `facade`, `localFrame`, `hitoSpec`, `groundLayer`, `onFinalTerrain`, `deckBridge`…) | `hitos.md` |
 | `hitos/<id>.js` | un hito por archivo, en el orden de `hitos/ORDER` | `hitos.md` |
 | `50-city.js` | `cityGen`, `CITY_ORDER`, barrios y recetas, `blockTrees` | `ciudad.md` |
 | `52-edificios.js` | los edificios de OSM y las huellas (`ED`, `edificiosPlan`, `edificiosBase`, `edHulls`) | `edificios.md` |
@@ -137,7 +137,7 @@ La que vale para todo el código:
 Las demás están en su regla, que se carga al tocar los archivos de su tema. Sus títulos:
 
 - **`generacion.md`**: «Árboles» · «Relieve» · «Sombras que no se ven» · «Lo que proyecta sombra se dibuja por su cara trasera» · «El arranque en dos etapas» · «Una malla sobre toda la comuna se dibuja entera» · «El mapa de sombras no se redibuja solo» · «Todo pasa por el pixel art» · «`prism()` hunde 4 m los muros que parten bajo 0,31» · «Lo que mide menos de 0,4 m no se dibuja, tampoco en la vía» · «La maqueta es la comuna, no su caja» · «`occ` no es un arreglo» · «Lo que recorre todos los nodos del relieve»
-- **`hitos.md`**: «Las alturas de OSM no sirven para hitos» · «Caras sin normal en `S`» · «El punto del lugar no es el centro del hito» · «La caja de descarga de OSM» · «Ventanas en caras que no son fachadas» · «Líneas de 0,5 m en un marco girado» · «`E()` dentro de `buildModels` es el terreno sin explanadas» · «Capas planas sin explanada» · «Techos a la misma altura en `S`» · «`prism()` y `face()` triangulan en abanico desde el primer vértice» · «Las caras inferiores no se ven» · «Calzadas del mapa y plantas de OSM» · «El contorno de OSM puede incluir estacionamientos» · «`buildCerro()` corre después del terreno» · «El punto de un edificio junto a la Alameda» · «Explanadas vecinas» · «OSM no siempre trae los patios» · «Un hito sobre un uso de suelo lo saca entero» · «Un hito sobre un uso del campo deja las parcelas como estaban» · «Un hito en la vereda, y el edificio de OSM que es su único edificio»
+- **`hitos.md`**: «Las alturas de OSM no sirven para hitos» · «Caras sin normal en `S`» · «El punto del lugar no es el centro del hito» · «La caja de descarga de OSM» · «Ventanas en caras que no son fachadas» · «Líneas de 0,5 m en un marco girado» · «`E()` dentro de `buildModels` es el terreno sin explanadas» · «Capas planas sin explanada» · «Techos a la misma altura en `S`» · «`prism()` y `face()` triangulan en abanico desde el primer vértice» · «Las caras inferiores no se ven» · «Calzadas del mapa y plantas de OSM» · «El contorno de OSM puede incluir estacionamientos» · «`buildCerro()` corre después del terreno» · «El punto de un edificio junto a la Alameda» · «Explanadas vecinas» · «OSM no siempre trae los patios» · «Un hito sobre un uso de suelo lo saca entero» · «Un hito sobre un uso del campo deja las parcelas como estaban» · «Un hito en la vereda, y el edificio de OSM que es su único edificio» · «La ficha se copia al 3D, y la copia puede quedar vieja» · «Una medida de la ficha con otra cuenta cambia el último bit» · «Un cuerpo de la ficha es una cáscara, y sus lados van en el orden de la planta»
 - **`ciudad.md`**: «Calles bajo las manzanas» · «El orden de la ciudad» · «Lotes y `occ`» · «Estilos de manzana que no aparecen» · «Lo que no es fachada, en `Z`» · «Filas de casas sin muros interiores» · «`NOLOTS` es caro»
 - **`edificios.md`**: «Los edificios de OSM marcan `occ` con 3, no con 1» · «Losas de los edificios de OSM» · «Las manzanas mixtas» · «Las huellas de aprendizaje automático» · «Las torres en la imagen de Esri»
 - **`usos.md`**: «Manzanas «sin información»» · «Los usos del campo reemplazan las parcelas genéricas» · «Usos de suelo que se superponen» · «El suelo de un uso no pisa el agua ni los hitos» · «Datos de OSM posteriores a la imagen de Esri» · «Los `bi` de `config/usos.json` son índices de `data/geometry.json`» · «Los usos están en varios archivos, y su lugar siembra su dibujo» · «Una entrada nueva con suelo, dentro o fuera de otra, nunca a medias» · «Las manzanas del Censo 2024 no reemplazan las de 2017» · «`EW` no es solo la pendiente»

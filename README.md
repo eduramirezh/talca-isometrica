@@ -85,6 +85,7 @@ config/
   edificios.json         dónde se dibujan los edificios reales de OpenStreetMap en vez de los generados o junto a ellos (áreas, umbrales de cobertura, correcciones)
   techos.json            la familia del techo (teja, óxido, zinc, claro…) de cada edificio de OSM, clasificada con la imagen satelital (y, en "ml", de las huellas de aprendizaje automático de unas cajas: techos --ml)
   copas.json             las cajas de los barrios arbolados donde pipeline/copas.py lee las copas de los árboles de la imagen satelital
+  hitos/<id>.json        la ficha de un hito: lo medido una sola vez (ids de OSM, marco, planta, colores, las medidas de cada pieza y las fotos que las respaldan, con fecha y licencia), para su dibujo de la página y su modelo de cerca en 3D (la Catedral, el Mercado Central)
   autos.json             los vehículos de 157 fotos de Mapillary de la ciudad, clasificados por tipo y color: cuántos autos de cada tipo y color dibujan la página y el 3D
   perfiles.json          la sección de las avenidas medidas en fotos (la Avenida Las Rastras): pistas, bandejón, ciclovías, soleras, veredas, postes, paraderos e hileras de árboles a lo largo de su eje
 pipeline/
@@ -114,6 +115,7 @@ pipeline/
   fuentes_cl.py          fuentes públicas chilenas (CIREN, CONAF, INE Censo 2024, MINVU, MINEDUC, DEIS): descarga a raw/cl/, lectura y paneles sobre la imagen satelital
   cobertura.py           la cobertura vegetal de CONAF 2024 -> data/cobertura.json (una clase cada 40 m)
   rutas.py               los nombres de las rutas del mapa contra los roles de la Red Vial del MOP
+  hitos_spec.py          las fichas de los hitos (config/hitos/): su formato, lo que revisa make check, DATA.hitos para build.py; las piezas de una con sus fuentes, su línea para FUENTES.md y dónde la página y el 3D difieren
   landmark.py            insumos para modelar un hito: planta OSM, marco local, fotos (Commons por nombre, ubicación o
                          categoría; Panoramax; Mapillary y Flickr con clave)
   mapillary.py           Mapillary: la clave, las fotos de la comuna (teselas vectoriales), qué lugares tienen fotos que los miran, una muestra de los vehículos de la ciudad (autos)
@@ -166,7 +168,7 @@ tools/web3d.py           la maqueta en 3D en el navegador: armar (dist/3d/: Godo
 tools/bajar_mapa.py      baja modelo3d/mapa/ y datos/ del sitio, para abrir la maqueta en 3D con Godot sin el pipeline
 tools/video3d.py         un video de la maqueta en 3D por un recorrido de cámara escrito como datos (config/video3d.json; make video3d): cada toma con Movie Maker de Godot (modelo3d/recorrido.gd), los textos y los fundidos -> shots/video3d/talca-3d.mp4 (1920x1080); --cuadros: cuadros sueltos para encuadrar
 tools/juego_osm.py       las plantas y los nodos de la calle de OSM alrededor de la plaza para modelo3d/modelos/ y la página (data/plaza-osm.json)
-tools/modelo3d_vistas.py   vistas de la maqueta en 3D frente a las fachadas de la ciudad: dónde pararse frente a un edificio (punto, buscar), las capturas con el visor (tomar) y una hoja antes/después (hoja)
+tools/modelo3d_vistas.py   vistas de la maqueta en 3D frente a las fachadas de la ciudad: dónde pararse frente a un edificio (punto, buscar), las capturas con el visor (tomar; --hito: las vistas de la ficha de un hito), la huella exacta de los modelos de cerca (huellas) y una hoja antes/después (hoja)
 modelo3d/                la maqueta en 3D en Godot 4.7: la comuna entera en teselas de 500 m (make modelo3d exporta modelo3d/mapa/), con la Plaza de Armas y sus calles, la Catedral, el Edificio Raíces y la Torre Talca de cerca; Godot --path modelo3d
 modelo3d/ver.gd          el visor: una cámara que orbita (arrastrar gira, rueda acerca, WASD mueve, Q/E bajan y suben; --desde, --girar, --mirar, --camara, --png)
 modelo3d/mundo.gd        el mundo, sobre el nodo que lo extiende: las teselas, el cielo, los modelos de cerca y sus recortes, la captura (--png); la base de ver.gd y de cualquier proyecto que use la maqueta
@@ -178,6 +180,9 @@ modelo3d/vitrina.gd      los vehículos de auto.gd en fila, para revisarlos sin 
 modelo3d/fachadas_ciudad.gd   las fachadas de cerca de los edificios de toda la comuna, por tipo (casa antigua, población, pareada, block…), de modelo3d/mapa/f_<i>_<j>.json (tools/export.py --fachadas): a la calle, un muro grueso con los vanos hundidos y el repertorio de las fachadas medidas alrededor de la plaza; aleros en los techos inclinados
 modelo3d/letreros.gd     los letreros con el nombre de las calles en los cruces de la comuna (tools/export.py --letreros): poste, placas con la numeración de la cuadra y la flecha del sentido; el texto, en los más cercanos
 modelo3d/modelos/plaza.gd   la Plaza de Armas en detalle (árboles, quiosco, piletas, faroles, escaños; plaza/: árboles, piezas y texturas en código); calles.gd, catedral.gd y fachadas.gd: sus calles, la Catedral y los edificios de alrededor
+modelo3d/modelos/entorno/hito.gd, partes.gd   la base de un modelo de cerca con ficha (config/hitos/<id>.json, copiada a datos/ por make datos3d): hito.gd lee la ficha, recorta, espera sus teselas y arma las piezas; partes.gd dibuja las que salen de datos (cuerpos sobre su planta, plantillas de fachada con bahías, vanos, zócalo, pilastras, cornisa y pretil, techos) y los vanos que comparten los modelos
+modelo3d/modelos/mercado_central.gd   el Mercado Central de cerca, casi todo desde su ficha: aquí solo los áticos curvos de las esquinas y el mural de 1 Norte
+modelo3d/huella.gd        la huella exacta de cada modelo de cerca (--huellas; tools/modelo3d_vistas.py huellas), para un cambio que no debe mover nada
 modelo3d/modelos/raices.gd  el Edificio Raíces (3 Oriente 1645) de cerca: balcones con baranda de vidrio, ventanas hundidas, hall, azoteas, jardín y reja; se arma cuando llega su tesela
 modelo3d/modelos/juegos_alameda.gd   los juegos de la Alameda entre 3 y 4 Oriente y su tramo: plataformas con escaleras, toboganes (sus canaletas llevan la meta «tobogan»), columpios que se mecen, faroles; se arma cuando llegan sus dos teselas
 modelo3d/modelos/torre_talca.gd   la Torre Talca de cerca: ventanas y cintas hundidas, planta baja vidriada, azotea, sala de máquinas y el letrero

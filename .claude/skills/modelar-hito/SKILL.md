@@ -88,6 +88,12 @@ remodelaciones y, si es Monumento Histórico, su decreto. **Las fotos fechadas m
 alturas y colores; las alturas de OSM no sirven (mida en una foto frontal con un ancho conocido de la planta). Anote
 de dónde sale cada medida. Street View sirve para mirar, nunca para copiar.
 
+Si el hito va a tener (o ya tiene) modelo de cerca en 3D, lo medido no va en el `.js`: va en su ficha,
+`config/hitos/<id>.json` (`.claude/rules/hitos.md`, «La ficha de un hito»; el formato, en el docstring de
+`pipeline/hitos_spec.py`; de ejemplo, `mercado-central.json`). Cada foto es una entrada de `fuentes` (con su fecha, su
+licencia y lo que muestra) y cada pieza nombra en `f` las que la respaldan; el hito lee sus medidas con
+`hitoSpec('<id>')`.
+
 ## 4. El modelo
 
 Cree `src/js/hitos/<id>.js` y agregue `<id>` a `src/js/hitos/ORDER` (al final, salvo que su explanada deba ceder ante
@@ -177,6 +183,9 @@ Lista de revisión (`docs/ESTETICA.md` §8), antes de darlo por terminado:
 - `docs/FUENTES.md`, en «## Modelos de hitos»: cada foto y ficha usada, con su enlace y licencia (de `indice.txt`).
   Sin fotos libres, dígalo ahí (§9.6).
 - Una trampa nueva: en `.claude/rules/hitos.md`.
+- Con ficha: `python3 pipeline/hitos_spec.py fuentes <id>` da la línea de FUENTES.md, y `make datos3d` lleva la ficha
+  al 3D. El modelo de cerca (`modelo3d/modelos/<id>.gd`, que extiende `modelos/entorno/hito.gd`) trae solo las piezas
+  «propias»; se mira con `python3 tools/modelo3d_vistas.py tomar shots/<id> --hito <id>` (Godot, siempre oculto).
 - Si el hito se ve desde la vista inicial (cerca de la plaza), rehaga los pósters del arranque: `make site-assets`.
 - Commit con un mensaje en español como los del repo (el hook de pre-commit corre `make check`).
 
