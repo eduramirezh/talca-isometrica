@@ -36,6 +36,7 @@ const Mapa := preload("res://mapa.gd")
 var mapa: Node3D  # mapa.gd: las teselas
 var ambiente: Node3D  # ambiente.gd: el cielo y la hora
 var recs := []  # los recortes de los modelos (recortes()): [{"poligono", "capas"}]
+var mods := []  # los modelos de modelos/*.gd, ya en la escena (huella.gd)
 
 
 func abs_path(p: String) -> String:
@@ -49,7 +50,7 @@ func armar(puntos: Array, alcance: float = Mapa.ARRANQUE) -> bool:
 		push_error("falta mapa/: corra `make modelo3d` en la raíz de talca-isometrica")
 		get_tree().quit(1)
 		return false
-	var mods := modelos()
+	mods = modelos()
 	for m in mods:
 		if m.has_method("recortes"):
 			for r in m.recortes():
@@ -131,6 +132,8 @@ func png() -> void:
 	await antes_de_la_captura()
 	for i in 10:
 		await RenderingServer.frame_post_draw
+	if Args.has("--huellas"):  # la huella exacta de cada modelo de cerca (tools/modelo3d_vistas.py huellas)
+		load("res://huella.gd").imprimir(mods)
 	var out := abs_path(f)
 	get_viewport().get_texture().get_image().save_png(out)
 	print("%s -> %s" % [get_script().resource_path.get_file(), out])

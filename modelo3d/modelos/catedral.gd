@@ -1,214 +1,75 @@
 # La Catedral de Talca (Catedral de San Agustín), en el lado poniente de la plaza, mirando al oriente, con el detalle
 # que pide una cámara a 1,7 m. Reemplaza el hito de la página (capa «hitos» del glb dentro de su planta).
 #
-# Planta y marco: los del hito de la página (src/js/hitos/catedral.js): OSM w114237041 (nave, crucero, ábside, bautisterio,
-# sacristía), el campanario w798980080 en la esquina de 1 Norte y la escalinata w799225255; marco de
-# `landmark.py frame catedral 114237041`: v corre a lo largo de la nave hacia el ábside (poniente), u hacia 1 Norte, y la
-# fachada está en v = -32 (el frontis) y v = -29 (las naves laterales). Alturas medidas en las fotos de Commons con el
-# ancho del campanario de OSM como escala (diagnostics/fotos/catedral/, indice.txt):
-#   - 00 (2024-10-18, CC0, desde el sureste): el frontis blanco con tres arcos hondos (el del medio más alto), las
-#     puertas al fondo de cada arco, los vitrales con parteluces encima; la nave lateral sur de ladrillo con su puerta
-#     de marco blanco y bandas blancas; el triforio con ventanas de arco en pares entre pilastras blancas; la cornisa
-#     con dentículos; el techo de teja gris parda;
-#   - 02 (2018, CC BY-SA 4.0, de frente): las proporciones del frontis (hombros a ~17 m, vértice a ~20 m, cruz de
-#     fierro), el emblema bajo el vértice, el campanario de cinco cuerpos;
-#   - 05 y 07 (2017-12-12, CC BY-SA 2.0 y CC BY 4.0): la escalinata de tres peldaños, los relieves sobre las puertas
-#     (San Agustín al medio, dos escudos), el zócalo blanco del campanario con su baranda, los cuerpos de ladrillo
-#     entre machones blancos con un par de ventanillas de arco cada uno, el retranqueo a media altura, la balaustrada,
-#     el cuerpo de campanas blanco con tres arcos por lado y el chapitel verde de escamas;
-#   - 06 (2017-12-12): el bautisterio redondo de ladrillo, con dos ventanas de arco con vitral, una banda y una cornisa
-#     blancas sobre un zócalo de hormigón;
-#   - 01 (2022-05-28, CC BY-SA 4.0, desde 1 Norte): la reja roja del patio entre el campanario y el crucero.
-# Lo aproximado: el ancho exacto de las naves y del crucero, el ábside y la sacristía (no hay fotos del lado poniente),
-# la pendiente de los techos, el dibujo de los vitrales y de los relieves (siluetas; los colores de los paños del
-# frontis son un patrón, no el dibujo real), las campanas, las hiladas de escamas del chapitel (0,55 m, a ojo).
-extends Node3D
+# Lo medido está en su ficha, config/hitos/catedral.json, que lee también el hito de la página
+# (src/js/hitos/catedral.js): los ids de OSM, el marco (v corre a lo largo de la nave hacia el ábside, al poniente, y u
+# hacia 1 Norte), la planta, los colores, las medidas de cada pieza y, en `f`, las fotos de Commons que respaldan cada
+# una (c2024, c2022, c2018, c2017a–c: `python3 pipeline/hitos_spec.py catedral` las lista con su fecha y licencia), con
+# lo aproximado. Aquí queda solo el dibujo: cada función es la pieza de su nombre en la ficha (todas «propias»), y
+# modelos/entorno/hito.gd las arma en ese orden. Los vanos (ventana de arco con parteluces, puerta, arquivolta) y el
+# techo de dos aguas son de modelos/entorno/partes.gd.
+extends "res://modelos/entorno/hito.gd"
 
-const Malla := preload("res://malla.gd")
-const Suelo := preload("res://modelos/entorno/suelo.gd")
-
-const X := -102.9
-const Y := 32.3
-const A := 179.3 * PI / 180
-
-# la planta (OSM: iglesia, campanario y escalinata) en (u, v) del marco, como en la página
-const PLANTA := [[-10, -35], [16, -35], [16, -32.4], [21.7, -32.4], [21.7, -25.8], [16, -25.8], [16, 6], [24, 6], [24, 25],
-	[13, 25], [13, 24], [7, 27], [3, 28.5], [-2, 27], [-6, 22.5], [-9, 22.5], [-9, 17], [-18, 17], [-18, 6], [-10, 6],
-	[-10, -23], [-13.3, -26], [-10, -29]]
-
-const K := {
-	"ladrillo": Color("a65640"), "ladrillo2": Color("97503b"), "blanco": Color("e9e5dc"), "blanco_s": Color("d5d0c5"),
-	"zocalo": Color("c9c4b8"), "teja": Color("7d5a4a"), "teja_cum": Color("9a4a33"), "vidrio": Color("33404c"),
-	"vitral": Color("5b4a3a"), "puerta": Color("4a3a2c"), "fierro": Color("2e2d2b"), "chapitel": Color("50695a"),
-	"peldano": Color("bdb7ab"), "oscuro": Color("1d1b19"), "reja": Color("8f2a22"),
-	"sombra": Color("c4beb1"), "chapitel2": Color("3e5648"), "bronce": Color("6b5a3a"),
-}
-
-# los paños de color de los vitrales del frontis (foto 00: de afuera se ven oscuros, con azules, rojos y ámbar)
+# los paños de color de los vitrales del frontis (c2024: de afuera se ven oscuros, con azules, rojos y ámbar)
 const VITRALES := [Color("2f3f63"), Color("6a2a2a"), Color("8a6a2e"), Color("2f4a4f"), Color("3a3350")]
 
-var m := Malla.new()
-var f: Malla.Marco
+# de la ficha: el frontis (sus extremos, su eje y sus arcos: centro u, ancho, clave), la nave y el tramo de las naves
+var FU0: float
+var FU1: float
+var FM: float
+var ARCOS: Array
+var NU0: float
+var NU1: float
+var BAY: float
 
 
-func recortes() -> Array:
-	var g := Malla.Marco.new(X, Y, A)
-	var p := PackedVector2Array()
-	for q in PLANTA:
-		p.append(g.punto(q[0], q[1]))
-	if Geometry2D.is_polygon_clockwise(p):
-		p.reverse()
-	var r := Geometry2D.offset_polygon(p, 1.2, Geometry2D.JOIN_MITER)
-	# el patio entre el campanario y el crucero, hasta la reja de 1 Norte: lo dibuja patio()
-	var pt := PackedVector2Array()
-	for q in [[15.5, -26.5], [24.6, -26.5], [24.6, 6.5], [15.5, 6.5]]:
-		pt.append(g.punto(q[0], q[1]))
-	if Geometry2D.is_polygon_clockwise(pt):
-		pt.reverse()
-	return [{"poligono": r[0], "capas": ["hitos", "edificios", "ciudad", "patios", "suelo", "usos"]},
-		{"poligono": pt, "capas": ["hitos", "edificios", "ciudad", "patios", "suelo", "usos", "arboles", "autos"]}]
+func antes() -> void:
+	var fr: Dictionary = P["frontis"]
+	FU0 = fr["u"][0]
+	FU1 = fr["u"][1]
+	FM = fr["eje"]
+	ARCOS = fr["arcos"]
+	NU0 = P["nave"]["u"][0]
+	NU1 = P["nave"]["u"][1]
+	var la: Dictionary = P["naves_laterales"]
+	BAY = (la["v"][1] - la["v"][0]) / la["tramos"]
 
-
-func _ready() -> void:
-	var S := Suelo.new(get_parent())
-	f = Malla.Marco.new(X, Y, A, S.E(-80, 35))
-	escalinata()
-	frontis()
-	naves_laterales()
-	nave()
-	crucero_y_abside()
-	bautisterio()
-	campanario()
-	patio()
-	m.construir(self, "catedral")
-
-
-# ---------------------------------------------------------------- ayudas
 
 func V2(u: float, v: float) -> Vector2:
 	return Vector2(u, v)
-
-
-# una ventana de arco hundida en un muro a -> b: hueco de ancho w desde h0 hasta el arranque ha (arco de medio
-# punto encima), derrame de prof m, vitral al fondo con parteluces (nv verticales y nh horizontales)
-func ventana(a: Vector2, b: Vector2, s: float, w: float, h0: float, ha: float, prof: float, col_derrame: Color,
-		vidrio := K["vitral"], nv := 1, nh := 2, marco := 0.0, colores := []) -> PackedVector2Array:
-	var hq := Malla.arco(s, w, h0, ha, -1.0, 8)
-	m.derrame(f, a, b, hq, prof, col_derrame, "liso", vidrio, "vidrio")
-	var L := a.distance_to(b)
-	var d := (b - a) / L
-	var o := Vector2(d.y, -d.x)
-	# parteluces: listones finos justo delante del vidrio
-	var pin := prof - 0.02
-	var top := ha + w / 2.0
-	for i in range(1, nv + 1):
-		var si := s - w / 2 + w * i / (nv + 1)
-		m.moldura(f, a - o * pin, b - o * pin, si - 0.03, si + 0.03, h0, ha + sqrt(max(0.0, (w / 2) ** 2 - (si - s) ** 2)) - 0.02, 0.025, K["fierro"], "metal")
-	for j in range(1, nh + 1):
-		var hj := h0 + (ha - h0) * j / (nh + 1)
-		m.moldura(f, a - o * pin, b - o * pin, s - w / 2, s + w / 2, hj - 0.03, hj + 0.03, 0.025, K["fierro"], "metal")
-	if not colores.is_empty():
-		# los paños de color entre los parteluces (solo bajo el arranque del arco), un pelo delante del vidrio
-		var W := func(su: float, h: float) -> Vector3:
-			return f.V(a.x + d.x * su - o.x * (prof - 0.008), a.y + d.y * su - o.y * (prof - 0.008), h)
-		for i in nv + 1:
-			var s0 := s - w / 2 + w * i / (nv + 1) + 0.05
-			var s1 := s - w / 2 + w * (i + 1) / (nv + 1) - 0.05
-			for j in nh + 1:
-				if (i + j) % 2 == 1:
-					continue
-				var h0j := h0 + (ha - h0) * j / (nh + 1) + 0.05
-				var h1j := h0 + (ha - h0) * (j + 1) / (nh + 1) - 0.05
-				var c: Color = colores[(i * 3 + j * 2) % colores.size()]
-				m.cara([W.call(s0, h0j), W.call(s1, h0j), W.call(s1, h1j), W.call(s0, h1j)], c, "vidrio", f.N(o.x, o.y))
-	if marco > 0:
-		# un marco blanco plano alrededor del hueco (el de las puertas de las naves laterales)
-		m.moldura(f, a, b, s - w / 2 - marco, s - w / 2, h0, ha, 0.06, K["blanco"])
-		m.moldura(f, a, b, s + w / 2, s + w / 2 + marco, h0, ha, 0.06, K["blanco"])
-		m.moldura(f, a, b, s - w / 2 - marco, s + w / 2 + marco, ha, ha + marco, 0.06, K["blanco"])
-	# el alféizar
-	m.moldura(f, a, b, s - w / 2 - 0.08, s + w / 2 + 0.08, h0 - 0.1, h0, 0.1, K["blanco"])
-	return hq
-
-
-# una arquivolta: el anillo de un arco de medio punto (centro s, arranque ha, radio r) de ancho e, que sale sal m del
-# muro a -> b, con su intradós y su borde; y las jambas que bajan hasta h0
-func archivolta(a: Vector2, b: Vector2, s: float, r: float, ha: float, h0: float, e: float, sal: float, col: Color, n := 10) -> void:
-	var L := a.distance_to(b)
-	var d := (b - a) / L
-	var o := Vector2(d.y, -d.x)
-	var W := func(su: float, h: float, p: float) -> Vector3:
-		return f.V(a.x + d.x * su + o.x * p, a.y + d.y * su + o.y * p, h)
-	for i in n:
-		var t0 := PI * i / n
-		var t1 := PI * (i + 1) / n
-		var c0 := Vector2(cos(t0), sin(t0))
-		var c1 := Vector2(cos(t1), sin(t1))
-		var i0 := Vector2(s, ha) + c0 * r
-		var i1 := Vector2(s, ha) + c1 * r
-		var e0 := Vector2(s, ha) + c0 * (r + e)
-		var e1 := Vector2(s, ha) + c1 * (r + e)
-		m.cara([W.call(i1.x, i1.y, sal), W.call(i0.x, i0.y, sal), W.call(e0.x, e0.y, sal), W.call(e1.x, e1.y, sal)], col, "liso", f.N(o.x, o.y))
-		var cm := (c0 + c1) / 2
-		m.cara([W.call(e1.x, e1.y, 0), W.call(e1.x, e1.y, sal), W.call(e0.x, e0.y, sal), W.call(e0.x, e0.y, 0)], col.darkened(0.06), "liso",
-			f.N(d.x * cm.x, d.y * cm.x, cm.y))
-		m.cara([W.call(i0.x, i0.y, 0), W.call(i0.x, i0.y, sal), W.call(i1.x, i1.y, sal), W.call(i1.x, i1.y, 0)], col.darkened(0.1), "liso",
-			f.N(-d.x * cm.x, -d.y * cm.x, -cm.y))
-	m.moldura(f, a, b, s - r - e, s - r, h0, ha, sal, col)
-	m.moldura(f, a, b, s + r, s + r + e, h0, ha, sal, col)
-
-
-# un vano rectangular (puerta) con hoja de madera al fondo y tableros
-func puerta(a: Vector2, b: Vector2, s: float, w: float, h0: float, h1: float, prof: float, col_derrame: Color) -> PackedVector2Array:
-	var hq := PackedVector2Array([Vector2(s - w / 2, h0), Vector2(s + w / 2, h0), Vector2(s + w / 2, h1), Vector2(s - w / 2, h1)])
-	m.derrame(f, a, b, hq, prof, col_derrame, "liso", K["puerta"], "pintura")
-	var L := a.distance_to(b)
-	var d := (b - a) / L
-	var o := Vector2(d.y, -d.x)
-	var pa := a - o * (prof - 0.03)
-	var pb := b - o * (prof - 0.03)
-	# las dos hojas y sus tableros (listones algo más oscuros)
-	var osc: Color = K["puerta"].darkened(0.25)
-	m.moldura(f, pa, pb, s - 0.03, s + 0.03, h0, h1, 0.03, osc, "pintura")
-	for k in 3:
-		var hk := h0 + 0.25 + (h1 - h0 - 0.5) * k / 3.0
-		for sg in [-1.0, 1.0]:
-			var c: float = s + sg * w / 4
-			m.moldura(f, pa, pb, c - w / 4 + 0.15, c + w / 4 - 0.15, hk + 0.08, hk + (h1 - h0 - 0.5) / 3.0 - 0.08, 0.02, osc, "pintura")
-	return hq
 
 
 # ---------------------------------------------------------------- piezas
 
 # la escalinata (OSM w799225255): un descanso y dos peldaños de 0,2 m de piedra gris a lo ancho de la fachada
 func escalinata() -> void:
-	m.caja(f, -10, -33, 16, -28.4, 0.0, 0.9, K["peldano"], "granito")
-	m.caja(f, -10, -34, 16, -33, 0.0, 0.7, K["peldano"], "granito")
-	m.caja(f, -10, -35, 16, -34, 0.0, 0.5, K["peldano"], "granito")
+	var e: Dictionary = P["escalinata"]
+	m.caja(f, e["u"][0], e["v"][2], e["u"][1], e["fondo"], 0.0, e["h"][2], K["peldano"], "granito")
+	m.caja(f, e["u"][0], e["v"][1], e["u"][1], e["v"][2], 0.0, e["h"][1], K["peldano"], "granito")
+	m.caja(f, e["u"][0], e["v"][0], e["u"][1], e["v"][1], 0.0, e["h"][0], K["peldano"], "granito")
 	# maceteros de hormigón con arbustos delante de los machones del frontis (fotos 05, 07)
 	for u in [-2.0, 11.0, -9.0, 15.2]:
 		m.caja(f, u - 0.35, -32.9, u + 0.35, -32.2, 0.9, 1.45, K["zocalo"], "granito")
 		m.cilindro(f, u, -32.55, 0.32, 1.45, 1.95, Color("3f5a2c"), "liso", 7)
 
 
-const FU0 := -2.5
-const FU1 := 11.5
-const FM := 4.5
-const ARCOS := [[0.95, 2.5, 13.8], [4.5, 3.6, 14.6], [8.05, 2.5, 13.8]]  # centro u, ancho, clave
-
-
 # el frontis: un bloque blanco de 14 × 3,5 m que sobresale de las naves, con tres arcos hondos (1 m) que llegan casi
 # al suelo; al fondo de cada uno, la puerta, una banda con relieves y el vitral; arriba el hastial con su coronación,
 # el emblema y la cruz de fierro
 func frontis() -> void:
-	var a := V2(FU0, -32)
-	var b := V2(FU1, -32)
+	var fr: Dictionary = P["frontis"]
+	var v0: float = fr["v"][0]
+	var v1: float = fr["v"][1]
+	var hh: float = fr["hombros"]
+	var hv: float = fr["vertice"]
+	var a := V2(FU0, v0)
+	var b := V2(FU1, v0)
 	var huecos := []
 	for ar in ARCOS:
 		var w: float = ar[1]
 		huecos.append(Malla.arco(ar[0] - FU0, w, 0.9, ar[2] - w / 2, -1.0, 10))
 	# la cara del frente con los arcos, y el hastial encima
-	var cont := PackedVector2Array([Vector2(0, 0.9), Vector2(14, 0.9), Vector2(14, 17), Vector2(7, 20.0), Vector2(0, 17)])
+	var cont := PackedVector2Array([Vector2(0, 0.9), Vector2(FU1 - FU0, 0.9), Vector2(FU1 - FU0, hh), Vector2(FM - FU0, hv), Vector2(0, hh)])
 	m.superficie(f, a, b, cont, huecos, K["blanco"])
 	m.moldura(f, a, b, 0, 14, 0.9, 1.35, 0.05, K["zocalo"])  # zócalo
 	for hq in huecos:
@@ -217,7 +78,7 @@ func frontis() -> void:
 	m.solido = false
 	for ar in ARCOS:
 		var w: float = ar[1]
-		archivolta(a, b, ar[0] - FU0, w / 2, ar[2] - w / 2, 1.35, 0.22, 0.15, K["blanco"])
+		pt.archivolta(a, b, ar[0] - FU0, w / 2, ar[2] - w / 2, 1.35, 0.22, 0.15, K["blanco"])
 	m.solido = true
 	# el fondo de cada arco (a 1 m): puerta abajo, banda de relieves, vitral arriba
 	for ar in ARCOS:
@@ -229,9 +90,9 @@ func frontis() -> void:
 		var fondo := Malla.arco(w / 2, w, 0.9, top - w / 2, -1.0, 10)
 		var pw := w - 0.9
 		var ph := 3.6 if w > 3 else 3.3
-		var hp := puerta(fa, fb, w / 2, pw, 0.9, 0.9 + ph, 0.25, K["blanco_s"])
-		var hv := ventana(fa, fb, w / 2, w - 0.7, 6.4, top - w / 2 - 0.1, 0.18, K["blanco_s"], K["vitral"], 3 if w > 3 else 2, 5, 0.0, VITRALES)
-		m.superficie(f, fa, fb, fondo, [hp, hv], K["blanco_s"])
+		var hp := pt.puerta(fa, fb, w / 2, pw, 0.9, 0.9 + ph, 0.25, K["blanco_s"])
+		var hvi := pt.ventana(fa, fb, w / 2, w - 0.7, 6.4, top - w / 2 - 0.1, 0.18, K["blanco_s"], K["vitral"], 3 if w > 3 else 2, 5, 0.0, VITRALES)
+		m.superficie(f, fa, fb, fondo, [hp, hvi], K["blanco_s"])
 		# los relieves de la banda (fotos 05, 07): San Agustín al medio, un escudo en cada arco lateral
 		if w > 3:
 			estatua(fa, fb, w / 2, 0.9 + ph + 0.15)
@@ -243,10 +104,11 @@ func frontis() -> void:
 				p.append(f.V(fa.x + (fb.x - fa.x) * q.x / L, -31.0 - 0.08, q.y))
 			m.cara(p, K["blanco"], "liso", f.N(0, -1))
 	# los costados del frontis (u = FU0 y FU1, de v -32 a -29) y su tapa con el hastial
-	m.muro(f, V2(FU0, -29), V2(FU0, -32), 0.9, 17, K["blanco"])
-	m.muro(f, V2(FU1, -32), V2(FU1, -29), 0.9, 17, K["blanco"])
-	var cara_atras := PackedVector2Array([Vector2(0, 10), Vector2(14, 10), Vector2(14, 17), Vector2(7, 20), Vector2(0, 17)])
-	m.superficie(f, V2(FU1, -28.5), V2(FU0, -28.5), cara_atras, [], K["blanco"])
+	var lv0: float = P["naves_laterales"]["v"][0]
+	m.muro(f, V2(FU0, lv0), V2(FU0, v0), 0.9, hh, K["blanco"])
+	m.muro(f, V2(FU1, v0), V2(FU1, lv0), 0.9, hh, K["blanco"])
+	var cara_atras := PackedVector2Array([Vector2(0, 10), Vector2(FU1 - FU0, 10), Vector2(FU1 - FU0, hh), Vector2(FM - FU0, hv), Vector2(0, hh)])
+	m.superficie(f, V2(FU1, v1), V2(FU0, v1), cara_atras, [], K["blanco"])
 	# la coronación del hastial: dos faldones blancos que salen 0,3 m
 	for sg in [-1.0, 1.0]:
 		var u0 := FU0 - 0.3 if sg < 0 else FU1 + 0.3
@@ -266,7 +128,7 @@ func frontis() -> void:
 	m.cara(p, K["blanco_s"], "liso", f.N(0, -1))
 	m.caja(f, FM - 0.06, -32.1, FM + 0.06, -32.04, 17.9, 18.55, K["fierro"], "metal")
 	m.caja(f, FM - 0.22, -32.1, FM + 0.22, -32.04, 18.35, 18.45, K["fierro"], "metal")
-	m.caja(f, FM - 0.1, -30.5, FM + 0.1, -30.3, 20.0, 22.4, K["fierro"], "metal")
+	m.caja(f, FM - 0.1, -30.5, FM + 0.1, -30.3, 20.0, fr["cruz"], K["fierro"], "metal")
 	m.caja(f, FM - 0.6, -30.5, FM + 0.6, -30.3, 21.4, 21.62, K["fierro"], "metal")
 
 
@@ -276,7 +138,7 @@ func estatua(a: Vector2, b: Vector2, s: float, h0: float) -> void:
 	var L := a.distance_to(b)
 	var d := (b - a) / L
 	var o := Vector2(d.y, -d.x)
-	var c := K["blanco"].darkened(0.04)
+	var c: Color = K["blanco"].darkened(0.04)
 	m.moldura(f, a, b, s - 0.35, s + 0.35, h0, h0 + 0.25, 0.25, c)
 	var cuerpo := [[0.36, 0.25], [0.3, 1.2], [0.24, 1.5]]
 	for i in 2:
@@ -300,30 +162,33 @@ func estatua(a: Vector2, b: Vector2, s: float, h0: float) -> void:
 
 # las naves laterales: de ladrillo hasta 8,5 m bajo un techo de un agua que sube hasta la nave; ocho tramos con
 # ventanas de arco entre pilastras blancas, zócalo y banda blancos. Sur: u -10 a -1,5; norte: u 10,5 a 16
-const NU0 := -1.5
-const NU1 := 10.5
-const BAY := 35.0 / 8.0
-
-
 func naves_laterales() -> void:
-	for lado in [[-10.0, NU0, -10.0, -1.0], [NU1, 16.0, 16.0, 1.0]]:
+	var la: Dictionary = P["naves_laterales"]
+	var lu0: float = la["u"][0]
+	var lu1: float = la["u"][1]
+	var v0: float = la["v"][0]
+	var v1: float = la["v"][1]
+	var ah: float = la["alto"]
+	var largo := v1 - v0
+	var tramos := int(la["tramos"])
+	for lado in [[lu0, NU0, lu0, -1.0], [NU1, lu1, lu1, 1.0]]:
 		var u0: float = lado[0]
 		var u1: float = lado[1]
 		var uo: float = lado[2]
 		var sg: float = lado[3]
 		var ui := NU0 if sg < 0 else NU1
 		# el muro exterior, con una ventana por tramo
-		var a := V2(uo, 6.0) if sg < 0 else V2(uo, -29.0)
-		var b := V2(uo, -29.0) if sg < 0 else V2(uo, 6.0)
+		var a := V2(uo, v1) if sg < 0 else V2(uo, v0)
+		var b := V2(uo, v0) if sg < 0 else V2(uo, v1)
 		var huecos := []
-		for k in 8:
-			var vc := -29.0 + BAY * (k + 0.5)
+		for k in tramos:
+			var vc := v0 + BAY * (k + 0.5)
 			var s := a.distance_to(V2(uo, vc))
-			huecos.append(ventana(a, b, s, 1.2, 3.0, 5.2, 0.3, K["ladrillo2"], K["vitral"], 1, 2))
-		m.muro_vanos(f, a, b, 0.3, 8.5, huecos, K["ladrillo"], "ladrillo")
-		m.moldura(f, a, b, 0, 35, 0.3, 1.1, 0.04, K["zocalo"])
-		m.moldura(f, a, b, 0, 35, 6.3, 6.7, 0.07, K["blanco"])
-		m.moldura(f, a, b, 0, 35, 8.2, 8.55, 0.12, K["blanco"])
+			huecos.append(pt.ventana(a, b, s, 1.2, 3.0, 5.2, 0.3, K["ladrillo2"], K["vitral"], 1, 2))
+		m.muro_vanos(f, a, b, 0.3, ah, huecos, K["ladrillo"], "ladrillo")
+		m.moldura(f, a, b, 0, largo, 0.3, 1.1, 0.04, K["zocalo"])
+		m.moldura(f, a, b, 0, largo, 6.3, 6.7, 0.07, K["blanco"])
+		m.moldura(f, a, b, 0, largo, 8.2, 8.55, 0.12, K["blanco"])
 		# los dentículos bajo la cornisa (foto 00), como los de la nave
 		m.solido = false
 		var sd := 0.2
@@ -331,22 +196,22 @@ func naves_laterales() -> void:
 			m.moldura(f, a, b, sd, sd + 0.16, 8.02, 8.2, 0.1, K["blanco_s"])
 			sd += 0.45
 		m.solido = true
-		for k in 9:
+		for k in tramos + 1:
 			var s := BAY * k
-			m.moldura(f, a, b, max(0.0, s - 0.3), min(35.0, s + 0.3), 0.3, 8.5, 0.1, K["blanco"])
+			m.moldura(f, a, b, max(0.0, s - 0.3), min(largo, s + 0.3), 0.3, ah, 0.1, K["blanco"])
 		# el techo de un agua, de teja, desde el alero (8,5 m, 0,5 m afuera) hasta el muro de la nave (10,2 m)
 		var ue := uo + sg * 0.5
-		m.cara([f.V(ue, -29.0, 8.4), f.V(ue, 6.0, 8.4), f.V(ui, 6.0, 10.2), f.V(ui, -29.0, 10.2)], K["teja"], "teja", f.N(sg * 1.7, 0, abs(ui - ue)))
-		m.cara([f.V(ue, -29.0, 8.36), f.V(ue, 6.0, 8.36), f.V(uo, 6.0, 8.36), f.V(uo, -29.0, 8.36)], K["blanco_s"], "liso", Vector3.DOWN)
+		m.cara([f.V(ue, v0, 8.4), f.V(ue, v1, 8.4), f.V(ui, v1, 10.2), f.V(ui, v0, 10.2)], K["teja"], "teja", f.N(sg * la["sube"], 0, abs(ui - ue)))
+		m.cara([f.V(ue, v0, 8.36), f.V(ue, v1, 8.36), f.V(uo, v1, 8.36), f.V(uo, v0, 8.36)], K["blanco_s"], "liso", Vector3.DOWN)
 		# el frente de la nave lateral (v = -29): ladrillo hasta la pendiente del techo, coronación blanca, una
 		# puerta de marco blanco, el zócalo y las bandas; la pilastra blanca de la esquina
-		var a0 := V2(u0, -29) if sg < 0 else V2(FU1, -29)
-		var b0 := V2(FU0, -29) if sg < 0 else V2(u1, -29)
+		var a0 := V2(u0, v0) if sg < 0 else V2(FU1, v0)
+		var b0 := V2(FU0, v0) if sg < 0 else V2(u1, v0)
 		var L := a0.distance_to(b0)
-		var hi := func(u: float) -> float: return 8.5 + 1.7 * abs(u - uo) / (u1 - u0)
+		var hi := func(u: float) -> float: return ah + la["sube"] * abs(u - uo) / (u1 - u0)
 		var cont := PackedVector2Array([Vector2(0, 0.9), Vector2(L, 0.9), Vector2(L, hi.call(b0.x)), Vector2(0, hi.call(a0.x))])
 		var dc := L / 2.0 + (0.4 if sg < 0 else 0.0)
-		var hp := puerta(a0, b0, dc, 2.3, 0.9, 4.1, 0.3, K["blanco_s"])
+		var hp := pt.puerta(a0, b0, dc, 2.3, 0.9, 4.1, 0.3, K["blanco_s"])
 		m.superficie(f, a0, b0, cont, [hp], K["ladrillo"], "ladrillo")
 		m.moldura(f, a0, b0, dc - 1.55, dc - 1.15, 0.9, 4.5, 0.08, K["blanco"])
 		m.moldura(f, a0, b0, dc + 1.15, dc + 1.55, 0.9, 4.5, 0.08, K["blanco"])
@@ -356,26 +221,32 @@ func naves_laterales() -> void:
 		var c0 := f.V(a0.x, -29.12, hi.call(a0.x) - 0.35)
 		var c1 := f.V(b0.x, -29.12, hi.call(b0.x) - 0.35)
 		m.cara([c0, c1, f.V(b0.x, -29.12, hi.call(b0.x) + 0.1), f.V(a0.x, -29.12, hi.call(a0.x) + 0.1)], K["blanco"], "liso", f.N(0, -1))
-		var esq := uo if sg < 0 else 16.0
+		var esq := uo if sg < 0 else lu1
 		m.caja(f, esq - 0.45 if sg > 0 else esq, -29.15, esq if sg > 0 else esq + 0.45, -28.6, 0.9, hi.call(esq) + 0.15, K["blanco"])
 
 
 # la nave: ladrillo de 10,2 a 15 m sobre los techos de las laterales, pares de ventanas de arco entre pilastras
 # blancas, cornisa blanca con dentículos y techo de dos aguas de teja con cumbrera roja
 func nave() -> void:
+	var nv: Dictionary = P["nave"]
+	var la: Dictionary = P["naves_laterales"]
+	var v0: float = la["v"][0]
+	var v1: float = la["v"][1]
+	var tv0: float = nv["techo_v"][0]
+	var nh: float = nv["alto"]
 	for lado in [[NU0, -1.0], [NU1, 1.0]]:
 		var u: float = lado[0]
 		var sg: float = lado[1]
-		var a := V2(u, 6.0) if sg < 0 else V2(u, -28.5)
-		var b := V2(u, -28.5) if sg < 0 else V2(u, 6.0)
+		var a := V2(u, v1) if sg < 0 else V2(u, tv0)
+		var b := V2(u, tv0) if sg < 0 else V2(u, v1)
 		var huecos := []
-		for k in 8:
-			var vc := -29.0 + BAY * (k + 0.5)
+		for k in int(la["tramos"]):
+			var vc := v0 + BAY * (k + 0.5)
 			for dv in [-0.75, 0.75]:
 				var s := a.distance_to(V2(u, vc + dv))
-				huecos.append(ventana(a, b, s, 0.8, 11.0, 13.2, 0.25, K["ladrillo2"], K["vitral"], 0, 1))
-		m.muro_vanos(f, a, b, 10.0, 15.0, huecos, K["ladrillo"], "ladrillo")
-		for k in 9:
+				huecos.append(pt.ventana(a, b, s, 0.8, 11.0, 13.2, 0.25, K["ladrillo2"], K["vitral"], 0, 1))
+		m.muro_vanos(f, a, b, 10.0, nh, huecos, K["ladrillo"], "ladrillo")
+		for k in int(la["tramos"]) + 1:
 			var s := clampf(BAY * k - 0.5, 0.3, 34.2)
 			m.moldura(f, a, b, s - 0.3, s + 0.3, 10.0, 14.4, 0.1, K["blanco"])
 		m.moldura(f, a, b, 0, 34.5, 14.35, 14.7, 0.16, K["blanco"])
@@ -384,112 +255,116 @@ func nave() -> void:
 		while s < 34.4:
 			m.moldura(f, a, b, s, s + 0.14, 14.2, 14.35, 0.13, K["blanco_s"])
 			s += 0.42
-	techo(-28.5, 23.0, NU0, NU1, 15.0, 3.5)
+	pt.dos_aguas("v", NU0, nv["techo_v"][0], NU1, nv["techo_v"][1], nv["alto"], nv["cumbrera"])
 
 
-# un techo de dos aguas de teja a lo largo de v (de v0 a v1), entre u0 y u1, alero a h y cumbrera a h + alto, con
-# hastiales de ladrillo en los extremos
-func techo(v0: float, v1: float, u0: float, u1: float, h: float, alto: float, hastiales := true) -> void:
-	var um := (u0 + u1) / 2
-	var e := 0.5
-	for sg in [-1.0, 1.0]:
-		var ue := (u0 - e) if sg < 0 else (u1 + e)
-		var he := h - alto * e / ((u1 - u0) / 2)
-		m.cara([f.V(ue, v0 - 0.3, he), f.V(ue, v1 + 0.3, he), f.V(um, v1 + 0.3, h + alto), f.V(um, v0 - 0.3, h + alto)], K["teja"], "teja", f.N(sg * alto, 0, (u1 - u0) / 2))
-	m.caja(f, um - 0.18, v0 - 0.3, um + 0.18, v1 + 0.3, h + alto - 0.05, h + alto + 0.18, K["teja_cum"], "teja")
-	if hastiales:
-		for v in [v0, v1]:
-			var sv := -1.0 if v == v0 else 1.0
-			m.cara([f.V(u0, v, h), f.V(u1, v, h), f.V(um, v, h + alto)], K["ladrillo"], "ladrillo", f.N(0, sv))
-
-
-# el crucero (u -18 a 24, v 6 a 17, 14 m) y el presbiterio con el ábside de nueve caras, como en la página; la
-# sacristía al norte, de techo plano
-func crucero_y_abside() -> void:
-	m.caja(f, -18, 6, 24, 17, 0.3, 14, K["ladrillo"], "ladrillo")
-	var g := Malla.Marco.new(0, 0, 0)
-	for lado in [[-18.0, -1.0], [24.0, 1.0]]:
+# el crucero, de brazos más allá de las naves laterales, con su techo a lo largo de u
+func crucero() -> void:
+	var cr: Dictionary = P["crucero"]
+	var u0: float = cr["u"][0]
+	var u1: float = cr["u"][1]
+	var v0: float = cr["v"][0]
+	var v1: float = cr["v"][1]
+	var ch: float = cr["alto"]
+	m.caja(f, u0, v0, u1, v1, 0.3, ch, K["ladrillo"], "ladrillo")
+	for lado in [[u0, -1.0], [u1, 1.0]]:
 		var u: float = lado[0]
 		var sg: float = lado[1]
-		var a := V2(u, 17.0) if sg < 0 else V2(u, 6.0)
-		var b := V2(u, 6.0) if sg < 0 else V2(u, 17.0)
-		var hv := ventana(a, b, 5.5, 2.6, 4.0, 10.0, 0.4, K["ladrillo2"], K["vitral"], 2, 5)
-		m.panel(f, a, b, 0, 11, 0.3, 1.1, 0.03, K["zocalo"])
-		m.moldura(f, a, b, 0, 0.6, 0.3, 14, 0.1, K["blanco"])
-		m.moldura(f, a, b, 10.4, 11, 0.3, 14, 0.1, K["blanco"])
-		m.moldura(f, a, b, 0, 11, 13.6, 14.1, 0.2, K["blanco"])
+		var a := V2(u, v1) if sg < 0 else V2(u, v0)
+		var b := V2(u, v0) if sg < 0 else V2(u, v1)
+		pt.ventana(a, b, 5.5, 2.6, 4.0, 10.0, 0.4, K["ladrillo2"], K["vitral"], 2, 5)
+		m.panel(f, a, b, 0, v1 - v0, 0.3, 1.1, 0.03, K["zocalo"])
+		m.moldura(f, a, b, 0, 0.6, 0.3, ch, 0.1, K["blanco"])
+		m.moldura(f, a, b, 10.4, v1 - v0, 0.3, ch, 0.1, K["blanco"])
+		m.moldura(f, a, b, 0, v1 - v0, 13.6, 14.1, 0.2, K["blanco"])
 		# el hastial del brazo
-		m.cara([f.V(u, 6, 14), f.V(u, 17, 14), f.V(u, 11.5, 17.5)], K["ladrillo"], "ladrillo", f.N(sg, 0))
+		m.cara([f.V(u, v0, ch), f.V(u, v1, ch), f.V(u, 11.5, 17.5)], K["ladrillo"], "ladrillo", f.N(sg, 0))
 		m.derrame(f, a, b, Malla.arco(5.5, 1.0, 14.6, 15.3, -1.0, 6), 0.2, K["ladrillo2"], "liso", K["oscuro"], "pintura")
 	# techo del crucero, a lo largo de u
 	for sg in [-1.0, 1.0]:
-		var ve := 6.0 - 0.5 if sg < 0 else 17.0 + 0.5
+		var ve := v0 - 0.5 if sg < 0 else v1 + 0.5
 		m.cara([f.V(-18.3, ve, 13.7), f.V(24.3, ve, 13.7), f.V(24.3, 11.5, 17.5), f.V(-18.3, 11.5, 17.5)], K["teja"], "teja", f.N(0, sg * 3.8, 6.0))
 	m.caja(f, -18.3, 11.32, 24.3, 11.68, 17.45, 17.65, K["teja_cum"], "teja")
-	# presbiterio y ábside
-	m.caja(f, -9, 17, 13, 23, 0.3, 12, K["ladrillo"], "ladrillo")
-	m.piramide(f, m.rect(-9.4, 16.6, 13.4, 23.4), 12, 15, 2, 20, K["teja"], "teja")
-	var cu := 3.5
-	var cv := 16.5
-	var r := 11.5
+
+
+# el presbiterio, un bloque más bajo con techo de cuatro aguas, y el ábside de ocho caras bajo medio cono, como en la
+# página
+func abside() -> void:
+	var ab: Dictionary = P["abside"]
+	var k: Array = ab["caja"]
+	var ah: float = ab["alto_abside"]
+	m.caja(f, k[0], k[1], k[2], k[3], 0.3, ab["alto"], K["ladrillo"], "ladrillo")
+	m.piramide(f, m.rect(-9.4, 16.6, 13.4, 23.4), ab["alto"], 15, 2, 20, K["teja"], "teja")
+	var cu: float = ab["centro"][0]
+	var cv: float = ab["centro"][1]
+	var r: float = ab["radio"]
+	var n := int(ab["caras"])
 	var arc := PackedVector2Array()
-	for i in 9:
-		var t := deg_to_rad(34.4 + (145.6 - 34.4) * i / 8.0)
+	for i in n + 1:
+		var t := deg_to_rad(ab["arco"][0] + (ab["arco"][1] - ab["arco"][0]) * i / 8.0)
 		arc.append(Vector2(cu + r * cos(t), cv + r * sin(t)))
-	for i in 8:
+	for i in n:
 		var a := arc[i]
 		var b := arc[i + 1]
-		var hv := ventana(a, b, a.distance_to(b) / 2, 0.9, 6.0, 8.8, 0.3, K["ladrillo2"], K["vitral"], 0, 2)
-		m.muro_vanos(f, a, b, 0.3, 11, [hv], K["ladrillo"], "ladrillo")
+		var hv := pt.ventana(a, b, a.distance_to(b) / 2, 0.9, 6.0, 8.8, 0.3, K["ladrillo2"], K["vitral"], 0, 2)
+		m.muro_vanos(f, a, b, 0.3, ah, [hv], K["ladrillo"], "ladrillo")
 		m.moldura(f, a, b, 0, a.distance_to(b), 0.3, 1.3, 0.04, K["zocalo"])
-		m.moldura(f, a, b, 0, a.distance_to(b), 10.4, 11, 0.12, K["blanco"])
-		m.cara([f.V(a.x, a.y, 11), f.V(b.x, b.y, 11), f.V(cu, 21, 13)], K["teja"], "teja")
-	# la sacristía (OSM, al norte del presbiterio)
-	m.caja(f, 13, 17, 24, 25, 0.3, 7.1, K["ladrillo"], "ladrillo", K["zocalo"])
+		m.moldura(f, a, b, 0, a.distance_to(b), 10.4, ah, 0.12, K["blanco"])
+		m.cara([f.V(a.x, a.y, ah), f.V(b.x, b.y, ah), f.V(cu, ab["cuspide"][0], ab["cuspide"][1])], K["teja"], "teja")
+
+
+# la sacristía (OSM, al norte del presbiterio), de techo plano
+func sacristia() -> void:
+	var k: Array = P["sacristia"]["caja"]
+	m.caja(f, k[0], k[1], k[2], k[3], 0.3, P["sacristia"]["alto"], K["ladrillo"], "ladrillo", K["zocalo"])
 	for u in [16.0, 20.0]:
-		ventana(V2(24, 25), V2(13, 25), 24 - u, 1.2, 3.0, 4.6, 0.2, K["ladrillo2"], K["vidrio"], 0, 1)
-	m.moldura(f, V2(24, 25), V2(13, 25), 0, 11, 6.5, 7.15, 0.12, K["blanco"])
-	m.moldura(f, V2(24, 17), V2(24, 25), 0, 8, 6.5, 7.15, 0.12, K["blanco"])
+		pt.ventana(V2(k[2], k[3]), V2(k[0], k[3]), k[2] - u, 1.2, 3.0, 4.6, 0.2, K["ladrillo2"], K["vidrio"], 0, 1)
+	m.moldura(f, V2(k[2], k[3]), V2(k[0], k[3]), 0, k[2] - k[0], 6.5, 7.15, 0.12, K["blanco"])
+	m.moldura(f, V2(k[2], k[1]), V2(k[2], k[3]), 0, k[3] - k[1], 6.5, 7.15, 0.12, K["blanco"])
 
 
 # el bautisterio redondo junto a la fachada (OSM; foto 06): tres cuartos de cilindro de ladrillo con dos ventanas de
 # arco con vitral, zócalo de hormigón, banda y cornisa blancas, techo plano
 func bautisterio() -> void:
-	var cu := -10.0
-	var cv := -26.0
+	var ba: Dictionary = P["bautisterio"]
+	var cu: float = ba["centro"][0]
+	var cv: float = ba["centro"][1]
+	var br: float = ba["radio"]
+	var bh: float = ba["alto"]
 	var n := 14
 	var pts := PackedVector2Array()
 	for i in n + 1:
-		var t := deg_to_rad(90.0 + 225.0 * i / n)
-		pts.append(Vector2(cu + 3.0 * cos(t), cv + 3.0 * sin(t)))
+		var t := deg_to_rad(90.0 + ba["giro"] * i / n)
+		pts.append(Vector2(cu + br * cos(t), cv + br * sin(t)))
 	for i in n:
 		var a := pts[i]
 		var b := pts[i + 1]
 		var L := a.distance_to(b)
 		var hs := []
 		if i == 4 or i == 9:
-			hs.append(ventana(a, b, L / 2, 0.75, 3.9, 5.3, 0.25, K["ladrillo2"], Color("8a5a2a"), 0, 3))
-		m.muro_vanos(f, a, b, 0.3, 6.6, hs, K["ladrillo"], "ladrillo")
+			hs.append(pt.ventana(a, b, L / 2, 0.75, 3.9, 5.3, 0.25, K["ladrillo2"], Color("8a5a2a"), 0, 3))
+		m.muro_vanos(f, a, b, 0.3, bh, hs, K["ladrillo"], "ladrillo")
 		m.moldura(f, a, b, -0.02, L + 0.02, 0.3, 1.5, 0.06, K["zocalo"])
 		m.moldura(f, a, b, -0.02, L + 0.02, 3.2, 3.45, 0.08, K["blanco"])
-		m.moldura(f, a, b, -0.02, L + 0.02, 6.6, 7.1, 0.25, K["blanco"])
+		m.moldura(f, a, b, -0.02, L + 0.02, bh, ba["cornisa"], 0.25, K["blanco"])
 	var tapa := pts.duplicate()
 	tapa.append(Vector2(cu, cv))
-	m.piso(f, tapa, 7.1, K["zocalo"])
+	m.piso(f, tapa, ba["cornisa"], K["zocalo"])
 
 
 # el campanario (OSM w798980080, ~5,6 × 6,3 m, dibujado cuadrado): zócalo blanco con baranda; dos cuerpos de ladrillo
 # entre machones blancos, cada uno de tres tramos con un par de ventanillas de arco; el retranqueo a 15 m; la
 # balaustrada; el cuerpo de campanas blanco con tres arcos por lado; la cornisa y el chapitel verde de escamas a ~39 m
 func campanario() -> void:
-	var tu := 18.85
-	var tv := -29.1
+	var ca: Dictionary = P["campanario"]
+	var tu: float = ca["centro"][0]
+	var tv: float = ca["centro"][1]
 	var caras := func(a: float) -> Array:
 		return [[V2(tu - a, tv - a), V2(tu + a, tv - a)], [V2(tu + a, tv - a), V2(tu + a, tv + a)],
 			[V2(tu + a, tv + a), V2(tu - a, tv + a)], [V2(tu - a, tv + a), V2(tu - a, tv - a)]]
-	m.caja(f, tu - 3.25, tv - 3.25, tu + 3.25, tv + 3.25, 0.3, 4.3, K["blanco"])
+	m.caja(f, tu - ca["zocalo"][0], tv - ca["zocalo"][0], tu + ca["zocalo"][0], tv + ca["zocalo"][0], 0.3, ca["zocalo"][1], K["blanco"])
 	m.caja(f, tu - 3.35, tv - 3.35, tu + 3.35, tv + 3.35, 4.3, 4.55, K["blanco_s"])
-	for cuerpo in [[4.55, 15.0, 3.0, [8.1, 11.55]], [15.0, 26.2, 2.7, [18.7, 22.45]]]:
+	for cuerpo in ca["cuerpos"]:
 		var h0: float = cuerpo[0]
 		var h1: float = cuerpo[1]
 		var a: float = cuerpo[2]
@@ -539,7 +414,7 @@ func campanario() -> void:
 	# el chapitel: una pirámide de cuatro caras algo cóncava (dos tramos) con escamas verdes (fotos 05, 07): hiladas de
 	# 0,55 m en dos tonos, el borde de abajo de cada una sale 6 cm; aristas oscuras, una bola y la cruz de fierro
 	m.solido = false
-	var perfil := [[31.7, 2.2], [34.6, 1.25], [39.5, 0.0]]  # (altura, medio ancho)
+	var perfil: Array = ca["perfil"]  # (altura, medio ancho)
 	var ancho := func(h: float) -> float:
 		var k := 0 if h < 34.6 else 1
 		var t: float = (h - perfil[k][0]) / (perfil[k + 1][0] - perfil[k][0])
@@ -600,8 +475,9 @@ func campanario() -> void:
 
 # el patio entre el campanario y el crucero, hacia 1 Norte: una reja de fierro roja sobre un murete blanco (foto 01)
 func patio() -> void:
-	var a := V2(24.25, 6.0)
-	var b := V2(24.25, -25.6)
+	var pa: Dictionary = P["patio"]
+	var a := V2(pa["reja_u"], pa["v"][1])
+	var b := V2(pa["reja_u"], pa["v"][0])
 	var L := a.distance_to(b)
 	m.moldura(f, b, a, 0, L, 0.0, 0.6, 0.25, K["blanco_s"], "liso", -0.25)
 	m.moldura(f, b, a, 0, L, 1.95, 2.0, 0.04, K["reja"], "metal", -0.04)

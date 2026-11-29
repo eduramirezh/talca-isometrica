@@ -22,6 +22,11 @@ y después de un cambio: dónde pararse frente a un edificio, las capturas y una
   uv run tools/modelo3d_vistas.py hoja shots/hoja.jpg shots/antes shots/despues [--ancho 800] -- adobe pobl
       una hoja con las capturas: con un directorio, de a dos por fila; con varios, una columna por vista y una fila
       por directorio (antes sobre después); lo que va después de -- son nombres de vistas
+  python3 tools/modelo3d_vistas.py huellas [--guardar shots/h.json | --contra shots/h.json] [--desde 502,-8]
+      la huella exacta de cada modelo de cerca (modelo3d/huella.gd: los triángulos y un SHA-256 de cada malla y
+      colisión de modelos/*.gd): para un cambio que no debe mover un modelo, como tools/hitos.py para la página
+      (dos capturas difieren por las nubes). --contra sale con 1 y dice qué mallas cambiaron; un modelo lejos de la
+      plaza solo se arma con la cámara cerca (--desde, que se puede repetir: una corrida por punto)
 
 Así se revisó en noviembre de 2026 la fachada gruesa, los aleros y el repertorio del centro de fachadas_ciudad.gd
 (docs/METODOLOGIA.md §16). Una captura tarda ~17 s con la GPU de NVIDIA en Linux (Xvfb); sin ella, con
@@ -145,6 +150,40 @@ def tomar(a):
     sys.exit(1 if mal else 0)
 
 
+def huellas(a):
+    """{modelo: {nodo: [triángulos, sha]}} de una corrida del visor por cada --desde (o una, en la plaza)"""
+    import tempfile
+    out = {}
+    for desde in a.desde or [None]:
+        with tempfile.TemporaryDirectory() as tmp:
+            cmd = [str(ROOT / 'tools' / 'godot_oculto.sh'), '--path', str(ROOT / 'modelo3d'), '--', '--png',
+                   str(Path(tmp) / 'h.png'), '--huellas'] + (['--desde', desde] if desde else [])
+            r = subprocess.run(cmd, capture_output=True, text=True)
+        lineas = [l.split() for l in (r.stdout + r.stderr).splitlines() if l.startswith('huella: ')]
+        if r.returncode or not lineas:
+            sys.exit(f'modelo3d_vistas.py: el visor falló o no imprimió huellas:\n{(r.stdout + r.stderr)[-2000:]}')
+        for l in lineas:
+            # un modelo ya armado en otra corrida (los de la plaza) se repite igual; uno sin mallas aún no se armó
+            if l[2] != '=':
+                out.setdefault(l[1], {})[l[2]] = [int(l[3].split('=')[1]), l[4].split('=')[1]]
+    for m in sorted(out):
+        print(f"{m}: {len(out[m])} nodos, {sum(v[0] for v in out[m].values())} triángulos")
+    if a.guardar:
+        Path(a.guardar).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.guardar).write_text(json.dumps(out, indent=1, sort_keys=True))
+        print('guardado:', a.guardar)
+    if a.contra:
+        ref = json.loads(Path(a.contra).read_text())
+        mal = []
+        for m in sorted(set(ref) | set(out)):
+            for n in sorted(set(ref.get(m, {})) | set(out.get(m, {}))):
+                x, y = ref.get(m, {}).get(n), out.get(m, {}).get(n)
+                if x != y:
+                    mal.append(f'{m} {n}: {x and x[0]} -> {y and y[0]} triángulos' + ('' if x and y and x[0] != y[0] else ' (otra huella)' if x and y else ''))
+        print('\n'.join(['DISTINTO: ' + l for l in mal]) if mal else f'igual: {len(out)} modelos')
+        sys.exit(1 if mal else 0)
+
+
 def hoja(a):
     from PIL import Image, ImageDraw
     celdas = []
@@ -188,6 +227,10 @@ def main():
     p.add_argument('--vista', action='append')
     p.add_argument('--vistas')
     p.add_argument('--solo')
+    p = sub.add_parser('huellas')
+    p.add_argument('--guardar')
+    p.add_argument('--contra')
+    p.add_argument('--desde', action='append')
     p = sub.add_parser('hoja')
     p.add_argument('out')
     p.add_argument('dirs', nargs='+')
@@ -202,7 +245,7 @@ def main():
         if not nombres:
             ap.error('hoja: faltan los nombres de las vistas después de --')
         a.nombres = nombres
-    {'punto': punto, 'buscar': buscar, 'tomar': tomar, 'hoja': hoja}[a.cmd](a)
+    {'punto': punto, 'buscar': buscar, 'tomar': tomar, 'hoja': hoja, 'huellas': huellas}[a.cmd](a)
 
 
 if __name__ == '__main__':

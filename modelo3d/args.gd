@@ -22,6 +22,7 @@ static var _sin := {}
 # nombre -> [valor que espera ("" si ninguno), quién la lee y qué hace]
 const BANDERAS := {
 	"--png": ["archivo", "mundo.gd png(): guarda un cuadro cuando cargó lo que ve la cámara, y sale"],
+	"--huellas": ["", "mundo.gd png(): con --png, imprime la huella exacta de cada modelo de cerca (huella.gd; tools/modelo3d_vistas.py huellas)"],
 	"--desde": ["x,y", "ver.gd (y el juego): la cámara o el personaje en ese punto de grilla"],
 	"--girar": ["grados", "ver.gd (y el juego): gira la vista a la izquierda (0: al norte)"],
 	"--mirar": ["grados", "ver.gd (y el juego): inclina la vista (+ arriba)"],

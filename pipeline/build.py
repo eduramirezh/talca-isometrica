@@ -17,7 +17,7 @@ cada uno, que la página pide con fetch apenas empieza (src/page.html, el marcad
                                                     index.html:N o (index):N para una línea de la página
 """
 import hashlib, json, re, shutil
-import cli
+import cli, hitos_spec
 from common import ROOT, DATA, CONFIG, require, loc
 from geom import dec, enc, pip, in_ring, area
 
@@ -204,6 +204,9 @@ def main(*, where=None):
     # the paint and the cable spans are for the 3D only
     cr = json.load(open(require(DATA / 'cruces.json', 'Ejecute: make perfiles')))
     geo['cruces'] = {k: {'suelo': c['suelo'], 'objetos': c['objetos']} for k, c in cr.items()}
+    # the landmarks' specs (config/hitos/<id>.json; hitos_spec.py): DATA.hitos, what each src/js/hitos/<id>.js shares
+    # with its close-up model in 3D (frame, footprint, colours, each piece's measures), read with hitoSpec(id)
+    geo['hitos'] = {k: hitos_spec.pagina(s) for k, s in hitos_spec.specs().items()}
     # the vehicle types and colours counted in Mapillary photos (config/autos.json): DATA.autos, for the parked cars
     # (parkedCars, 60-streets.js) and the Ruta 5's (66-ruta5.js)
     geo['autos'] = autos()

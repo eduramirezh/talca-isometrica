@@ -13,6 +13,12 @@ function localFrame(X,Y,A){const sa=Math.sin(A),ca=Math.cos(A),G=(u,v)=>[X+u*sa+
   return {G,Gs,V:(u,v,h)=>{const g=G(u,v);return [g[0],h,-g[1]];},
     N3:(nu,nv,ny=0)=>{const L=Math.hypot(nu,nv,ny)||1;return [(nu*sa+nv*ca)/L,ny/L,(nu*ca-nv*sa)/L];},
     R:(u0,v0,u1,v1)=>Gs([[u0,v0],[u1,v0],[u1,v1],[u0,v1]])};}
+// a landmark's spec (config/hitos/<id>.json, through build.py: DATA.hitos; pipeline/hitos_spec.py): what is measured
+// once and shared with its close-up model in 3D (modelo3d/modelos/). F: its local frame; fp: its footprint in grid
+// metres; pz: each piece's measures, in (u,v) and metres above the pad, with the page's own value where it draws one
+// differently (`pagina` in the spec); col(name): one of its colours; own: what only the page uses (centro, alto)
+function hitoSpec(id){const own=DATA.hitos[id],m=own.marco,F=localFrame(m.x,m.y,m.a*Math.PI/180);
+  return {F,pz:own.piezas,fp:F.Gs(own.planta),col:n=>hex('#'+own.colores[n]),own};}
 // façade vocabulary for a landmark drawn on S in frame F (localFrame) with palette K (docs/ESTETICA.md §7). K needs
 // tile/tile2 (roof bays), white (copings), glass/glass2 (stained glass) and brick, or gable, for the gable ends
 function facade(S,F,K){const {V,N3,R}=F;

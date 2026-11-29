@@ -28,6 +28,10 @@ Comprueba:
   - trampas de config/ y data/ (PIPELINE, al final): que la manzana `bi` de cada entrada de usos contenga su `bc`
     (usos_bi), que ninguna entrada de usos que ya estaba en HEAD haya cambiado de lugar (usos_order; a propósito:
     TALCA_USOS_ORDEN=ok) y que cada calle que cruza la vía tenga su entrada en railx y al revés (railx).
+  - las fichas de los hitos (config/hitos/<id>.json; pipeline/hitos_spec.py revisar): sus campos, que cada pieza y cada
+    plantilla de fachada cite una fuente de la ficha o diga que es aproximada, que cada fuente tenga fecha y licencia y
+    esté en docs/FUENTES.md, que el modelo de cerca tenga una función por cada pieza propia, que el hito de la página
+    lea la ficha (hitoSpec) y que la copia de modelo3d/datos/hitos/, si está, sea la misma (`make datos3d`).
 Termina con código 1 y una línea por falla. No reemplaza a `make smoke` (carga la página en Chromium y revisa la
 generación) ni a `python pipeline/usos.py check` (~8 s; avisos sobre los usos de suelo). `make check` corre además las
 pruebas de tests/ y compileall.
@@ -37,7 +41,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'pipeline'))
-import build
+import build, hitos_spec
 SRC_PAGE = build.SRC / 'page.html'
 
 def js_depth(t):
@@ -369,6 +373,7 @@ def main(dist=True):
                     fail(f'dist/{app[0]}: el script no compila{at}: {err}')
 
     for check in PIPELINE: check(fail)
+    hitos_spec.revisar(fail)
     modelo3d_contratos(fail)  # calidad-tools
 
     for m in bad: print('FALLA:', m)

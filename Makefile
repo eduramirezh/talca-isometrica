@@ -14,7 +14,7 @@ DRY_RUN ?= 0
 # adónde escribe make modelo3d (mapa/ y datos/); otro proyecto de Godot que use la maqueta pasa el suyo. El comentario va
 # arriba: en la misma línea, make deja en el valor los espacios antes del #, y «--teselas $(M3D)/mapa» se parte en dos
 M3D ?= modelo3d
-.PHONY: all fetch osm data elevation ruta5 sentidos edificios edificios-ml golf copas perfiles pois build check golden lint smoke hooks validate diagnostics shots site-assets modelo3d web3d deploy serve clean
+.PHONY: all fetch osm data elevation ruta5 sentidos edificios edificios-ml golf copas perfiles pois build check golden lint smoke hooks validate diagnostics shots site-assets modelo3d datos3d web3d deploy serve clean
 
 all: data elevation edificios golf copas pois build         ## pipeline completo (requiere raw/: make fetch)
 
@@ -74,7 +74,10 @@ smoke: build lint             ## carga la página en Chromium y falla si hay err
 hooks:                        ## instala .githooks/ (pre-commit = make check; pre-push = make deploy al empujar main a origin, sin bloquear)
 	git config core.hooksPath .githooks
 
-modelo3d: build               ## modelo3d/mapa/: la comuna en teselas de 500 m, sus árboles, autos, faroles y letreros de las calles (con data/sentidos.json) como datos, sus edificios solos (de 1,8 a 3 km) y lo de lejos (tools/export.py --teselas; ~3 min, ~540 MB); modelo3d/datos/: lo que comparte con la página y el plano de las calles (pipeline/plano.py); y la importación en Godot. Luego: Godot --path modelo3d. M3D=<dir>: a otro proyecto
+datos3d:                      ## $(M3D)/datos/hitos/: las fichas de los hitos (config/hitos/<id>.json) para sus modelos de cerca en 3D (modelos/entorno/hito.gd); make modelo3d lo corre, y basta este tras editar una ficha
+	mkdir -p $(M3D)/datos/hitos && rm -f $(M3D)/datos/hitos/*.json && cp config/hitos/*.json $(M3D)/datos/hitos/
+
+modelo3d: build datos3d       ## modelo3d/mapa/: la comuna en teselas de 500 m, sus árboles, autos, faroles y letreros de las calles (con data/sentidos.json) como datos, sus edificios solos (de 1,8 a 3 km) y lo de lejos (tools/export.py --teselas; ~3 min, ~540 MB); modelo3d/datos/: lo que comparte con la página y el plano de las calles (pipeline/plano.py); y la importación en Godot. Luego: Godot --path modelo3d. M3D=<dir>: a otro proyecto
 	$(PW) tools/export.py --teselas $(M3D)/mapa --comuna --tam 500 --instancias arboles,alamos,autos,autos-ruta5 --faroles --letreros --fachadas --lejos --medio --liviano
 	touch $(M3D)/mapa/.gdignore    # Godot no importa los glb: mapa.gd los lee mientras se mira
 	mkdir -p $(M3D)/datos && cp config/fachadas.json config/autos.json data/plaza-osm.json data/ruta5.json data/perfiles.json data/cruces.json $(M3D)/datos/   # lo que el 3D comparte con la página
