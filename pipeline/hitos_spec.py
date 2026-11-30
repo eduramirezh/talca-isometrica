@@ -189,9 +189,14 @@ def revisar(fail, root=ROOT):
             t = js.read_text()
             if f"hitoSpec('{f.stem}')" not in t: fail(f'src/js/hitos/{js.name}: tiene ficha ({d}) y no la lee con hitoSpec(\'{f.stem}\')')
             if re.search(r'localFrame\(\s*-?\d', t): fail(f'src/js/hitos/{js.name}: repite el marco con números; lo da hitoSpec(\'{f.stem}\').F')
-        # la copia que lee Godot, si está: la misma (make datos3d)
+        # la copia que lee Godot, si está: la misma (make datos3d), salvo las vistas, que Godot no lee (las estaciones
+        # de modelo3d_vistas.py y del video se leen de config/; así una vista nueva en un worktree no hace fallar el
+        # make check de los demás, que comparten datos/)
         copia = root / 'modelo3d' / 'datos' / f'hito-{f.name}'
-        if copia.exists() and copia.read_bytes() != f.read_bytes():
+        def sin_vistas(b):
+            try: return {k: v for k, v in json.loads(b).items() if k != 'vistas'}
+            except (ValueError, AttributeError): return None
+        if copia.exists() and copia.read_bytes() != f.read_bytes() and sin_vistas(copia.read_bytes()) != sin_vistas(f.read_bytes()):
             fail(f'modelo3d/datos/hito-{f.name} no es la copia de {d}: corra `make datos3d` (el 3D dibujaría la ficha anterior)')
 
 
