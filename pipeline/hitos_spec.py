@@ -48,8 +48,10 @@ TIPOS = {
     'suelo': {'planta', 'caja', 'h', 'color', 'mat'},
 }
 FACHADA = {'f', 'nota', 'aprox', 'bahia', 'n', 'alto', 'grueso', 'zocalo', 'pilastras', 'bandas', 'vanos', 'cornisa',
-           'color', 'mat', 'remate'}
-VANOS = ('ventana', 'puerta', 'cortina', 'reja', 'hueco', 'persiana')
+           'color', 'mat', 'remate',
+           'toldos', 'letreros', 'rotulos', 'balaustrada', 'muro_cortina'}   # las partes de las fachadas de la plaza
+VANOS = ('ventana', 'puerta', 'cortina', 'reja', 'hueco', 'persiana',
+         'vitrina')   # las partes de las fachadas de la plaza (con reja: true o balcon: m, en cualquier vano)
 TECHOS = ('plano', 'dos_aguas', 'perfil')
 HEX = re.compile(r'[0-9a-fA-F]{6}$')
 FECHA = re.compile(r'\d{4}(-\d\d(-\d\d)?)?$')
