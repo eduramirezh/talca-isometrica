@@ -303,6 +303,8 @@ func techo(t: Dictionary, q: PackedVector2Array, h: float) -> void:
 			m.piso(f, q, h, c(t.get("color", "techo")), t.get("mat", "hormigon"))
 		"dos_aguas":
 			dos_aguas(t.get("eje", "v"), r.position.x, r.position.y, r.end.x, r.end.y, h, t["alto"], t)
+		"azotea":  # detrás de un pretil (la Torre Talca): su sección, al final
+			azotea(t, q, h)
 		"perfil":
 			perfil(t.get("eje", "v"), r.position.x, r.position.y, r.end.x, r.end.y, h - float(t.get("sobre", 0.0)), t)
 
@@ -339,6 +341,9 @@ func banda(a: Vector2, b: Vector2, z0: float, z1: float, sal: float, col: Color,
 # que sobra es un pretil de `grueso` m. `saltar` deja sin vanos ni pilastras los tramos de s que tapa otro cuerpo (un
 # pabellón); un vano de arco con `arquivolta` lleva su anillo blanco de ese ancho
 func fachada(a: Vector2, b: Vector2, h0: float, h1: float, col: Color, mat: String, T: Dictionary, o := {}) -> void:
+	if T.has("pisos"):  # una fachada por pisos (la Torre Talca): su sección, al final
+		fachada_pisos(a, b, h0, h1, c(T["color"]) if T.has("color") else col, T.get("mat", mat), T)
+		return
 	var L := a.distance_to(b)
 	var top: float = T.get("alto", h1)
 	if T.has("color"):
@@ -539,3 +544,71 @@ func abanico(a: Vector2, b: Vector2, s: float, ha: float, r: float, n: int, col:
 			var q1 := Vector2(cos(t1), sin(t1))
 			m.cara([W.call(s + q0.x * (rk - e), ha + q0.y * (rk - e)), W.call(s + q0.x * (rk + e), ha + q0.y * (rk + e)),
 				W.call(s + q1.x * (rk + e), ha + q1.y * (rk + e)), W.call(s + q1.x * (rk - e), ha + q1.y * (rk - e))], col, mat, nn)
+
+
+# ---------------------------------------------------------------- por pisos (la Torre Talca, noviembre de 2026)
+
+# una fachada por pisos: la plantilla trae `pisos` [el primero, alto de cada uno, cuántos], y cada vano se repite en
+# cada piso con su h sobre la losa (`ultimo`: el h del último piso), como cada banda [z0, z1, sal, color]. Un vano va
+# en `c`, la coordenada del marco a lo largo del lado (el centro de una ventana; [c0, c1], los extremos de una cinta), o
+# en `en`, metros desde el centro del lado (con su ancho w). Una «ventana» o una «cinta» (una franja de ventanas de
+# todo un tramo del piso) va hundida `prof` m, con su vidrio en los tonos de `vidrios` (uno por piso, alternados), una
+# de cada tanto encendida de noche (`encendidas`; material «ventana»), montantes cada ~`paso` m (0: uno al medio) y un
+# alféizar blanco. Los muros van de h0 a h1; un pretil, con el techo «azotea»
+func fachada_pisos(a: Vector2, b: Vector2, h0: float, h1: float, col: Color, mat: String, T: Dictionary) -> void:
+	var L := a.distance_to(b)
+	var ps: Array = T["pisos"]
+	var np := int(ps[2])
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([a, b])
+	var derr: Color = K["derrame"] if K.has("derrame") else col.darkened(0.07)
+	var alu: Color = K["aluminio"] if K.has("aluminio") else c("fierro")
+	var vids: Array = T.get("vidrios", ["vidrio", "vidrio2"] if K.has("vidrio2") else ["vidrio"])
+	var huecos := []
+	var vanos := []  # [s0, s1, z0, z1, paso, vidrio]
+	for v in T.get("vanos", []):
+		var s0: float
+		var s1: float
+		if v.has("c") and v["c"] is Array:
+			s0 = minf(Malla.s_de(a, b, v["c"][0]), Malla.s_de(a, b, v["c"][1]))
+			s1 = maxf(Malla.s_de(a, b, v["c"][0]), Malla.s_de(a, b, v["c"][1]))
+		else:
+			var s: float = Malla.s_de(a, b, v["c"]) if v.has("c") else L / 2 + float(v.get("en", 0.0))
+			s0 = s - v["w"] / 2.0
+			s1 = s + v["w"] / 2.0
+		for k in np:
+			var piso: float = ps[0] + k * ps[1]
+			var h: Array = v["ultimo"] if k == np - 1 and v.has("ultimo") else v["h"]
+			var vc: Color = c(vids[k % vids.size()])
+			vc.a = 1.0 if r.randf() < float(T.get("encendidas", 0.35)) else 0.5
+			vanos.append([s0, s1, piso + h[0], piso + h[1], float(v.get("paso", 0.0)), vc, float(v.get("prof", 0.15))])
+			huecos.append(PackedVector2Array([Vector2(s0, piso + h[0]), Vector2(s1, piso + h[0]), Vector2(s1, piso + h[1]), Vector2(s0, piso + h[1])]))
+	m.muro_vanos(f, a, b, h0, h1, huecos, col, mat)
+	for i in vanos.size():
+		var w: Array = vanos[i]
+		m.derrame(f, a, b, huecos[i], w[6], derr, "liso", w[5], "ventana")
+		var era := m.solido
+		m.solido = false
+		var n := 2 if w[4] <= 0 else maxi(1, roundi((w[1] - w[0]) / w[4]))
+		for j in range(1, n):
+			var s: float = w[0] + (w[1] - w[0]) * j / n
+			m.moldura(f, a, b, s - 0.03, s + 0.03, w[2], w[3], -w[6] + 0.05, alu, "metal", -w[6])
+		m.moldura(f, a, b, w[0] - 0.05, w[1] + 0.05, w[2] - 0.06, w[2], 0.05, c("blanco"))
+		m.solido = era
+	for bd in T.get("bandas", []):
+		for k in np:
+			var piso: float = ps[0] + k * ps[1]
+			m.moldura(f, a, b, 0.0, L, piso + bd[0], piso + bd[1], bd[2], c(bd[3]))
+
+
+# un techo plano detrás de un pretil: la losa `pretil` m bajo h, adentro `adentro` m de la planta, el muro interior del
+# pretil (color `muro`) y su coronación (`remate`)
+func azotea(t: Dictionary, q: PackedVector2Array, h: float) -> void:
+	var hl: float = h - float(t.get("pretil", 0.9))
+	var pin := Malla.adentro(q, float(t.get("adentro", 0.25)))
+	m.piso(f, pin, hl, c(t.get("color", "techo")), t.get("mat", "hormigon"))
+	for i in pin.size():
+		var j := (i + 1) % pin.size()
+		m.muro(f, pin[j], pin[i], hl, h, c(t.get("muro", "blanco")))
+		m.cara([f.V(q[i].x, q[i].y, h), f.V(q[j].x, q[j].y, h), f.V(pin[j].x, pin[j].y, h), f.V(pin[i].x, pin[i].y, h)],
+			c(t.get("remate", "blanco")), "liso", Vector3.UP)
