@@ -7,7 +7,7 @@ paths:
 
 # El video de la maqueta en 3D (tools/video3d.py)
 
-Un video del 3D por un recorrido de cámara escrito como datos: `config/video3d.json` (la apertura con el mapa isométrico, las tomas y el cierre; cada toma, sus claves de cámara en metros de grilla, su duración, la hora al comenzar y al terminar y su texto) → `tools/video3d.py` → `shots/video3d/talca-3d.mp4` y su hoja. Cada toma es una corrida de Godot con Movie Maker (`--write-movie … --fixed-fps 30 -- --recorrido toma.json`) por `tools/godot_oculto.sh`; `modelo3d/recorrido.gd` mueve la cámara y la hora (su encabezado dice el formato de una toma), y `video3d.py` corta los cuadros de la toma, la revisa, le pone su texto (Pillow, las tipografías del sitio) y une todo con ffmpeg. Lo demás de `modelo3d/`, en `modelo3d.md`.
+Un video del 3D por un recorrido de cámara escrito como datos: `config/video3d.json` (la apertura con el mapa isométrico, las tomas y el cierre; cada toma, sus claves de cámara en metros de grilla o una estación de una ficha (`"vista": "catedral:plaza"`, de las `vistas` de `config/hitos/<id>.json`: `video3d.py claves()`), su duración, la hora al comenzar y al terminar y su texto) → `tools/video3d.py` → `shots/video3d/talca-3d.mp4` y su hoja. Cada toma es una corrida de Godot con Movie Maker (`--write-movie … --fixed-fps 30 -- --recorrido toma.json`) por `tools/godot_oculto.sh`; `modelo3d/recorrido.gd` mueve la cámara y la hora (su encabezado dice el formato de una toma), y `video3d.py` corta los cuadros de la toma, la revisa, le pone su texto (Pillow, las tipografías del sitio) y une todo con ffmpeg. Lo demás de `modelo3d/`, en `modelo3d.md`.
 
 ## Comandos
 
@@ -17,6 +17,7 @@ uv run tools/video3d.py --cuadros [--solo torre --instantes 0,4.5,9]   # tres cu
 uv run tools/video3d.py --montar     # solo el montaje (textos, orden, fundidos), con las tomas ya grabadas (~1 min)
 uv run tools/video3d.py --vertical   # solo el corte de 1080x1920 para Instagram, talca-3d-vertical.mp4 (las claves de «claves_vertical» de la toma, si las tiene; con --cuadros, para encuadrarlo)
 tools/godot_oculto.sh --path modelo3d -- --recorrido toma.json --png x.png --instantes 0,3   # una toma suelta, sin video.py: x-t0.00.png, x-t3.00.png
+python3 tools/modelo3d_vistas.py tomar shots/x --hito catedral --solo plaza   # una estación de la ficha como la ve el visor (--alto incluido), para encuadrar una clave que la nombra
 ```
 
 ## Trampas

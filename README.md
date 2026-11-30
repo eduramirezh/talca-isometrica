@@ -85,7 +85,7 @@ config/
   edificios.json         dónde se dibujan los edificios reales de OpenStreetMap en vez de los generados o junto a ellos (áreas, umbrales de cobertura, correcciones)
   techos.json            la familia del techo (teja, óxido, zinc, claro…) de cada edificio de OSM, clasificada con la imagen satelital (y, en "ml", de las huellas de aprendizaje automático de unas cajas: techos --ml)
   copas.json             las cajas de los barrios arbolados donde pipeline/copas.py lee las copas de los árboles de la imagen satelital
-  hitos/<id>.json        la ficha de un hito: lo medido una sola vez (ids de OSM, marco, planta, colores, las medidas de cada pieza y las fotos que las respaldan, con fecha y licencia), para su dibujo de la página y su modelo de cerca en 3D (la Catedral, el Mercado Central)
+  hitos/<id>.json        la ficha de un hito: lo medido una sola vez (ids de OSM, marco, planta, colores, las medidas de cada pieza y las fotos que las respaldan, con fecha y licencia), para su dibujo de la página y su modelo de cerca en 3D (la Catedral, el Mercado Central, la Plaza de Armas), y sus vistas, que son también las estaciones del video
   autos.json             los vehículos de 157 fotos de Mapillary de la ciudad, clasificados por tipo y color: cuántos autos de cada tipo y color dibujan la página y el 3D
   perfiles.json          la sección de las avenidas medidas en fotos (la Avenida Las Rastras): pistas, bandejón, ciclovías, soleras, veredas, postes, paraderos e hileras de árboles a lo largo de su eje
 pipeline/

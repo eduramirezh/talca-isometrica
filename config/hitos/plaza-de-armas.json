@@ -11,7 +11,7 @@
     "c2024b": {"de": "Commons", "titulo": "Plaza de Armas de Talca en 2024 02.jpg", "url": "https://commons.wikimedia.org/wiki/File:Plaza_de_Armas_de_Talca_en_2024_02.jpg", "fecha": "2024-10-18", "licencia": "CC0", "autor": "TomasVial", "muestra": "el memorial de Carlos Spano en su macizo redondo de flores, con solera blanca"},
     "c2024d": {"de": "Commons", "titulo": "Plaza de Armas de Talca en 2024 04.jpg", "url": "https://commons.wikimedia.org/wiki/File:Plaza_de_Armas_de_Talca_en_2024_04.jpg", "fecha": "2024-10-18", "licencia": "CC0", "autor": "TomasVial", "muestra": "otra entrada diagonal con su par de palmeras canarias, los prados y las especies de la plaza (cedros, araucarias, copas podadas)"},
     "c2018": {"de": "Commons", "titulo": "Talca Plaza (5).jpg", "url": "https://commons.wikimedia.org/wiki/File:Talca_Plaza_(5).jpg", "fecha": "2018", "licencia": "CC BY-SA 4.0", "autor": "JordiCuber", "muestra": "la pileta central: el tazón de piedra pintado de azul por dentro y la fuente de fierro verde de dos platos"},
-    "k2014": {"de": "Commons", "titulo": "Talca, plaza (15020251291).jpg", "url": "https://commons.wikimedia.org/wiki/File:Talca,_plaza_(15020251291).jpg", "fecha": "2014", "licencia": "CC BY-SA 2.0", "autor": "Flickr", "muestra": "el quiosco octogonal de fierro fundido sobre su base de piedra, la cúpula de zinc"},
+    "k2014": {"de": "Commons (de Flickr)", "titulo": "Talca, plaza (15020251291).jpg", "url": "https://commons.wikimedia.org/wiki/File:Talca,_plaza_(15020251291).jpg", "fecha": "2014", "licencia": "CC BY-SA 2.0", "muestra": "el quiosco octogonal de fierro fundido sobre su base de piedra, la cúpula de zinc"},
     "k2013": {"de": "Commons", "titulo": "Quiosco de la plaza de armas.jpg", "url": "https://commons.wikimedia.org/wiki/File:Quiosco_de_la_plaza_de_armas.jpg", "fecha": "2013", "licencia": "CC BY-SA 3.0", "muestra": "el quiosco de frente: la base, las columnas, la baranda y el techo"},
     "spano2017": {"de": "Commons", "titulo": "Monumento Carlos Spano Talca.jpg", "url": "https://commons.wikimedia.org/wiki/File:Monumento_Carlos_Spano_Talca.jpg", "fecha": "2017", "licencia": "CC BY-SA 4.0", "muestra": "el memorial de Spano: la losa de granito inscrita sobre un pedestal"},
     "larrain2005": {"de": "Commons", "titulo": "Talca plaza armas larrain.jpg", "url": "https://commons.wikimedia.org/wiki/File:Talca_plaza_armas_larrain.jpg", "fecha": "2005", "licencia": "dominio público", "muestra": "la estatua blanca de Monseñor Larraín sobre su plinto, con una palmera detrás"},
@@ -49,12 +49,13 @@
   },
   "m3d": {"modelo": "plaza.gd"},
   "vistas": {
-    "pileta": "--desde 0.2,-16 --girar 0 --mirar 4",
-    "quiosco": "--desde 14,-6 --girar 70 --mirar 5",
+    "pileta": "--desde 13,-13.5 --girar 45 --mirar 3",
+    "quiosco": "--desde 47,-0.5 --girar 90 --mirar 8",
     "spano": "--desde 0.2,-44 --girar 0 --mirar 3",
-    "entrada": "--desde 40,-40 --girar -45 --mirar 6",
-    "1norte": "--desde -20,62 --girar 160 --mirar 6",
+    "entrada": "--desde 40,-40 --girar 45 --mirar 4",
+    "norte": "--desde 0.5,50 --girar 180 --mirar 4",
+    "1sur_oriente": "--desde 52,-63 --girar -90 --mirar 3",
     "aerea": "--desde 0,0 --girar 30 --mirar -40 --camara 120",
-    "noche": "--desde 0.2,-16 --girar 0 --mirar 4 --hora 21.5"
+    "noche": "--desde 13,-13.5 --girar 45 --mirar 3 --hora 21.5"
   }
 }
