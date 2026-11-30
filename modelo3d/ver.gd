@@ -4,14 +4,14 @@
 #
 #   make modelo3d                                                             # en la raíz: exporta mapa/ y datos/ (~3 min)
 #   /Applications/Godot.app/Contents/MacOS/Godot --path modelo3d              # mirar (o abrir modelo3d/project.godot en el editor)
-#   tools/godot_oculto.sh --path modelo3d -- --png shots/m.png [--desde x,y --girar G --mirar P --camara L --hora h]
+#   tools/godot_oculto.sh --path modelo3d -- --png shots/m.png [--desde x,y --alto A --girar G --mirar P --camara L --hora h]
 #
 # Mouse con el botón izquierdo (o derecho) apretado: girar alrededor del punto; rueda: acercar o alejar; WASD o
 # flechas: mover el punto (Mayús: más rápido); Q y E: bajarlo y subirlo; Esc: salir. --desde x,y pone el punto en ese
 # punto de grilla (sin ella, el centro de la plaza), --girar G gira la vista G grados a la izquierda (0: mirando al
 # norte), --mirar P la inclina P grados (+ arriba; -30 por omisión) y --camara L pone la cámara a L m del punto (160;
 # 0.01: en el punto, que está 1,7 m sobre el suelo, a la altura de los ojos, como las vistas de
-# tools/modelo3d_vistas.py). Las demás banderas (--hora, --sin, --calidad, --fps, --cenital) son las de args.gd.
+# tools/modelo3d_vistas.py; --alto A lo pone a A m, como «alto» en una toma de video). Las demás banderas (--hora, --sin, --calidad, --fps, --cenital) son las de args.gd.
 # --recorrido toma.json cambia esta cámara por la de una toma de video (recorrido.gd; tools/video3d.py).
 extends "res://mundo.gd"
 
@@ -55,7 +55,7 @@ func _ready() -> void:
 	# terreno, cuando arma el suyo: mundo.gd solido())
 	while not solido(desde.x, desde.y):
 		await get_tree().physics_frame
-	punto.y = suelo(punto.x, punto.z).y + 1.7
+	punto.y = suelo(punto.x, punto.z).y + Args.num("--alto", 1.7)
 	colocar()
 	await png()
 

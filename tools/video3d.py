@@ -21,7 +21,9 @@ vertical, una línea de texto que no cabe en el ancho se parte entre palabras.
 Lo que se ve está en config/video3d.json: la apertura (el mapa isométrico de la página, con tools/video.py), las tomas
 en orden, cada una con sus claves de cámara (el punto que se mira en metros de grilla, giro, inclinación, distancia),
 su duración, la hora al comenzar y al terminar y su texto, y el cierre. Editar el video es editar ese archivo; el
-formato de una toma está en el encabezado de modelo3d/recorrido.gd.
+formato de una toma está en el encabezado de modelo3d/recorrido.gd. Una clave puede nombrar una estación en vez de
+repetir sus números: {"t": 0, "vista": "catedral:plaza"} es la vista «plaza» de la ficha config/hitos/catedral.json
+(la que mira `modelo3d_vistas.py tomar --hito catedral`), y lo que la clave diga además va encima (claves()).
 
 Cada toma es una corrida de Godot con Movie Maker (`--write-movie toma.avi --fixed-fps 30 -- --recorrido toma.json`),
 por tools/godot_oculto.sh (Godot nunca a la vista). El tamaño de lo que graba es el de la ventana del proyecto
@@ -44,6 +46,7 @@ el video entero, ~11 min, y --cuadros, ~20 s por toma. Al terminar escribe tambi
 video (talca-3d-hoja.jpg), para revisar los fundidos y los textos.
 """
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, time, urllib.request
+import modelo3d_vistas  # clave(): una vista de la ficha de un hito como clave de cámara (tools/, junto a este)
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -97,6 +100,23 @@ def fuente(cual, px):
 
 # ---------- las tomas ----------
 
+def claves(cs, toma):
+    """Las claves de una toma con sus estaciones resueltas: una clave {"t": 0, "vista": "catedral:plaza"} toma x, y,
+    alto, girar, mirar y camara de esa vista de la ficha del hito (config/hitos/catedral.json, «vistas»: las mismas de
+    `modelo3d_vistas.py tomar --hito catedral`; tools/modelo3d_vistas.py clave()), y lo demás que diga la clave va
+    encima. Lo que recibe recorrido.gd es lo mismo que si la clave tuviera los números escritos."""
+    out = []
+    for k in cs:
+        if 'vista' in k:
+            try:
+                base = modelo3d_vistas.clave(k['vista'])
+            except ValueError as e:
+                sys.exit(f'video3d.py: la toma «{toma}»: {e}')
+            k = {'t': k['t'], **base, **{n: v for n, v in k.items() if n not in ('t', 'vista')}}
+        out.append(k)
+    return out
+
+
 def toma_json(t, c, vertical):
     d = {k: t[k] for k in GRABA if k in t}
     d['id'] = t['id']
@@ -104,6 +124,9 @@ def toma_json(t, c, vertical):
     if vertical:  # las claves del corte vertical, si la toma las tiene (las de 16:9 no siempre sirven: otro encuadre)
         d['vertical'] = True
         d['claves'] = t.get('claves_vertical', t['claves'])
+    for k in ('claves', 'claves_vertical'):
+        if k in d:
+            d[k] = claves(d[k], t['id'])
     return d
 
 

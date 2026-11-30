@@ -87,5 +87,7 @@
   "puertas": "--desde -62,36.5 --girar 90 --mirar 12",
   "norte": "--desde -95,72 --girar 178 --mirar 22",
   "aerea": "--desde -98,36 --girar 60 --mirar -32 --camara 95",
-  "noche": "--desde -38,34 --girar 90 --mirar 22 --hora 21.5"}
+  "noche": "--desde -38,34 --girar 90 --mirar 22 --hora 21.5",
+  "plaza": "--desde -10,40.5 --alto 2.2 --girar 90 --mirar 4",
+  "plaza_cerca": "--desde -24,40.5 --alto 3.0 --girar 90 --mirar 9"}
 }

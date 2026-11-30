@@ -33,7 +33,7 @@ Así se revisó en noviembre de 2026 la fachada gruesa, los aleros y el repertor
 (docs/METODOLOGIA.md §16). Una captura tarda ~17 s con la GPU de NVIDIA en Linux (Xvfb); sin ella, con
 GODOT_OCULTO_VK=lavapipe, minutos. Los cuadros por segundo se miden aparte, con --fps (fps.gd).
 """
-import argparse, glob, json, math, subprocess, sys
+import argparse, glob, json, math, re, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -125,6 +125,39 @@ def buscar(a):
         print(f'{x[1]}   # {x[2]}, {x[3]} pisos, lado de {x[4]:.1f} m, a {x[0]:.0f} m de la plaza')
 
 
+# lo que una vista no dice (tomar lo agrega después de lo suyo: gana lo primero): a la altura de los ojos, la cámara
+# en el punto y mirando un poco hacia arriba
+OMISION = ('--camara', '0.01', '--mirar', '4')
+# las banderas de una vista y su clave de cámara en una toma de video (modelo3d/recorrido.gd), en este orden
+CLAVE = {'--desde': ('x', 'y'), '--alto': ('alto',), '--girar': ('girar',), '--mirar': ('mirar',), '--camara': ('camara',)}
+
+
+def clave(cual):
+    """La vista «<hito>:<nombre>» de la ficha config/hitos/<hito>.json como una clave de cámara de recorrido.gd:
+    {x, y, alto, girar, mirar, camara}, con lo que tomar pone por omisión (OMISION; alto 1,7, girar 0). Los números van
+    como están escritos (-10 queda entero), así que una clave escrita a mano y su vista dan el mismo JSON. --hora no
+    cuenta (la hora es de la toma); otra bandera es un error (ValueError)."""
+    hito, _, nombre = cual.partition(':')
+    f = ROOT / 'config' / 'hitos' / f'{hito}.json'
+    vistas = json.load(open(f)).get('vistas', {}) if f.exists() else {}
+    if nombre not in vistas:
+        raise ValueError(f'«{cual}»: ' + (f'{f.relative_to(ROOT)} no tiene la vista «{nombre}» (tiene: {", ".join(vistas)})'
+                                          if f.exists() else f'no hay {f.relative_to(ROOT)}'))
+    a = vistas[nombre].split() + list(OMISION) + ['--alto', '1.7', '--girar', '0']
+    num = lambda s: int(s) if re.fullmatch(r'-?\d+', s) else float(s)
+    out = {}
+    for i in range(0, len(a), 2):
+        if a[i] == '--hora':
+            continue
+        if a[i] not in CLAVE or i + 1 >= len(a):
+            raise ValueError(f'«{cual}»: {a[i]} no es una bandera de una clave de cámara ({", ".join(CLAVE)}, --hora)')
+        for k, v in zip(CLAVE[a[i]], a[i + 1].split(',')):
+            out.setdefault(k, num(v))
+    if 'x' not in out:
+        raise ValueError(f'«{cual}»: la vista no dice --desde')
+    return {k: out[k] for ks in CLAVE.values() for k in ks}
+
+
 def tomar(a):
     vistas = list(a.vista or [])
     for h in a.hito or []:
@@ -148,7 +181,7 @@ def tomar(a):
         if solo and nombre not in solo:
             continue
         cmd = [str(ROOT / 'tools' / 'godot_oculto.sh'), '--path', str(ROOT / 'modelo3d'), '--', '--png',
-               str((d / f'{nombre}.png').resolve()), *args.split(), '--camara', '0.01', '--mirar', '4']
+               str((d / f'{nombre}.png').resolve()), *args.split(), *OMISION]
         r = subprocess.run(cmd, capture_output=True, text=True)
         lineas = [l for l in (r.stdout + r.stderr).splitlines() if 'fachadas_ciudad.gd' in l or 'ERROR' in l]
         print(f'{nombre}: ' + ('; '.join(lineas) or '(sin fachadas)'))

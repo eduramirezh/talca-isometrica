@@ -27,6 +27,7 @@ const BANDERAS := {
 	"--girar": ["grados", "ver.gd (y el juego): gira la vista a la izquierda (0: al norte)"],
 	"--mirar": ["grados", "ver.gd (y el juego): inclina la vista (+ arriba)"],
 	"--camara": ["m", "ver.gd (y el juego): la distancia de la cámara al punto (en el juego, 0: primera persona)"],
+	"--alto": ["m", "ver.gd: el punto a m sobre el suelo (1,7 por omisión: los ojos), como «alto» en una clave de recorrido.gd"],
 	"--fps": ["s", "fps.gd: mide los cuadros por segundo durante s segundos y sale"],
 	"--render": ["escala", "fps.gd: dibuja la escena a escala² veces los píxeles (con --fps)"],
 	"--sin": ["a,b,…", "ambiente.gd y modelos/plaza.gd: apaga partes (ver SIN)"],

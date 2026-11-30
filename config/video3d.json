@@ -1,5 +1,5 @@
 {
-  "_": "El video de la maqueta en 3D (tools/video3d.py): la apertura con el mapa isométrico (tools/video.py), las tomas de modelo3d/recorrido.gd en este orden, con fundidos de «fundido» s entre ellas, y el cierre. Cada clave de una toma: t (s de la toma), x, y (el punto que se mira, en metros de grilla: x al oriente, y al norte, la Plaza de Armas en 0, 0), alto (m del punto sobre el suelo; 1,7 por omisión), girar (grados de la vista a la izquierda; 0: mirando al norte), mirar (grados de inclinación, + arriba) y camara (m de la cámara al punto; 0,01: en el punto; recorrido.gd la deja en 20.000 como mucho). claves_vertical: las claves del corte vertical (1080x1920, --vertical), si las de 16:9 no le sirven. hora: [al comenzar, al terminar] (hora de verano; el 15 de enero el sol se pone a las 21:00, y las tomas van de la tarde a la noche, una tras otra). toda_la_comuna: carga todas las teselas antes (para ver los campos desde lejos). texto: el título y, si hay, una línea más; aparece y se va con la toma. Los números de los textos, revisados contra CHANGELOG.md, README.md y config/ (noviembre de 2026).",
+  "_": "El video de la maqueta en 3D (tools/video3d.py): la apertura con el mapa isométrico (tools/video.py), las tomas de modelo3d/recorrido.gd en este orden, con fundidos de «fundido» s entre ellas, y el cierre. Cada clave de una toma: t (s de la toma), x, y (el punto que se mira, en metros de grilla: x al oriente, y al norte, la Plaza de Armas en 0, 0), alto (m del punto sobre el suelo; 1,7 por omisión), girar (grados de la vista a la izquierda; 0: mirando al norte), mirar (grados de inclinación, + arriba) y camara (m de la cámara al punto; 0,01: en el punto; recorrido.gd la deja en 20.000 como mucho); o vista: «<hito>:<nombre>», una estación de las «vistas» de la ficha del hito (config/hitos/<hito>.json, las que mira tools/modelo3d_vistas.py tomar --hito), en vez de repetir sus números (lo demás que diga la clave va encima). claves_vertical: las claves del corte vertical (1080x1920, --vertical), si las de 16:9 no le sirven. hora: [al comenzar, al terminar] (hora de verano; el 15 de enero el sol se pone a las 21:00, y las tomas van de la tarde a la noche, una tras otra). toda_la_comuna: carga todas las teselas antes (para ver los campos desde lejos). texto: el título y, si hay, una línea más; aparece y se va con la toma. Los números de los textos, revisados contra CHANGELOG.md, README.md y config/ (noviembre de 2026).",
   "tamano": [1920, 1080],
   "fps": 30,
   "fundido": 0.6,
@@ -29,8 +29,8 @@
       "hora": [20.3, 20.4],
       "texto": ["Catedral de Talca"],
       "claves": [
-        {"t": 0, "x": -10, "y": 40.5, "alto": 2.2, "girar": 90, "mirar": 4, "camara": 0.01},
-        {"t": 6.5, "x": -24, "y": 40.5, "alto": 3.0, "girar": 90, "mirar": 9, "camara": 0.01}
+        {"t": 0, "vista": "catedral:plaza"},
+        {"t": 6.5, "vista": "catedral:plaza_cerca"}
       ]
     },
     {
