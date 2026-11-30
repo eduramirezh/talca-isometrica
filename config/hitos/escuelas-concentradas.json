@@ -1,0 +1,136 @@
+{
+  "_": "La ficha de las Escuelas Concentradas: lo medido una sola vez, para el hito de la página (src/js/hitos/escuelas-concentradas.js) y su modelo de cerca en 3D (modelo3d/modelos/escuelas_concentradas.gd). El formato: pipeline/hitos_spec.py. Alturas en metros sobre la explanada; (u, v) en el marco: u al oriente, v al norte. Las cajas de las alas son las de OSM redondeadas al metro. La página dibuja las alas más bajas que lo medido (8,6 m al pretil, contra ~10,5): pagina.h de cada cuerpo (`hitos_spec.py difs`) y docs/PENDIENTES.md.",
+  "id": "escuelas-concentradas",
+  "nombre": "Escuelas Concentradas",
+  "osm": {"escuela": "w110971696", "plaza": "w107754260"},
+  "marco": {"x": 375, "y": 15, "a": 90, "de": "landmark.py frame escuelas-concentradas 110971696 107754260 --origin 375 15 --angle 90", "ejes": "u = x de grilla (oriente), v = y de grilla (norte): la mitad norte de la manzana de 3 y 4 Oriente (u = -57 a 56), de 1 Norte (v = 34) a 1 Sur (v = -83), con la Plaza Cienfuegos delante"},
+  "planta": [[-57, -83], [56, -83], [56, 34], [-57, 34]],
+  "colores": {
+    "rojo": "B5433A", "rojo2": "9E3B33", "crema": "E6DCC2", "blanco": "F0EADB", "techo": "8A6A58", "naranja": "D88A55",
+    "tablero": "B39A62", "oscuro": "2E2C2B", "letrero": "7FA7C9", "patio": "C9B98F", "arcilla": "B0644A", "cancha": "58758C",
+    "linea": "F3F0E6", "baldosa": "CFC7B0", "baldosa2": "BDB49C", "pasto": "8FA85A"
+  },
+  "fuentes": {
+    "e2018": {"de": "Commons", "titulo": "Escuelas Concentradas abandonadas.jpg", "url": "https://commons.wikimedia.org/wiki/File:Escuelas_Concentradas_abandonadas.jpg", "fecha": "2018-05-07", "licencia": "CC BY-SA 4.0", "autor": "Bcx22", "muestra": "el frente de 1 Sur entero desde arriba, con la plaza: la planta baja roja con murales, el piso alto crema con su cinta de ventanas en tramos de ~4 m, la torre, el bloque bajo del oriente; el anfiteatro de gradas curvas, el pasto delante del frente y la pérgola; con la ala de 36 m de la torre a la esquina como escala, el frente mide ~10,5 m al pretil"},
+    "e2014a": {"de": "Commons", "titulo": "Concentradas Talca.jpg", "url": "https://commons.wikimedia.org/wiki/File:Concentradas_Talca.jpg", "fecha": "2014-04-04", "licencia": "CC BY-SA 3.0", "autor": "Xarucoponce", "muestra": "el frente de 1 Sur en escorzo desde el poniente de la plaza: lo rojo hasta el alféizar del piso alto, las ventanas de la planta baja tapiadas, la torre poco más alta que el ala; las gradas del anfiteatro"},
+    "e2014b": {"de": "Commons", "titulo": "Concentradas Talca 2.jpg", "url": "https://commons.wikimedia.org/wiki/File:Concentradas_Talca_2.jpg", "fecha": "2014-04-04", "licencia": "CC BY-SA 3.0", "autor": "Xarucoponce", "muestra": "la torre de frente: 1,24 veces el alto del ala, con machones naranjos a los lados, dos ranuras oscuras, el reloj redondo arriba y un letrero en la coronación; lo rojo llega a 0,64 del alto del ala y la cinta del piso alto va de 0,64 a 0,86"},
+    "e2014c": {"de": "Commons", "titulo": "Concentradas Talca 3.jpg", "url": "https://commons.wikimedia.org/wiki/File:Concentradas_Talca_3.jpg", "fecha": "2014-04-04", "licencia": "CC BY-SA 3.0", "autor": "Xarucoponce", "muestra": "el frente de 1 Sur en escorzo desde el oriente de la plaza: las ventanas tapiadas con tableros, la cornisa, el pasto y las gradas"},
+    "e2013": {"de": "Commons", "titulo": "Escuela Superior de Hombres.JPG", "url": "https://commons.wikimedia.org/wiki/File:Escuela_Superior_de_Hombres.JPG", "fecha": "2013-09-15", "licencia": "CC BY-SA 3.0", "autor": "Miguel De Pablo", "muestra": "el bloque bajo y rojo del oriente, con el letrero «Escuela Superior de Hombres» en letras crema sobre ventanas grandes de fierro; detrás, el piso alto del ala crema con sus ventanas enrejadas"},
+    "mp1norte": {"de": "Mapillary", "id": "764066957619573", "url": "https://www.mapillary.com/app/?pKey=764066957619573", "fecha": "2018-02-13", "licencia": "CC BY-SA 4.0", "autor": "kaartcam", "muestra": "desde 1 Norte: el testero del ala poniente, blanco y con murales, de dos pisos; el patio tras una reja y, al fondo, el lado del patio del ala sur con sus ventanas"},
+    "mp4oriente": {"de": "Mapillary", "id": "521756032319715", "url": "https://www.mapillary.com/app/?pKey=521756032319715", "fecha": "2018-02-13", "licencia": "CC BY-SA 4.0", "autor": "kaartcam", "muestra": "el frente de 4 Oriente: crema, con ventanas grandes enrejadas en el piso alto y murales en la planta baja"},
+    "mp4oriente2": {"de": "Mapillary", "id": "477518386650703", "url": "https://www.mapillary.com/app/?pKey=477518386650703", "fecha": "2018-02-13", "licencia": "CC BY-SA 4.0", "autor": "kaartcam", "muestra": "la planta baja de 4 Oriente de cerca: ventanas tapiadas con tableros sobre un zócalo, murales"},
+    "esri": {"de": "Esri", "titulo": "World Imagery (z19, WorldView-3)", "url": "https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9", "fecha": "2015-03-31", "licencia": "solo consulta", "muestra": "el patio con sus dos canchas, el pavimento de la plaza, el pasto y el anfiteatro"}
+  },
+  "aproximado": "Las alturas (no hay un alzado medido: ~10,5 m al pretil, del largo del ala en e2018 y del testero en mp1norte, con las proporciones de e2014b; la torre, 1,24 veces el ala); el ancho de la torre; el lado del patio y los testeros de 1 Norte (casi sin fotos); los techos (de fierro, bajos detrás del pretil: se dibujan planos). Los murales y la pérgola de la plaza no se dibujan.",
+  "piezas": {
+    "plaza": {"tipo": "suelo", "osm": "plaza", "f": ["e2018", "esri"], "nota": "la Plaza Cienfuegos, pavimentada, delante del frente de 1 Sur", "caja": [-57, -83, 56, -35], "h": 0.3, "color": "baldosa", "mat": "baldosa", "pagina": {"occ": [-57, -83, 56, -36]}},
+    "pasto_poniente": {"tipo": "suelo", "f": ["e2018", "e2014a"], "nota": "la franja de pasto delante del frente, a cada lado del paso a la torre", "caja": [-52, -41, -6, -36.5], "h": 0.33, "color": "pasto", "mat": "maleza"},
+    "pasto_oriente": {"tipo": "suelo", "f": ["e2018", "e2014c"], "caja": [6, -41, 50, -36.5], "h": 0.33, "color": "pasto", "mat": "maleza"},
+    "anfiteatro": {"tipo": "propia", "f": ["e2018", "e2014a", "e2014c", "esri"], "aprox": "su radio y el alto de las gradas, a ojo", "nota": "el anfiteatro de la plaza: gradas en medio círculo que suben desde el escenario, junto a 1 Sur, hacia el edificio",
+      "centro": [0, -66], "r": 19, "paso": 3, "gradas": 4, "n": 12, "alto": 0.3, "pagina": {"h": 0.33, "sube": 0.03}},
+    "patio": {"tipo": "suelo", "f": ["esri", "mp1norte"], "nota": "el patio de la U, abierto a 1 Norte", "caja": [-46, -23, 46, 34], "h": 0.3, "color": "patio", "mat": "tierra"},
+    "cancha_poniente_borde": {"tipo": "suelo", "f": ["esri"], "nota": "la cancha de arcilla del patio, con su borde blanco", "caja": [-23, -17, -8, 11], "h": 0.33, "color": "linea"},
+    "cancha_poniente": {"tipo": "suelo", "f": ["esri"], "caja": [-22.5, -16.5, -8.5, 10.5], "h": 0.36, "color": "arcilla", "mat": "tierra"},
+    "cancha_oriente_borde": {"tipo": "suelo", "f": ["esri"], "nota": "la cancha azul del patio, con su borde blanco", "caja": [8, -19, 24, 10], "h": 0.33, "color": "linea"},
+    "cancha_oriente": {"tipo": "suelo", "f": ["esri"], "caja": [8.5, -18.5, 23.5, 9.5], "h": 0.36, "color": "cancha", "mat": "pintura"},
+    "ala_sur": {
+      "tipo": "cuerpo", "osm": "escuela", "f": ["e2018", "e2014a", "e2014b", "e2014c"], "nota": "el ala de 1 Sur, de 72 m, con la torre al medio",
+      "caja": [-36, -35, 36, -25], "h": [0, 10.5], "muro": "crema",
+      "lados": [{"fachada": "frente", "saltar": [[33, 39]]}, "liso", "patio", "liso"], "techo": {"tipo": "plano", "color": "techo", "mat": "metal"},
+      "pagina": {"h": [0.3, 8.6]}
+    },
+    "ala_suroeste": {
+      "tipo": "cuerpo", "osm": "escuela", "f": ["e2014a", "e2018"], "nota": "el tramo del frente de 1 Sur al poniente del ala sur, 2 m más atrás",
+      "caja": [-56, -33, -36, -23], "h": [0, 10.5], "muro": "crema",
+      "lados": ["frente", "liso", {"fachada": "patio", "saltar": [[10, 20]]}, "calle"], "techo": {"tipo": "plano", "color": "techo", "mat": "metal"},
+      "pagina": {"h": [0.3, 8.6]}
+    },
+    "ala_poniente": {
+      "tipo": "cuerpo", "osm": "escuela", "f": ["mp1norte"], "aprox": "el frente de 3 Oriente repite el de 4 Oriente (sin fotos de frente)",
+      "caja": [-56, -23, -46, 34], "h": [0, 10.5], "muro": "crema",
+      "lados": ["-", "patio", "testero", "calle"], "techo": {"tipo": "plano", "color": "techo", "mat": "metal"},
+      "pagina": {"h": [0.3, 8.6]}
+    },
+    "ala_sureste": {
+      "tipo": "cuerpo", "osm": "escuela", "f": ["e2013", "mp4oriente"], "nota": "el ala de dos pisos detrás del bloque bajo",
+      "caja": [36, -28, 56, -23], "h": [0, 10.5], "muro": "crema",
+      "lados": ["sobre_bloque", "calle", {"fachada": "patio", "saltar": [[0, 10]]}, "liso"], "techo": {"tipo": "plano", "color": "techo", "mat": "metal"},
+      "pagina": {"h": [0.3, 8.6]}
+    },
+    "ala_oriente": {
+      "tipo": "cuerpo", "osm": "escuela", "f": ["mp4oriente", "mp4oriente2"],
+      "caja": [46, -23, 56, 32], "h": [0, 10.5], "muro": "crema",
+      "lados": ["-", "calle", "testero", "patio"], "techo": {"tipo": "plano", "color": "techo", "mat": "metal"},
+      "pagina": {"h": [0.3, 8.6]}
+    },
+    "bloque": {
+      "tipo": "cuerpo", "osm": "escuela", "f": ["e2013", "e2018"], "aprox": "su alto (~5,6 m, contra el piso alto del ala en e2013)", "nota": "el bloque de un piso, rojo, con la esquina redonda de 3 m al oriente (la Escuela Superior de Hombres)",
+      "planta": [[36, -33], [53, -33], [53.77645713530756, -32.897777478867205], [54.5, -32.598076211353316], [55.121320343559645, -32.121320343559645], [55.598076211353316, -31.5], [55.897777478867205, -30.776457135307563], [56, -30], [56, -28], [36, -28]],
+      "h": [0, 5.6], "muro": "rojo",
+      "lados": ["bloque", "liso", "liso", "liso", "liso", "liso", "liso", "liso", "-", "-"], "techo": {"tipo": "plano", "color": "techo", "mat": "metal"},
+      "pagina": {"h": [0.3, 4.8]}
+    },
+    "torre": {
+      "tipo": "cuerpo", "osm": "escuela", "f": ["e2014b", "e2018"], "aprox": "su ancho (6 m) y su fondo", "nota": "la torre del reloj, al medio del frente de 1 Sur, 0,6 m delante del muro",
+      "caja": [-3, -35.6, 3, -27], "h": [0, 13.0], "muro": "crema",
+      "lados": ["torre", "liso", "liso", "liso"], "techo": {"tipo": "plano", "color": "techo"},
+      "pagina": {"h": [0.3, 14.5], "ranuras": [1.2, 10.8]}
+    },
+    "reloj": {"tipo": "propia", "f": ["e2014b"], "aprox": "su tamaño y el del letrero", "nota": "el reloj redondo en lo alto de la torre y el letrero de la coronación",
+      "s": 0, "h": 11.9, "r": 0.55, "letrero": [-2.6, 2.6, 12.25, 12.85],
+      "pagina": {"discos": [[-0.9, 0.9, 12, 13.4], [-0.6, 0.6, 11.7, 13.7]], "centro": [-0.3, 0.3, 12.5, 12.9], "letrero": [-2, 2, 13.85, 14.35]}},
+    "letras": {"tipo": "propia", "f": ["e2013"], "nota": "«Escuela Superior de Hombres» en letras crema sobre las ventanas del bloque; solo en el 3D", "texto": "ESCUELA SUPERIOR\nDE HOMBRES", "s": 44.5, "h": 4.6}
+  },
+  "fachadas": {
+    "frente": {
+      "f": ["e2018", "e2014a", "e2014b", "e2014c"], "nota": "el frente de 1 Sur: tramos de ~4 m, rojo hasta el alféizar del piso alto (con un zócalo más oscuro), las ventanas de la planta baja tapiadas con tableros, la cinta de ventanas del piso alto entre machones crema, la coronación lisa con su remate",
+      "bahia": 4, "bajo": [6.6, "rojo"], "bandas": [[0, 0.6, 0.07, "rojo2"]],
+      "vanos": [{"tipo": "hueco", "w": 3.0, "h": [1.0, 3.6], "fondo": "tablero", "prof": 0.12}, {"tipo": "ventana", "w": 3.4, "h": [6.8, 9.0], "nv": 3, "nh": 1, "marco": "fierro"}],
+      "cornisa": {"h": [10.25, 10.5], "sal": 0.12, "color": "blanco"}
+    },
+    "calle": {
+      "f": ["mp4oriente", "mp4oriente2"], "nota": "los frentes de 3 y 4 Oriente: crema, ventanas tapiadas abajo y ventanas grandes enrejadas arriba",
+      "bahia": 4, "zocalo": [0.9, "rojo2"],
+      "vanos": [{"tipo": "hueco", "w": 2.6, "h": [1.2, 3.6], "fondo": "tablero", "prof": 0.12}, {"tipo": "ventana", "w": 3.0, "h": [6.6, 9.2], "nv": 3, "nh": 2, "marco": "fierro"}],
+      "cornisa": {"h": [10.25, 10.5], "sal": 0.12, "color": "blanco"}
+    },
+    "patio": {
+      "f": ["mp1norte"], "aprox": "solo se ve de lejos, tras la reja de 1 Norte: las ventanas de la calle, con vidrio abajo",
+      "bahia": 4, "zocalo": [0.9, "rojo2"],
+      "vanos": [{"tipo": "ventana", "w": 2.6, "h": [1.2, 3.6], "nv": 2, "nh": 1, "marco": "fierro"}, {"tipo": "ventana", "w": 3.0, "h": [6.6, 9.2], "nv": 3, "nh": 2, "marco": "fierro"}],
+      "cornisa": {"h": [10.25, 10.5], "sal": 0.12, "color": "blanco"}
+    },
+    "testero": {"f": ["mp1norte"], "nota": "los testeros de 1 Norte: blancos y ciegos (con murales, que no se dibujan)", "color": "blanco", "zocalo": [0.9, "rojo2"], "cornisa": {"h": [10.25, 10.5], "sal": 0.12, "color": "blanco"}},
+    "sobre_bloque": {"f": ["e2013"], "nota": "el piso alto del ala sureste sobre el bloque bajo: ventanas enrejadas", "bahia": 4,
+      "vanos": [{"tipo": "ventana", "w": 3.0, "h": [6.6, 9.2], "nv": 3, "nh": 2, "marco": "fierro"}], "cornisa": {"h": [10.25, 10.5], "sal": 0.12, "color": "blanco"}},
+    "bloque": {"f": ["e2013"], "nota": "el frente del bloque bajo: tres ventanas grandes de fierro con muchos paños, un zócalo oscuro y el remate blanco",
+      "n": 1, "zocalo": [0.6, "rojo2"], "vanos": [{"tipo": "ventana", "w": 3.4, "en": [-4.5, 0.5, 5.5], "h": [1.0, 3.6], "nv": 4, "nh": 3, "marco": "fierro"}],
+      "cornisa": {"h": [5.3, 5.6], "sal": 0.1, "color": "blanco"}},
+    "torre": {"f": ["e2014b"], "nota": "el frente de la torre: rojo abajo como el ala, machones naranjos a los lados del piso alto y dos ranuras oscuras de casi todo su alto",
+      "n": 1, "bajo": [6.6, "rojo"], "pilastras": {"en": [-2.5, 2.5], "w": 1.0, "sal": 0.12, "h": [6.6, 13.0], "color": "naranja"},
+      "vanos": [{"tipo": "hueco", "w": 0.9, "en": [-1.05, 1.05], "h": [1.9, 9.2], "fondo": "oscuro", "prof": 0.2}]}
+  },
+  "pagina": {
+    "pb": 4.6, "centro": [0, -24], "alto": 16,
+    "ritmo": {"bahia": 4, "remate": 0.4, "zocalo": [0.3, 0.8], "alto": [5.3, 7.7], "margen": 0.3, "bajo": [3, 1.3, 3.8], "bloque": [1.3, 3.7]},
+    "caras": [[[-36, -35], [36, -35], [0, -1], [33, 39]], [[-56, -33], [-36, -33], [0, -1]], [[-56, 34], [-56, -33], [-1, 0]], [[56, -28], [56, 32], [1, 0]],
+      [[-56, 34], [-46, 34], [0, 1]], [[46, 32], [56, 32], [0, 1]], [[-36, -25], [36, -25], [0, 1], [33, 39]], [[-46, -23], [-46, 34], [1, 0]], [[46, 34], [46, -23], [-1, 0]],
+      [[36, -28], [56, -28], [0, -1]], [[-46, -23], [-36, -23], [0, 1]], [[36, -23], [46, -23], [0, 1]]]
+  },
+  "m3d": {
+    "modelo": "escuelas_concentradas.gd",
+    "suelo": [375, -9],
+    "colores": {"fierro": "2E2D2B", "vidrio": "33404C", "esfera": "E9E3D2"},
+    "recortes": [{"planta": 0.5, "capas": ["hitos", "edificios", "ciudad"]}]
+  },
+  "vistas": {
+    "plaza": "--desde 375,-62 --girar 0 --mirar 8",
+    "torre": "--desde 375,-40 --girar 0 --mirar 18",
+    "esquina": "--desde 312,-74 --girar -40 --mirar 8",
+    "4oriente": "--desde 446,-55 --girar 15 --mirar 8",
+    "3oriente": "--desde 306,10 --girar -90 --mirar 8",
+    "1norte": "--desde 375,56 --girar 180 --mirar -10 --camara 25",
+    "aerea": "--desde 375,-20 --girar 30 --mirar -38 --camara 140",
+    "noche": "--desde 375,-62 --girar 0 --mirar 8 --hora 21.5"
+  }
+}
