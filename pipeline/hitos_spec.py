@@ -48,8 +48,10 @@ TIPOS = {
     'suelo': {'planta', 'caja', 'h', 'color', 'mat'},
 }
 FACHADA = {'f', 'nota', 'aprox', 'bahia', 'n', 'alto', 'grueso', 'zocalo', 'pilastras', 'bandas', 'vanos', 'cornisa',
-           'color', 'mat', 'remate'}
-VANOS = ('ventana', 'puerta', 'cortina', 'reja', 'hueco', 'persiana')
+           'color', 'mat', 'remate',
+           'pisos'}   # por piso: [el primero, alto de cada uno, cuántos] (la Torre Talca)
+VANOS = ('ventana', 'puerta', 'cortina', 'reja', 'hueco', 'persiana',
+         'cinta')   # una cinta de ventanas de un piso, con montantes (la Torre Talca)
 TECHOS = ('plano', 'dos_aguas', 'perfil')
 HEX = re.compile(r'[0-9a-fA-F]{6}$')
 FECHA = re.compile(r'\d{4}(-\d\d(-\d\d)?)?$')
