@@ -7,7 +7,9 @@
 # sueltas desde sus piezas propias (modelos/catedral.gd). Al final, las partes de las fachadas de la plaza (vitrina,
 # balcón, baranda, toldo, enrejado, balaustrada, letreros, muro cortina, techo de teja, palmera y bandera), que dibujan
 # también modelos/fachadas.gd y, por su nombre, una ficha (vano «vitrina»; reja y balcon en un vano; toldos,
-# letreros, rotulos, balaustrada y muro_cortina en una plantilla).
+# letreros, rotulos, balaustrada y muro_cortina en una plantilla). Al final, las de la Torre Talca y las Escuelas Concentradas: la fachada por
+# pisos (`pisos`: vanos y bandas repetidos en cada piso, en `c`, la coordenada del marco), el techo «azotea» (tras un
+# pretil) y el muro en dos colores (`bajo`).
 #
 #   var pt := Partes.new(m, f, K, ficha.get("fachadas", {}))   # la malla, el marco y los colores (nombre -> Color)
 #   pt.ventana(a, b, s, 1.2, 3.0, 5.2, 0.3, K["ladrillo2"])    # en el muro a -> b (afuera a la derecha), en s
