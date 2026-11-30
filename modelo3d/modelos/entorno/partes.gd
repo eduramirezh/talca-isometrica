@@ -2,14 +2,15 @@
 # dos hojas, arquivolta, cortina metálica, reja de fierro, persiana), el techo de dos aguas y, desde la ficha del hito
 # (config/hitos/<id>.json; pipeline/hitos_spec.py dice sus campos), lo que no hace falta escribir a mano: un «cuerpo»
 # (un volumen sobre su planta, con cada lado liso o con una plantilla de fachada: bahías, vanos por bahía, zócalo,
-# bandas, pilastras, cornisa, remate) y su techo (plano, de dos aguas o de perfil repetido: un diente de sierra, una
-# linterna). Las usa modelos/entorno/hito.gd, la base de los modelos con ficha; un modelo llama además a las partes
-# sueltas desde sus piezas propias (modelos/catedral.gd). Al final, las partes de las fachadas de la plaza (vitrina,
-# balcón, baranda, toldo, enrejado, balaustrada, letreros, muro cortina, techo de teja, palmera y bandera), que dibujan
-# también modelos/fachadas.gd y, por su nombre, una ficha (vano «vitrina»; reja y balcon en un vano; toldos,
-# letreros, rotulos, balaustrada y muro_cortina en una plantilla). Al final, las de la Torre Talca y las Escuelas Concentradas: la fachada por
-# pisos (`pisos`: vanos y bandas repetidos en cada piso, en `c`, la coordenada del marco), el techo «azotea» (tras un
-# pretil) y el muro en dos colores (`bajo`).
+# bandas, pilastras, cornisa, remate, paños) y su techo (plano, de dos aguas, a cuatro aguas o de perfil repetido: un
+# diente de sierra, una linterna). Las usa modelos/entorno/hito.gd, la base de los modelos con ficha; un modelo llama
+# además a las partes sueltas desde sus piezas propias (modelos/catedral.gd). Al final, las partes de las fachadas de
+# la plaza (vitrina, balcón, baranda, toldo, enrejado, balaustrada, letreros, muro cortina, techo de teja, palmera y
+# bandera), que dibujan también modelos/fachadas.gd y, por su nombre, una ficha (vano «vitrina»; reja y balcon en un
+# vano; toldos, letreros, rotulos, balaustrada y muro_cortina en una plantilla). Al final, las de la Torre Talca y las
+# Escuelas Concentradas: la fachada por pisos (`pisos`: vanos y bandas repetidos en cada piso, en `c`, la coordenada
+# del marco), el techo «azotea» (tras un pretil) y el muro en dos colores (`bajo`); y las del Liceo Abate Molina: el
+# techo a cuatro aguas y los paños de una plantilla (`panos`).
 #
 #   var pt := Partes.new(m, f, K, ficha.get("fachadas", {}))   # la malla, el marco y los colores (nombre -> Color)
 #   pt.ventana(a, b, s, 1.2, 3.0, 5.2, 0.3, K["ladrillo2"])    # en el muro a -> b (afuera a la derecha), en s
@@ -312,6 +313,8 @@ func techo(t: Dictionary, q: PackedVector2Array, h: float) -> void:
 			azotea(t, q, h)
 		"perfil":
 			perfil(t.get("eje", "v"), r.position.x, r.position.y, r.end.x, r.end.y, h - float(t.get("sobre", 0.0)), t)
+		"cuatro_aguas":
+			cuatro_aguas(r.position.x, r.position.y, r.end.x, r.end.y, h, t["alto"], t)
 
 
 # una banda horizontal (zócalo, faja, cornisa) de z0 a z1 a lo largo de a -> b, que sale sal m y se corta en los
@@ -384,6 +387,7 @@ func fachada(a: Vector2, b: Vector2, h0: float, h1: float, col: Color, mat: Stri
 		muro_bajo(a, b, h0, minf(h1, top), huecos, col, mat, T["bajo"])
 	else:
 		m.muro_vanos(f, a, b, h0, minf(h1, top), huecos, col, mat)
+	panos(a, b, T, huecos)
 	if top > h1:  # el pretil: sobre el alero, con su grueso, su cara de atrás y su canto
 		m.moldura(f, a, b, 0.0, L, h1, top, 0.0, col, mat, -float(T.get("grueso", 0.3)))
 	var era := m.solido
@@ -991,3 +995,99 @@ func muro_bajo(a: Vector2, b: Vector2, h0: float, h1: float, huecos: Array, col:
 		(abajo if caja_de(hq).position.y < z else arriba).append(hq)
 	m.muro_vanos(f, a, b, h0, z, abajo, c(bajo[1]), mat)
 	m.muro_vanos(f, a, b, z, h1, arriba, col, mat)
+# ---------------------------------------------------------------- techo a cuatro aguas (el Liceo Abate Molina, noviembre de 2026)
+
+# un techo a cuatro aguas sobre la caja (u0, v0)–(u1, v1): los cuatro faldones con la misma pendiente, que pasa por
+# el muro a h y llega a la cumbrera a h + alto; la cumbrera corre a lo largo del lado más largo (o de `eje`: "u" o
+# "v"), y en una planta cuadrada queda en punta. `alero` m afuera de los muros (más abajo, por la pendiente), o
+# negativo: retirado detrás de un pretil, más arriba. Con alero, los faldones tienen su cara de abajo (el cielo del
+# alero, más oscuro). La cumbrera (`cumbrera`: su color, o null) y las limatesas (`limatesas`: su color, o null) van
+# como cubrejuntas. Lo dibuja la página con facade().hipped (45-landmarks.js)
+func cuatro_aguas(u0: float, v0: float, u1: float, v1: float, h: float, alto: float, o := {}) -> void:
+	var e := float(o.get("alero", 0.4))
+	var alU: bool = (u1 - u0 >= v1 - v0) if not o.has("eje") else o["eje"] == "u"
+	var hw := ((v1 - v0) if alU else (u1 - u0)) / 2.0  # medio ancho de través: la pendiente es alto / hw
+	var he := h - alto * e / hw
+	var hr := h + alto
+	var col := c(o.get("color", "techo"))
+	var mat: String = o.get("mat", "teja")
+	var E00 := f.V(u0 - e, v0 - e, he)
+	var E10 := f.V(u1 + e, v0 - e, he)
+	var E11 := f.V(u1 + e, v1 + e, he)
+	var E01 := f.V(u0 - e, v1 + e, he)
+	var R0: Vector3
+	var R1: Vector3
+	var caras := []
+	if alU:
+		var vm := (v0 + v1) / 2
+		var ra := minf(u0 + hw, (u0 + u1) / 2)
+		var rb := maxf(u1 - hw, (u0 + u1) / 2)
+		R0 = f.V(ra, vm, hr)
+		R1 = f.V(rb, vm, hr)
+		caras = [[E00, E10, R1, R0], [E11, E01, R0, R1], [E01, E00, R0], [E10, E11, R1]]
+	else:
+		var um := (u0 + u1) / 2
+		var ra := minf(v0 + hw, (v0 + v1) / 2)
+		var rb := maxf(v1 - hw, (v0 + v1) / 2)
+		R0 = f.V(um, ra, hr)
+		R1 = f.V(um, rb, hr)
+		caras = [[E10, E11, R1, R0], [E01, E00, R0, R1], [E00, E10, R0], [E11, E01, R1]]
+	for q in caras:
+		var n := hacia_arriba(q)
+		m.cara(q, col, mat, n)
+		if e > 0:
+			var so := m.solido
+			m.solido = false
+			m.cara(q, col.darkened(0.35), "liso", -n)
+			m.solido = so
+	var era := m.solido
+	m.solido = false
+	if o.get("cumbrera", "teja_cum") != null and R0.distance_to(R1) > 0.05:
+		cubrejunta(R0, R1, c(o.get("cumbrera", "teja_cum")), mat)
+	if o.get("limatesas", o.get("cumbrera", "teja_cum")) != null:
+		var cl := c(o.get("limatesas", o.get("cumbrera", "teja_cum")))
+		for par in [[R0, E00], [R0, E01 if alU else E10], [R1, E10 if alU else E01], [R1, E11]]:
+			cubrejunta(par[0], par[1], cl, mat)
+	m.solido = era
+
+
+# la normal de una cara de techo (los primeros tres puntos), hacia arriba
+static func hacia_arriba(q: Array) -> Vector3:
+	var a: Vector3 = q[0]
+	var b: Vector3 = q[1]
+	var d: Vector3 = q[q.size() - 1]
+	var n := (b - a).cross(d - a).normalized()
+	return -n if n.y < 0 else n
+
+
+# un cubrejuntas de a a b (puntos del mundo): un lomo de dos caras de 0,16 m a cada lado, 0,1 m sobre la línea
+func cubrejunta(a: Vector3, b: Vector3, col: Color, mat: String) -> void:
+	var d := (b - a).normalized()
+	var lado := d.cross(Vector3.UP).normalized() * 0.16
+	var arriba := lado.cross(d).normalized()
+	if arriba.y < 0:
+		arriba = -arriba
+	var ta := a + arriba * 0.1
+	var tb := b + arriba * 0.1
+	for sg in [-1.0, 1.0]:
+		var q := [a + lado * sg + arriba * 0.02, b + lado * sg + arriba * 0.02, tb, ta]
+		m.cara(q, col, mat, hacia_arriba(q))
+
+
+# los paños de una plantilla de fachada (`panos` [[s0, s1, z0, z1, color], …], s a esos metros del centro del lado): un
+# revoque de otro color 2 cm delante del muro, con los vanos que caen en él recortados (las franjas blancas del
+# pabellón del Liceo Abate Molina sobre su muro crema)
+func panos(a: Vector2, b: Vector2, T: Dictionary, huecos: Array) -> void:
+	if not T.has("panos"):
+		return
+	var L := a.distance_to(b)
+	var o := (b - a) / L
+	o = Vector2(o.y, -o.x) * 0.02
+	var era := m.solido
+	m.solido = false
+	for p in T["panos"]:
+		var s0: float = L / 2 + p[0]
+		var s1: float = L / 2 + p[1]
+		m.superficie(f, a + o, b + o, PackedVector2Array([Vector2(s0, p[2]), Vector2(s1, p[2]), Vector2(s1, p[3]), Vector2(s0, p[3])]),
+			huecos, c(p[4]))
+	m.solido = era

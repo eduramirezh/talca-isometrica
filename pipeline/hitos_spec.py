@@ -57,12 +57,14 @@ FACHADA = {'f', 'nota', 'aprox', 'bahia', 'n', 'alto', 'grueso', 'zocalo', 'pila
            'color', 'mat', 'remate',
            'toldos', 'letreros', 'rotulos', 'balaustrada', 'muro_cortina',   # las partes de las fachadas de la plaza
            'pisos', 'vidrios', 'encendidas',   # por pisos (la Torre Talca): partes.gd fachada_pisos()
-           'bajo'}   # [alto, color]: el muro de otro color hasta ese alto (las Escuelas Concentradas): partes.gd muro_bajo()
+           'bajo',   # [alto, color]: el muro de otro color hasta ese alto (las Escuelas Concentradas): partes.gd muro_bajo()
+           'panos'}   # [[s0, s1, z0, z1, color], …]: revoques de otro color (el Liceo Abate Molina): partes.gd panos()
 VANOS = ('ventana', 'puerta', 'cortina', 'reja', 'hueco', 'persiana',
          'vitrina',   # las partes de las fachadas de la plaza (con reja: true o balcon: m, en cualquier vano)
          'cinta')   # una cinta de ventanas de un piso, con montantes (la Torre Talca)
 TECHOS = ('plano', 'dos_aguas', 'perfil',
-          'azotea')   # plano, detrás de un pretil (la Torre Talca)
+          'azotea',   # plano, detrás de un pretil (la Torre Talca)
+          'cuatro_aguas')   # con alero o tras un pretil, cumbrera y limatesas (el Liceo Abate Molina)
 HEX = re.compile(r'[0-9a-fA-F]{6}$')
 FECHA = re.compile(r'\d{4}(-\d\d(-\d\d)?)?$')
 

@@ -18,6 +18,14 @@
 # Se arma cuando están cargadas todas las teselas que toca (trampa «Un modelo propio lejos de la plaza espera su
 # tesela»): junto a la plaza, en _ready(); lejos, cuando la cámara se acerca, con el relieve de todas ellas. Un modelo
 # puede redefinir antes() y despues() (lo que pone alrededor: un texto, una luz).
+#
+# Los nombres de este archivo son del modelo también (trampa «Un modelo con ficha hereda los nombres de `hito.gd`»):
+# m, f, S, K, P, pt, id, ficha, listo, marco(), planta(), recortes(), armar(), _process() y las constantes Malla, Suelo
+# y Partes. Un modelo que pasa a su ficha borra los suyos de igual nombre (GDScript no deja redefinir una constante ni
+# un miembro: el `marco()` de juegos_alameda.gd pasó a `marco_de()`), y una variable local con uno de ellos (un
+# `var P := func…`) tapa al miembro. f tiene su base en m3d.suelo: uno que mide desde 0 lo cambia en antes()
+# (`f = marco()`). _process() se apaga al armar: uno que anima algo (los columpios de juegos_alameda.gd) lo redefine,
+# llama a super(dt) mientras no está `listo` y lo prende de nuevo en despues().
 extends Node3D
 
 const Malla := preload("res://malla.gd")
