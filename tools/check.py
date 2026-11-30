@@ -115,7 +115,7 @@ def hitos_deps(fail):
 # ---- calidad-tools: the 3D model and the tools against the page (modelo3d/, tools/) ----
 HEX = re.compile(r'[0-9a-fA-F]{6}')
 # config/fachadas.json: each key of an entry and its value (modelo3d/modelos/fachadas.gd spec(), CLAVES; build.py FACHADA)
-FACHADAS = {'estilo': {'comercial', 'clasico', 'deco', 'torre', 'moderno', 'colonial', 'intendencia', 'municipal', 'vidrio'},
+FACHADAS = {'estilo': {'comercial', 'clasico', 'deco', 'torre', 'moderno', 'colonial', 'intendencia', 'vidrio'},
             'pb': {'vitrinas', 'ventanas', 'vidrio'}, 'techo': {'plano', 'teja'}, 'pisos': int, 'alto': float,
             'zocalo_alto': float, 'bahia': float, 'corte_y': float, 'alto_basamento': float, 'fronton': bool,
             'pilastras': bool, 'color': 'hex', 'zocalo': 'hex', 'toldo': 'hex', 'marco': 'hex', 'friso': str,

@@ -85,7 +85,7 @@ config/
   edificios.json         dónde se dibujan los edificios reales de OpenStreetMap en vez de los generados o junto a ellos (áreas, umbrales de cobertura, correcciones)
   techos.json            la familia del techo (teja, óxido, zinc, claro…) de cada edificio de OSM, clasificada con la imagen satelital (y, en "ml", de las huellas de aprendizaje automático de unas cajas: techos --ml)
   copas.json             las cajas de los barrios arbolados donde pipeline/copas.py lee las copas de los árboles de la imagen satelital
-  hitos/<id>.json        la ficha de un hito: lo medido una sola vez (ids de OSM, marco, planta, colores, las medidas de cada pieza y las fotos que las respaldan, con fecha y licencia), para su dibujo de la página y su modelo de cerca en 3D (la Catedral, el Mercado Central, la Plaza de Armas), y sus vistas, que son también las estaciones del video
+  hitos/<id>.json        la ficha de un hito: lo medido una sola vez (ids de OSM, marco, planta, colores, las medidas de cada pieza y las fotos que las respaldan, con fecha y licencia), para su dibujo de la página y su modelo de cerca en 3D (la Catedral, el Mercado Central, la Plaza de Armas, la Municipalidad), y sus vistas, que son también las estaciones del video
   autos.json             los vehículos de 157 fotos de Mapillary de la ciudad, clasificados por tipo y color: cuántos autos de cada tipo y color dibujan la página y el 3D
   perfiles.json          la sección de las avenidas medidas en fotos (la Avenida Las Rastras): pistas, bandejón, ciclovías, soleras, veredas, postes, paraderos e hileras de árboles a lo largo de su eje
 pipeline/
@@ -182,6 +182,7 @@ modelo3d/letreros.gd     los letreros con el nombre de las calles en los cruces 
 modelo3d/modelos/plaza.gd   la Plaza de Armas en detalle (árboles, quiosco, piletas, faroles, escaños; plaza/: árboles, piezas y texturas en código); calles.gd, catedral.gd y fachadas.gd: sus calles, la Catedral y los edificios de alrededor
 modelo3d/modelos/entorno/hito.gd, partes.gd   la base de un modelo de cerca con ficha (config/hitos/<id>.json, copiada a datos/ por make datos3d): hito.gd lee la ficha, recorta, espera sus teselas y arma las piezas; partes.gd dibuja las que salen de datos (cuerpos sobre su planta, plantillas de fachada con bahías, vanos, zócalo, pilastras, cornisa y pretil, techos) y los vanos que comparten los modelos
 modelo3d/modelos/mercado_central.gd   el Mercado Central de cerca, casi todo desde su ficha: aquí solo los áticos curvos de las esquinas y el mural de 1 Norte
+modelo3d/modelos/municipalidad.gd   la Municipalidad de cerca, desde su ficha: aquí solo la escalera, el alero con su techo, la palmera y la bandera
 modelo3d/huella.gd        la huella exacta de cada modelo de cerca (--huellas; tools/modelo3d_vistas.py huellas), para un cambio que no debe mover nada
 modelo3d/modelos/raices.gd  el Edificio Raíces (3 Oriente 1645) de cerca: balcones con baranda de vidrio, ventanas hundidas, hall, azoteas, jardín y reja; se arma cuando llega su tesela
 modelo3d/modelos/juegos_alameda.gd   los juegos de la Alameda entre 3 y 4 Oriente y su tramo: plataformas con escaleras, toboganes (sus canaletas llevan la meta «tobogan»), columpios que se mecen, faroles; se arma cuando llegan sus dos teselas

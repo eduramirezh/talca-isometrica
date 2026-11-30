@@ -108,6 +108,7 @@ def _colores(o, donde, tiene, fail):
 def revisar(fail, root=ROOT):
     """The checks of make check on config/hitos/ (tools/check.py): `fail(msg)` for each problem."""
     fuentes_md = urllib.parse.unquote((root / 'docs' / 'FUENTES.md').read_text())
+    fachadas = json.loads((root / 'config' / 'fachadas.json').read_text())
     for f in sorted((root / 'config' / 'hitos').glob('*.json')):
         d = f'config/hitos/{f.name}'
         try: s = json.load(open(f))
@@ -200,6 +201,12 @@ def revisar(fail, root=ROOT):
             except (ValueError, AttributeError): return None
         if copia.exists() and copia.read_bytes() != f.read_bytes() and sin_vistas(copia.read_bytes()) != sin_vistas(f.read_bytes()):
             fail(f'modelo3d/datos/hito-{f.name} no es la copia de {d}: corra `make datos3d` (el 3D dibujaría la ficha anterior)')
+        # la ficha gana: modelos/fachadas.gd salta los edificios de su osm (de_fichas()), así que una entrada suya en
+        # config/fachadas.json ya no la lee nadie (la página dibuja el hito)
+        if m3d.get('modelo'):
+            for n, o in s.get('osm', {}).items():
+                if o in fachadas:
+                    fail(f'config/fachadas.json: {o} ({d}: osm.{n}) lo dibuja {m3d["modelo"]}, y modelos/fachadas.gd y la página no leen su entrada: quítela (lo medido va en la ficha)')
 
 
 

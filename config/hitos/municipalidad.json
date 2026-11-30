@@ -1,0 +1,77 @@
+{
+  "_": "La ficha de la Municipalidad de Talca: lo medido una sola vez, para el hito de la página (src/js/hitos/municipalidad.js) y su modelo de cerca en 3D (modelo3d/modelos/municipalidad.gd). El formato: pipeline/hitos_spec.py. Alturas en metros sobre la explanada de la plaza; (u, v) en el marco: u al oriente (a lo largo de 1 Norte), v al norte. El edificio de OSM está en config/fachadas.json con «ficha»: modelos/fachadas.gd no lo dibuja.",
+  "id": "municipalidad",
+  "nombre": "Municipalidad de Talca",
+  "osm": {"edificio": "w310186641", "explanada": "w813330084"},
+  "marco": {"x": 43.7, "y": 89.4, "a": 88.85, "de": "landmark.py frame municipalidad 310186641", "ejes": "u al oriente, v al norte, desde el lado poniente del edificio: el frente a la plaza es v = -12.45"},
+  "planta": [[-12.6, -12.5], [12.6, -12.5], [12.6, 12.5], [-12.6, 12.5]],
+  "colores": {
+    "blanco": "ECE9E2", "blanco2": "D9D5CB", "piedra": "86827A", "piedra2": "9A958B", "puerta": "4D5D66",
+    "techo": "C3C5C2", "pavimento": "D3CABA", "franja": "BFB4A2"
+  },
+  "fuentes": {
+    "r2018a": {"de": "Commons", "titulo": "Talca Rathaus (3).jpg", "url": "https://commons.wikimedia.org/wiki/File:Talca_Rathaus_(3).jpg", "fecha": "2018", "licencia": "CC BY-SA 4.0", "autor": "JordiCuber", "muestra": "de frente desde 1 Norte: tres pisos blancos, el portal alto al medio con la entrada vidriada abajo y una ventana encima, las letras «I. MUNICIPALIDAD DE TALCA» en su remate, una columna de ventanas cuadradas a cada lado, el último piso retirado tras una cinta de vidrio bajo un alero ancho de canto ondulado; la terraza de piedra gris con su baranda de tubo, la palmera canaria al medio y la bandera a la izquierda"},
+    "r2018b": {"de": "Commons", "titulo": "Talca Rathaus (4).jpg", "url": "https://commons.wikimedia.org/wiki/File:Talca_Rathaus_(4).jpg", "fecha": "2018", "licencia": "CC BY-SA 4.0", "autor": "JordiCuber", "muestra": "desde el sureste (1 Norte con 1 Oriente): la escalera al oriente de la terraza, el lado oriente con sus ventanas en dos pisos y la cinta de vidrio del último piso, el cielo de madera del alero"},
+    "esri": {"de": "Esri", "titulo": "World Imagery (z19, WorldView-3)", "url": "https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9", "fecha": "2015-03-31", "licencia": "solo consulta", "muestra": "el techo: cuatro aguas de plancha gris clara sobre el alero, y la explanada con sus franjas de baldosa"}
+  },
+  "aproximado": "Todas las alturas (~15 m al alero, medidas con el ancho del frente de OSM como escala); los lados poniente y norte (sin fotos: como el oriente); el techo, de la imagen.",
+  "piezas": {
+    "explanada": {"tipo": "suelo", "osm": "explanada", "f": ["esri", "r2018a"], "aprox": "las franjas, a ojo en la imagen",
+      "caja": [-16, -21.5, 15.8, -12.45], "h": 0.3, "color": "pavimento", "mat": "baldosa",
+      "pagina": {"occ": [-16, -21.5, 15.8, -12.5], "franjas": {"u": [-14, 15], "paso": 6, "ancho": 0.5, "h": 0.33}}},
+    "terraza": {"tipo": "cuerpo", "f": ["r2018a", "r2018b"], "nota": "la terraza de piedra gris basta delante de la entrada",
+      "caja": [-9.5, -15.6, 9.5, -12.45], "h": [0.3, 1.3], "muro": "piedra", "mat": "granito",
+      "lados": ["liso", "liso", "-", "liso"], "techo": {"tipo": "plano", "color": "piedra2", "mat": "granito"}},
+    "escalera": {"tipo": "propia", "f": ["r2018b"], "aprox": "el número de peldaños", "nota": "la escalera de la terraza, al oriente de la palmera; en el 3D, con su baranda de tubo en el borde de la terraza",
+      "u": [1.5, 6.5], "v": [-17.1, -16.4, -15.6], "h": [0.6, 0.95], "m3d": {"peldanos": 5}},
+    "cuerpo": {"tipo": "cuerpo", "osm": "edificio", "f": ["r2018a", "r2018b"], "nota": "los dos pisos de muro blanco sobre un zócalo de piedra",
+      "caja": [-12.55, -12.45, 12.55, 12.45], "h": [-0.9, 9.8], "muro": "blanco",
+      "lados": ["frente", "lado", "lado", "lado"], "techo": {"tipo": "plano", "color": "blanco", "mat": "liso"},
+      "pagina": {"h": [-6, 9.8]}},
+    "alto": {"tipo": "cuerpo", "osm": "edificio", "f": ["r2018a", "r2018b"], "nota": "el último piso, retirado tras una cinta de vidrio",
+      "caja": [-11.6, -11.5, 11.6, 11.5], "h": [9.8, 12.9], "muro": "blanco2",
+      "lados": ["cinta", "cinta", "cinta", "cinta"], "techo": {"tipo": "plano", "color": "blanco", "mat": "liso"}},
+    "portal": {"tipo": "cuerpo", "f": ["r2018a"], "nota": "el portal blanco que sale 0,4 m alrededor de la entrada y la ventana de encima",
+      "caja": [-4.4, -12.85, 4.4, -12.45], "h": [1.3, 9.8], "muro": "blanco",
+      "lados": ["portal", "liso", "-", "liso"], "techo": {"tipo": "plano", "color": "blanco", "mat": "liso"}},
+    "alero": {"tipo": "propia", "f": ["r2018a", "r2018b", "esri"], "aprox": "su vuelo y su canto (~1,6 m); el alto del techo", "nota": "la banda blanca del alero, más ancha que los muros, con su cielo de madera, y el techo de cuatro aguas",
+      "caja": [-14.2, -14.1, 14.2, 14.1], "h": [12.9, 14.5], "techo": {"alto": 2.4, "color": "techo"}},
+    "palmera": {"tipo": "propia", "f": ["r2018a"], "aprox": "su alto", "u": 0.8, "v": -16.6, "alto": 12.5, "pagina": {"giro": 0.3}},
+    "bandera": {"tipo": "propia", "f": ["r2018a"], "u": -7.4, "v": -14.2, "h0": 1.3, "alto": 10.5}
+  },
+  "fachadas": {
+    "frente": {"f": ["r2018a"], "nota": "el frente a la plaza, a los lados del portal: una ventana cuadrada por piso",
+      "zocalo": [1.3, "piedra", "granito"],
+      "vanos": [{"tipo": "ventana", "w": 1.6, "h": [2.4, 4.4], "en": [-8.4, 8.4], "nv": 1, "nh": 1, "marco": "blanco2"},
+        {"tipo": "ventana", "w": 1.6, "h": [6.3, 8.3], "en": [-8.4, 8.4], "nv": 1, "nh": 1, "marco": "blanco2"}]},
+    "lado": {"f": ["r2018b"], "aprox": "los lados poniente y norte, como el oriente", "nota": "una fila de ventanas en cada piso, cada 3,6 m",
+      "zocalo": [1.3, "piedra", "granito"],
+      "vanos": [{"tipo": "ventana", "w": 1.4, "h": [2.4, 4.4], "en": [-10.25, -6.65, -3.05, 0.55, 4.15, 7.75, 11.35], "nv": 1, "nh": 1, "marco": "blanco2"},
+        {"tipo": "ventana", "w": 1.4, "h": [6.3, 8.3], "en": [-10.25, -6.65, -3.05, 0.55, 4.15, 7.75, 11.35], "nv": 1, "nh": 1, "marco": "blanco2"}]},
+    "cinta": {"f": ["r2018a", "r2018b"], "nota": "la cinta de vidrio del último piso, en paños de 1,8 m",
+      "bahia": 1.8, "vanos": [{"tipo": "ventana", "w": 1.7, "h": [10.2, 12.5], "nv": 0, "nh": 0, "prof": 0.12, "marco": "fierro"}]},
+    "portal": {"f": ["r2018a"], "nota": "la entrada vidriada, una franja blanca, la ventana alta con dos montantes y las letras en el remate",
+      "vanos": [{"tipo": "ventana", "w": 7.4, "h": [1.3, 5.0], "en": "centro", "nv": 3, "nh": 0, "vidrio": "puerta", "marco": "fierro", "prof": 0.35},
+        {"tipo": "ventana", "w": 7.4, "h": [5.6, 9.2], "en": "centro", "nv": 2, "nh": 1, "marco": "blanco", "prof": 0.3}],
+      "rotulos": [{"texto": "I. MUNICIPALIDAD DE TALCA", "h": 9.5, "alto": 0.42, "color": "oscuro"}]}
+  },
+  "pagina": {"pad": [27.6, 66, 59.5, 102.2], "alto": 18},
+  "m3d": {
+    "modelo": "municipalidad.gd",
+    "suelo": [43.7, 75.0],
+    "colores": {"fierro": "2F3439", "oscuro": "2A2A2A", "vidrio": "34414B", "cielo": "8F6F50"},
+    "recortes": [{"planta": 1.8, "capas": ["edificios", "ciudad", "hitos"]},
+      {"poligono": [[-16.79, -20.74], [0.61, -20.39], [0.44, -12.19], [-16.95, -12.54]], "capas": ["ciudad", "patios", "arboles", "autos", "suelo", "usos", "hitos"]},
+      {"poligono": [[2.61, -20.35], [12.71, -20.15], [12.54, -11.95], [2.44, -12.15]], "capas": ["ciudad", "patios", "arboles", "autos", "suelo", "usos", "hitos"]},
+      {"poligono": [[0.61, -20.39], [2.61, -20.35], [2.56, -18.1], [0.56, -18.14]], "capas": ["ciudad", "patios", "arboles", "autos", "suelo", "usos", "hitos"]},
+      {"poligono": [[0.55, -17.24], [2.55, -17.2], [2.44, -12.15], [0.44, -12.19]], "capas": ["ciudad", "patios", "arboles", "autos", "suelo", "usos", "hitos"]}]
+  },
+  "vistas": {
+    "frente": "--desde 44,48 --girar 0 --mirar 10",
+    "esquina": "--desde 68,61 --girar 40 --mirar 10",
+    "1oriente": "--desde 66,92 --girar 90 --mirar 8",
+    "1norte": "--desde 12,64 --girar -60 --mirar 9",
+    "aerea": "--desde 44,88 --girar 20 --mirar -38 --camara 90",
+    "noche": "--desde 44,52 --girar 0 --mirar 10 --hora 21.5"
+  }
+}

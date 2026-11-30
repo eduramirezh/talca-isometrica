@@ -7,7 +7,7 @@ paths:
 
 # Las fachadas de cerca en 3D (fachadas_ciudad.gd)
 
-Cómo se visten de cerca, en la maqueta en 3D, los edificios de la comuna (`modelo3d/fachadas_ciudad.gd`) y los de las calles de la plaza (`modelo3d/modelos/fachadas.gd`): lo que la página registra de cada uno (`FACH`), lo medido en fotos (`config/fachadas.json`) y el repertorio de Talca que sale de ahí. Los hitos con ficha (`config/hitos/`) no pasan por aquí: sus fachadas son plantillas de la ficha, que dibuja `modelos/entorno/partes.gd` (`hitos.md`). Lo demás de `modelo3d/`, en `modelo3d.md`.
+Cómo se visten de cerca, en la maqueta en 3D, los edificios de la comuna (`modelo3d/fachadas_ciudad.gd`) y los de las calles de la plaza (`modelo3d/modelos/fachadas.gd`): lo que la página registra de cada uno (`FACH`), lo medido en fotos (`config/fachadas.json`) y el repertorio de Talca que sale de ahí. Los hitos con ficha (`config/hitos/`) no pasan por aquí: sus fachadas son plantillas de la ficha, que dibuja `modelos/entorno/partes.gd` (`hitos.md`), y `fachadas.gd` salta los edificios de su `osm` (`de_fichas()`: la Catedral, la Municipalidad). Las partes de las fachadas (vitrina, ventana con marco, cortina, balcón, baranda, enrejado, balaustrada, letreros, toldo, muro cortina, techo de teja, palmera, bandera) están en `partes.gd`, que `fachadas.gd` llama con el marco de cada edificio (`_p(g)`); lo que tiene azar se saca en `fachadas.gd`, en el orden de antes. Lo demás de `modelo3d/`, en `modelo3d.md`.
 
 ## Comandos
 

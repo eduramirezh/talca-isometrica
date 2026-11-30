@@ -13,9 +13,8 @@
 #     los Servicios Públicos de Talca.jpg» (2022-05-29): neoclásica, crema, ventanas de marco verde, en reconstrucción
 #     con andamios, una estructura de acero sobre el techo y un cierre de obra rojo en la vereda. Se dibuja así, como
 #     en 2022: no sabemos cómo quedó (docs/PENDIENTES.md);
-#   - Municipalidad (1 Norte): «Talca Rathaus (3).jpg» (2018, CC BY-SA 4.0): tres pisos crema, una losa de techo que
-#     vuela 1,5 m con canto de plancha ondulada, el último piso de ventanal corrido, el letrero «I. MUNICIPALIDAD DE
-#     TALCA», una explanada de piedra con baranda y una palmera; OSM dice dos pisos y 5,6 m, la foto ~12 m;
+#   - la Municipalidad (1 Norte) es un hito con ficha desde noviembre de 2026 (config/hitos/municipalidad.json): la
+#     dibuja modelos/municipalidad.gd, con su explanada, y aquí se salta (DE_FICHAS: la ficha gana);
 #   - Gobierno Regional (1 Norte, 10 pisos): «Talca, reflecc (15550291390).jpg» (2014, CC BY-SA 2.0): muro cortina de
 #     vidrio azul con montantes y bandas de piso, cantos blancos;
 #   - el Edificio O'Higgins (ex Banco de Talca, 1 Sur con 1 Oriente): «Edificio ohiggins2.jpg» (2025-10-10, CC BY 4.0,
@@ -49,7 +48,7 @@ const Suelo := preload("res://modelos/entorno/suelo.gd")
 # letreros, techo de teja, palmera, bandera): modelos/entorno/partes.gd, sección «las partes de las fachadas de la plaza»
 const Partes := preload("res://modelos/entorno/partes.gd")
 
-const NO := [114237041, 798980080, 223617018, 191869528]  # la catedral y su torre (catedral.gd), el quiosco, la Tesorería (dentro de los Servicios Públicos)
+const NO := [223617018, 191869528]  # el quiosco, la Tesorería (dentro de los Servicios Públicos)
 const PALETA := ["e9dfc6", "efe8d8", "dcc093", "d2b48a", "e5d2ab", "c3c3bb", "dfc6b2", "c9d1cd", "e8d9a6", "d7c9b5"]
 
 # lo propio de cada edificio, por id de OSM (lo que falta sale de sus etiquetas y de valores por omisión): en
@@ -59,6 +58,30 @@ var ESPECIAL := especiales()
 # las claves de config/fachadas.json: las de spec() más el corte de un basamento
 const CLAVES := ["estilo", "pisos", "alto", "color", "zocalo", "pb", "toldo", "techo", "marco", "letreros", "zocalo_alto",
 	"friso", "fronton", "bahia", "pilastras", "corte_y", "alto_basamento"]
+# los edificios de OSM que dibuja un hito con ficha y modelo de cerca propio (la Catedral, la Municipalidad): la ficha
+# gana, y aquí no se dibujan
+var DE_FICHAS := de_fichas()
+
+
+# los ids de OSM (`osm` de la ficha) de cada modelo de modelos/ que extiende modelos/entorno/hito.gd, de su copia en
+# datos/hito-<id>.json: un hito que pasa a su ficha con modelo de cerca deja de estar aquí solo, sin otra lista
+static func de_fichas() -> Array:
+	var out := []
+	for a in ResourceLoader.list_directory("res://modelos/"):
+		if not a.ends_with(".gd"):
+			continue
+		var s: Script = load("res://modelos/" + a)
+		if s == null or s.get_base_script() == null or s.get_base_script().resource_path != "res://modelos/entorno/hito.gd":
+			continue
+		var ficha := FileAccess.open("res://datos/hito-%s.json" % a.get_basename().replace("_", "-"), FileAccess.READ)
+		if ficha == null:
+			continue  # hito.gd ya da el error
+		var d: Variant = JSON.parse_string(ficha.get_as_text())
+		if d is Dictionary:
+			for o in d.get("osm", {}).values():
+				if String(o).begins_with("w"):
+					out.append(int(String(o).substr(1)))
+	return out
 
 
 static func especiales() -> Dictionary:
@@ -126,6 +149,8 @@ func _init() -> void:
 						nuevas.append(r)
 			piezas = nuevas
 		hechas.append(t[1])
+		if t[0] in DE_FICHAS:
+			continue  # lo dibuja el modelo de su ficha; su planta recorta igual a las vecinas
 		for pz in piezas:
 			if not (da_a_la_calle(pz) or ESPECIAL.has(t[0])):
 				continue
@@ -187,12 +212,8 @@ func recortes() -> Array:
 		# 1,8 m de margen: las plantas de la página (data/edificios.json) no calzan exactas con las de OSM de hoy
 		var r := Geometry2D.offset_polygon(t[1], 1.8, Geometry2D.JOIN_MITER)
 		if not r.is_empty():
-			# «hitos»: la página modela el GORE, la Municipalidad y los Servicios Públicos como hitos
+			# «hitos»: la página modela el GORE y los Servicios Públicos como hitos
 			out.append({"poligono": r[0], "capas": ["edificios", "ciudad", "hitos"]})
-	# la plaza de la Municipalidad (OSM w813330084): sin los árboles ni el suelo de la página, y sin la terraza, la
-	# palmera y la bandera del hito; queda el Memorial Firma de la Independencia (el hito memorial-firma, en 44,9, 71,7)
-	for r in [[26.5, 69.0, 43.9, 77.2], [45.9, 69.0, 56.0, 77.2], [43.9, 69.0, 45.9, 71.25], [43.9, 72.15, 45.9, 77.2]]:
-		out.append({"poligono": Plano.rect(r), "capas": ["ciudad", "patios", "arboles", "autos", "suelo", "usos", "hitos"]})
 	return out
 
 
@@ -203,7 +224,6 @@ func _ready() -> void:
 	rng.seed = 1742  # la fundación de Talca
 	for t in plantas:
 		edificio(t[0], t[1], t[2], t[3])
-	plaza_municipal()
 	m.construir(self, "fachadas")
 	mc.construir_colision(self, "fachadas-colision")
 
@@ -271,10 +291,7 @@ func edificio(id: int, p: PackedVector2Array, tags: Dictionary, esp: Dictionary)
 	var g := Malla.grilla(base)
 	var col := Color(sp["color"])
 	var H: float = sp["alto"]
-	mc.prisma(g, p, -0.9, H if sp["estilo"] != "municipal" else 12.0, col)
-	if sp["estilo"] == "municipal":
-		municipalidad(p, g)
-		return
+	mc.prisma(g, p, -0.9, H, col)
 	for i in p.size():
 		var a := p[i]
 		var b := p[(i + 1) % p.size()]
@@ -656,82 +673,3 @@ func andamios(g: Malla.Marco, p: PackedVector2Array, H: float) -> void:
 		var o2 := Vector2(d2.y, -d2.x)
 		for hh in [H + 1.5, H + 4.0]:
 			m.moldura(g, q, r, 0, L2, hh, hh + 0.3, 0.12, minio, "metal", -0.12)
-
-
-# la Municipalidad (foto «Talca Rathaus (3).jpg», 2018): planta baja vidriada y hundida tras pilares, dos pisos crema con
-# ventanas y un paño central más claro, el tercero con ventanal corrido, la losa de techo que vuela con canto ondulado,
-# el letrero, una explanada de piedra con baranda y escalera, y la palmera
-func municipalidad(p: PackedVector2Array, g: Malla.Marco) -> void:
-	var crema := Color("e6e0cf")
-	var H := 12.0
-	for i in p.size():
-		var a := p[i]
-		var b := p[(i + 1) % p.size()]
-		var L := a.distance_to(b)
-		var d := (b - a) / L
-		var o := Vector2(d.y, -d.x)
-		if o.y > -0.7:  # solo el frente sur (hacia la plaza) lleva la fachada
-			m.muro(g, a, b, -0.9, H, crema.darkened(0.1), "liso")
-			continue
-		var huecos := []
-		var pb := PackedVector2Array([Vector2(L * 0.25, 0.9), Vector2(L * 0.75, 0.9), Vector2(L * 0.75, 3.9), Vector2(L * 0.25, 3.9)])
-		huecos.append(pb)
-		m.derrame(g, a, b, pb, 1.2, Color("7c7a74"), "liso", Color("3a4650"), "vidrio")
-		for k in 5:
-			var s := L * 0.25 + L * 0.5 * (k + 0.5) / 5
-			m.moldura(g, a - o * 1.15, b - o * 1.15, s - 0.04, s + 0.04, 0.9, 3.9, 0.04, Color("40474d"), "metal")
-		for s in [L * 0.36, L * 0.64]:
-			m.moldura(g, a, b, s - 0.2, s + 0.2, 0.9, 3.9, -0.6, Color("dcd6c4"), "liso", -1.0)
-		# el paño central más claro del segundo piso, con su ventanal
-		var vc := PackedVector2Array([Vector2(L * 0.38, 5.0), Vector2(L * 0.62, 5.0), Vector2(L * 0.62, 6.6), Vector2(L * 0.38, 6.6)])
-		huecos.append(vc)
-		ventana(g, a, b, vc, L * 0.5, L * 0.24, 5.0, 6.6, Color("dcdcd8"), Color("34414b"), "clasico")
-		for s in [L * 0.1, L * 0.9]:
-			for h0 in [1.6, 5.0]:
-				var hq := PackedVector2Array([Vector2(s - 0.9, h0), Vector2(s + 0.9, h0), Vector2(s + 0.9, h0 + 1.7), Vector2(s - 0.9, h0 + 1.7)])
-				huecos.append(hq)
-				ventana(g, a, b, hq, s, 1.8, h0, h0 + 1.7, Color("dcdcd8"), Color("34414b"), "clasico")
-		var vb := PackedVector2Array([Vector2(1.0, 8.6), Vector2(L - 1.0, 8.6), Vector2(L - 1.0, 10.6), Vector2(1.0, 10.6)])
-		huecos.append(vb)
-		m.derrame(g, a, b, vb, 0.3, crema.darkened(0.1), "liso", Color("34414b"), "vidrio")
-		var s2 := 1.0
-		while s2 <= L - 1.0:
-			m.moldura(g, a - o * 0.27, b - o * 0.27, s2 - 0.04, s2 + 0.04, 8.6, 10.6, 0.03, Color("2f3439"), "metal")
-			s2 += 1.6
-		m.muro_vanos(g, a, b, -0.9, H, huecos, crema, "liso")
-		m.moldura(g, a, b, L * 0.25, L * 0.75, 4.0, 7.6, 0.06, crema.lightened(0.05))
-		_p(g).rotulo(a, b, L * 0.5, 7.95, 0.06, "I. MUNICIPALIDAD DE TALCA", Color("2a2a2a"), 0.48)
-		# la losa que vuela 1,6 m por delante y 1 m a los lados, con canto de plancha ondulada
-		m.moldura(g, a, b, -1.0, L + 1.0, 11.0, 11.9, 1.6, Color("eceae4"), "tela")
-	m.piso(g, Plano.crecer(p, 1.0), 11.9, Color("9a9890"))
-	m.piso(g, Plano.crecer(p, 1.0), 11.0, Color("dedbd2"), "liso", Callable(), true)
-
-
-# la explanada de la Municipalidad: una plataforma de piedra de 0,8 m entre 1 Norte y la fachada, con baranda de tubo,
-# una escalera al medio, maceteros y la palmera canaria de la foto
-func plaza_municipal() -> void:
-	var y0 := Plano.FACHADA["N"]
-	var e := S.E(42, 73) + Plano.ALTO_VEREDA
-	var g := Malla.grilla(e)
-	# el pavimento de la plaza de OSM entre las veredas y la explanada (baldosa, como las veredas)
-	m.piso(g, Plano.rect([26.5, y0, 56.0, 77.2]), 0.0, Color("a9a59c"), "baldosa")
-	m.muro(g, Vector2(26.5, y0), Vector2(56, y0), -0.3, 0.0, Color("a9a59c"), "baldosa")
-	var piedra := Color("6d6a64")
-	m.caja(g, 31.0, 73.6, 56.0, 77.2, 0.0, 0.8, piedra, "granito", Color("b9b4aa"))
-	mc.caja(g, 31.0, 73.6, 56.0, 77.2, -0.3, 0.8, piedra)
-	for k in 4:
-		m.caja(g, 40.0, 72.0 + k * 0.4, 46.0, 72.4 + k * 0.4, 0.0, 0.2 * (k + 1), Color("b9b4aa"), "granito")
-		mc.caja(g, 40.0, 72.0 + k * 0.4, 46.0, 72.4 + k * 0.4, -0.3, 0.2 * (k + 1), piedra)
-	mc.piso(g, Plano.rect([26.5, y0, 56.0, 77.2]), 0.0, piedra)
-	for x0 in [31.0, 46.2]:
-		var x1: float = x0 + 9.8 if x0 < 40 else 56.0
-		var s: float = x0
-		while s <= x1:
-			m.caja(g, s - 0.03, 73.7, s + 0.03, 73.76, 0.8, 1.75, Color("c9cbcd"), "metal")
-			s += 2.0
-		m.caja(g, x0, 73.68, x1, 73.78, 1.7, 1.78, Color("c9cbcd"), "metal")
-	for x in [33.0, 53.0]:
-		m.caja(g, x - 0.5, 72.3, x + 0.5, 73.3, 0.0, 0.7, Color("f2f0ea"), "liso")
-		m.cilindro(g, x, 72.8, 0.45, 0.7, 1.2, Color("3d5d2b"), "liso", 7)
-	_p(g).palmera(43.0, 75.6, 0.8, 11.0)
-	_p(g).bandera(33.0, 74.5, 0.8, 10.0)
