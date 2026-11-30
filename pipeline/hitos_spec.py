@@ -176,10 +176,15 @@ def revisar(fail, root=ROOT):
         copia = root / 'modelo3d' / 'datos' / f'hito-{f.name}'
         if copia.exists() and copia.read_bytes() != f.read_bytes():
             fail(f'modelo3d/datos/hito-{f.name} no es la copia de {d}: corra `make datos3d` (el 3D dibujaría la ficha anterior)')
-    # una copia sin ficha: la de un hito que se quitó (make datos3d no borra nada)
-    for c in sorted((root / 'modelo3d' / 'datos').glob('hito-*.json')) if (root / 'modelo3d' / 'datos').is_dir() else []:
-        if not (root / 'config' / 'hitos' / c.name[5:]).exists():
-            fail(f'modelo3d/datos/{c.name} no tiene ficha en config/hitos/: bórrela')
+
+
+
+def huerfanas(root=ROOT):
+    """The copies in modelo3d/datos/ without a spec here: one of a landmark that was removed (make datos3d deletes
+    nothing), or one written by another worktree, since every worktree shares the main copy's datos/ (so this is
+    only a warning, never a make check failure)."""
+    d = root / 'modelo3d' / 'datos'
+    return [c.name for c in sorted(d.glob('hito-*.json')) if not (root / 'config' / 'hitos' / c.name[5:]).exists()] if d.is_dir() else []
 
 
 def _fuente(x):
@@ -237,6 +242,8 @@ def cmd_revisar():
     bad = []
     revisar(bad.append)
     for m in bad: print('FALLA:', m)
+    for n in huerfanas():
+        print(f'aviso: modelo3d/datos/{n} no tiene ficha aquí (de un hito quitado, o de otro worktree: datos/ es compartida)')
     print(f'hitos_spec: {len(bad)} fallas' if bad else f'hitos_spec: ok ({len(specs())} fichas)')
     return 1 if bad else 0
 
