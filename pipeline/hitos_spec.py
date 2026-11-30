@@ -56,11 +56,12 @@ TIPOS = {
 FACHADA = {'f', 'nota', 'aprox', 'bahia', 'n', 'alto', 'grueso', 'zocalo', 'pilastras', 'bandas', 'vanos', 'cornisa',
            'color', 'mat', 'remate',
            'toldos', 'letreros', 'rotulos', 'balaustrada', 'muro_cortina',   # las partes de las fachadas de la plaza
-           'pisos'}   # por piso: [el primero, alto de cada uno, cuántos] (la Torre Talca)
+           'pisos', 'vidrios', 'encendidas'}   # por pisos (la Torre Talca): partes.gd fachada_pisos()
 VANOS = ('ventana', 'puerta', 'cortina', 'reja', 'hueco', 'persiana',
          'vitrina',   # las partes de las fachadas de la plaza (con reja: true o balcon: m, en cualquier vano)
          'cinta')   # una cinta de ventanas de un piso, con montantes (la Torre Talca)
-TECHOS = ('plano', 'dos_aguas', 'perfil')
+TECHOS = ('plano', 'dos_aguas', 'perfil',
+          'azotea')   # plano, detrás de un pretil (la Torre Talca)
 HEX = re.compile(r'[0-9a-fA-F]{6}$')
 FECHA = re.compile(r'\d{4}(-\d\d(-\d\d)?)?$')
 
