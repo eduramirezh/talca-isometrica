@@ -1,0 +1,80 @@
+{
+  "_": "La ficha de la Torre Talca: lo medido una sola vez, para el hito de la página (src/js/hitos/torre-talca.js) y su modelo de cerca en 3D (modelo3d/modelos/torre_talca.gd). El formato: pipeline/hitos_spec.py. Alturas en metros sobre la explanada (la de la plaza); el marco es la grilla: u = x (oriente), v = y (norte). Los vanos de cada cara van por piso (pisos: [el primero, alto de cada uno, cuántos]) y en `c`, la coordenada del marco a lo largo del lado (u en un lado paralelo a u, v en uno paralelo a v): el centro de una ventana, los extremos de una cinta.",
+  "id": "torre-talca",
+  "nombre": "Torre Talca",
+  "osm": {"torre": "w310246574"},
+  "marco": {"x": 0, "y": 0, "a": 90, "de": "la grilla: la torre está en el interior de la manzana de 1 Norte, 1 Sur, 1 y 2 Oriente, alineada con ella", "ejes": "u = x de grilla (oriente), v = y de grilla (norte)"},
+  "planta": [[152.6, -25.8], [168.6, -25.8], [168.6, -13.2], [167.6, -13.2], [167.6, -5.2], [155.2, -5.2], [155.2, -16.2], [152.6, -16.2]],
+  "colores": {
+    "muro": "ECE7DC", "blanco": "F4F0E6", "techo": "A35C42", "rojo": "B04A3C", "rojo2": "93402F", "marco": "B9B7B0", "metal": "707070",
+    "letra": "58585A"
+  },
+  "fuentes": {
+    "c2007": {"de": "Commons", "titulo": "Talca downtown.jpg", "url": "https://commons.wikimedia.org/wiki/File:Talca_downtown.jpg", "fecha": "2007", "licencia": "CC BY 2.0", "autor": "Tomás Jorquera Sepúlveda", "muestra": "la torre desde el poniente, detrás de la aguja de la Catedral: blanca, la cara poniente del ala sur en cintas de paños entre machones blancos, la de la parte norte ciega salvo una columna de ventanas chicas junto a la esquina, la sala de máquinas roja y la espalda del letrero; sus pisos contra los 39 m de la torre de la Catedral"},
+    "mpn": {"de": "Mapillary", "id": "507847920560801", "url": "https://www.mapillary.com/app/?pKey=507847920560801", "fecha": "2018-02-13", "licencia": "CC BY-SA 4.0", "autor": "kaartcam", "muestra": "desde 1 Norte, a 60–80 m: la cara norte con una cinta de ventanas por piso entre bandas blancas (no logias), la del último piso más alta; al oriente de la parte norte, una ventana por piso junto a la esquina; el letrero de canto"},
+    "mps": {"de": "Mapillary", "id": "398133034526935", "url": "https://www.mapillary.com/app/?pKey=398133034526935", "fecha": "2018-02-13", "licencia": "CC BY-SA 4.0", "autor": "kaartcam", "muestra": "desde 1 Sur: la cara oriente del ala sur en cintas y el letrero de canto"},
+    "mps2": {"de": "Mapillary", "id": "1445198049155522", "url": "https://www.mapillary.com/app/?pKey=1445198049155522", "fecha": "2018-02-13", "licencia": "CC BY-SA 4.0", "autor": "kaartcam", "muestra": "desde 2 Oriente: la cara sur, blanca, con una ventana ancha y una chica junto a la esquina poniente por piso, y equipos de aire acondicionado"},
+    "esri": {"de": "Esri", "titulo": "World Imagery (z19, WorldView-3)", "url": "https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9", "fecha": "2015-03-31", "licencia": "solo consulta", "muestra": "el techo rojo, la sala de máquinas y la franja blanca del letrero a lo largo del borde oriente (~18 m)"},
+    "mercantil": {"de": "Mercantil.com", "titulo": "Inmobiliaria Honorato, Talca", "url": "https://www.mercantil.com/empresa/inmobiliaria-honorato/talca/300378810/esp/", "fecha": "2026", "licencia": "solo consulta", "muestra": "con los avisos de arriendo: la dirección (1 Sur 865), doce pisos (oficinas en el 8° y el 11°) y la antigüedad, ~35 años"}
+  },
+  "aproximado": "La altura (doce pisos como dice la etiqueta de OSM y los avisos: la planta baja de 4,2 m y once de 3 m, que calza con los pisos de c2007 contra la torre de la Catedral); el lugar de las ventanas en las caras sur y oriente (las cámaras de 2018 yerran ~10° y algunos metros: trampa «La posición de una foto de Mapillary puede errar 10 m»; la torre se reconoció por ser la única alta ahí y cada cara por la calle desde donde se ve); los montantes, la puerta, los equipos de aire y el tamaño del letrero. La cara del letrero no se ve en ninguna foto: el nombre de Trifolia (of. 63 de la torre) es una licencia de la maqueta.",
+  "piezas": {
+    "torre": {
+      "tipo": "propia", "osm": "torre", "f": ["c2007", "mpn", "mps", "mps2", "mercantil"],
+      "nota": "los doce pisos sobre la planta de OSM, un ala sur de 16 m y una parte norte más angosta, retirada 2,6 m al poniente: muros blancos desde 10 m bajo la explanada hasta la azotea, cada cara con su plantilla; los lados en el orden de la planta (sur, oriente del ala sur, el escalón de 1 m, oriente de la parte norte, norte, poniente de la parte norte, norte del ala sur, poniente del ala sur)",
+      "planta": [[152.6, -25.8], [168.6, -25.8], [168.6, -13.2], [167.6, -13.2], [167.6, -5.2], [155.2, -5.2], [155.2, -16.2], [152.6, -16.2]],
+      "h": [-10, 37.2], "muro": "muro",
+      "lados": ["sur", "cintas_oriente", "liso", "oriente_norte", "norte", "poniente_norte", "cintas_ala", "cintas_poniente"],
+      "techo": {"tipo": "plano", "color": "techo", "mat": "hormigon", "pretil": 0.9, "adentro": 0.25},
+      "aire": {"caja": [162.7, -26.25, 163.5, -25.8], "h": [0.9, 1.45], "p": 0.6, "semilla": 865},
+      "pagina": {"remate": 0.6}
+    },
+    "planta_baja": {
+      "tipo": "propia", "f": ["c2007", "mps2"], "aprox": "los montantes y la puerta: la planta baja no se ve en las fotos (la tapan los edificios de la calle)",
+      "nota": "vidriada bajo una banda blanca en todo el contorno, con la puerta al sur (la entrada desde 1 Sur)",
+      "vidrio": [0.3, 3.4], "margen": 0.4, "banda": [3.7, 4.2], "zocalo": [-1, 0.3], "montantes": 1.6, "travesano": [2.6, 2.68],
+      "puerta": {"u": [164.2, 166.2], "h": 2.5, "alero": [164.0, -26.4, 166.4, -25.8, 2.75, 2.95]},
+      "pagina": {"vidrio": [0.4, 3.4], "lados": [[153, 168.2], [-25.4, -13.6], null, [-12.8, -5.6], [155.8, 167], [-15.6, -6], [153, 154.8], [-25.4, -16.6]]}
+    },
+    "azotea": {"tipo": "propia", "f": ["esri"], "nota": "el techo de la torre (torre.techo): la losa roja detrás del pretil blanco"},
+    "sala_maquinas": {"tipo": "propia", "f": ["c2007", "esri"], "aprox": "su alto y su puerta", "nota": "la sala de máquinas roja, con su puerta al sur", "caja": [158.0, -16.0, 163.5, -9.0], "alto": 42.6, "puerta": [160.1, 161.1, 2.1]},
+    "letrero": {
+      "tipo": "propia", "f": ["c2007", "mpn", "mps", "esri"], "aprox": "su alto y su estructura; la cara (el nombre de Trifolia) es una licencia",
+      "nota": "el marco de un letrero a lo largo del borde oriente, sobre tres patas, con la cara al oriente (la espalda a la ciudad)",
+      "patas": [-23.5, -15.5, -7.5], "caja": [166.7, -25.5, 167.1, -5.5], "h": [40, 45], "pata": [166.6, 167.0, 0.2], "cara": [0.3, 0.3], "texto": "TRIFOLIA",
+      "pagina": {"caja": [166.6, -25.5, 167.1, -5.5], "pata": [166.6, 167.1, 0.25], "cara": [0.3, 0.4], "celda": [0.7, 0.75]}
+    }
+  },
+  "fachadas": {
+    "sur": {"f": ["mps2"], "nota": "blanca: una ventana ancha y una chica junto a la esquina poniente por piso", "pisos": [4.2, 3, 11],
+      "vanos": [{"tipo": "ventana", "c": 160.2, "w": 4.4, "h": [1, 2.3], "paso": 0}, {"tipo": "ventana", "c": 153.8, "w": 1.0, "h": [1, 2.3], "paso": 0}]},
+    "cintas_oriente": {"f": ["mps"], "nota": "la cara oriente del ala sur: una cinta de ventanas por piso entre las bandas blancas de las losas", "pisos": [4.2, 3, 11],
+      "vanos": [{"tipo": "cinta", "c": [-25.2, -13.8], "h": [1, 2.3], "paso": 1.3, "panos": 4}], "bandas": [[-0.15, 0.25, 0.05, "blanco"]]},
+    "oriente_norte": {"f": ["mpn"], "nota": "la cara oriente de la parte norte: una ventana por piso junto a la esquina norte", "pisos": [4.2, 3, 11],
+      "vanos": [{"tipo": "ventana", "c": -7.6, "w": 1.4, "h": [1, 2.3], "paso": 0}]},
+    "norte": {"f": ["mpn"], "nota": "una cinta por piso entre bandas blancas, la del último piso más alta", "pisos": [4.2, 3, 11],
+      "vanos": [{"tipo": "cinta", "c": [167.0, 155.8], "h": [1, 2.3], "ultimo": [0.4, 2.6], "paso": 1.3}], "bandas": [[-0.15, 0.25, 0.05, "blanco"]]},
+    "poniente_norte": {"f": ["c2007"], "nota": "la cara poniente de la parte norte: ciega, con una columna de ventanas chicas junto a la esquina sur", "pisos": [4.2, 3, 11],
+      "vanos": [{"tipo": "ventana", "c": -14.8, "w": 1.2, "h": [1.2, 2.3], "paso": 0}]},
+    "cintas_ala": {"f": ["c2007"], "aprox": "se dibuja como la cara poniente, de la que es la vuelta", "nota": "la cara norte del ala sur, al poniente de la parte norte", "pisos": [4.2, 3, 11],
+      "vanos": [{"tipo": "cinta", "c": [154.8, 153.0], "h": [1, 2.3], "paso": 1.3, "panos": 1}], "bandas": [[-0.15, 0.25, 0.05, "blanco"]]},
+    "cintas_poniente": {"f": ["c2007"], "nota": "la cara poniente del ala sur: una cinta de paños entre machones blancos por piso", "pisos": [4.2, 3, 11],
+      "vanos": [{"tipo": "cinta", "c": [-16.6, -25.2], "h": [1, 2.3], "paso": 1.3, "panos": 3}], "bandas": [[-0.15, 0.25, 0.05, "blanco"]]}
+  },
+  "pagina": {"centro": [160.6, -15.5], "alto": 45, "trifolia": [166.9, -15.2]},
+  "m3d": {
+    "modelo": "torre_talca.gd",
+    "suelo": [160.6, -15.5],
+    "colores": {"derrame": "D8D3C8", "zocalo": "BDB8AE", "vidrio": "3B4653", "vidrio2": "2C3540", "aluminio": "6A6E72", "letrero": "E9E7E0", "aire": "CFD0CC"},
+    "recortes": [{"planta": 0.6, "capas": ["hitos"]}]
+  },
+  "vistas": {
+    "sur": "--desde 161,-70 --girar 0 --mirar 20",
+    "oriente": "--desde 215,-15 --girar 90 --mirar 20",
+    "norte": "--desde 161,40 --girar 180 --mirar 20",
+    "poniente": "--desde 105,-15 --girar -90 --mirar 20",
+    "esquina": "--desde 205,-62 --girar 45 --mirar 18",
+    "aerea": "--desde 160,-15 --girar 35 --mirar -38 --camara 110",
+    "noche": "--desde 205,-62 --girar 45 --mirar 18 --hora 21.5"
+  }
+}
