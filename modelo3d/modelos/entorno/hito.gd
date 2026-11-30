@@ -59,6 +59,19 @@ static func leer(cual: String) -> Dictionary:
 	return d if d is Dictionary else {}
 
 
+# Las piezas de una ficha con lo del 3D encima (su `m3d`), como P. Para un modelo que se dibuja entero a mano y no
+# extiende este (la plaza: plaza.gd, plano.gd), que lee su ficha con leer() y la usa así:
+#   const Hito := preload("res://modelos/entorno/hito.gd")
+#   var P := Hito.piezas(Hito.leer("plaza-de-armas"))   # P["pileta"]["r"]: el radio del 3D
+static func piezas(f: Dictionary) -> Dictionary:
+	var out := {}
+	for n in f.get("piezas", {}):
+		var p: Dictionary = f["piezas"][n].duplicate()
+		p.merge(p.get("m3d", {}), true)
+		out[n] = p
+	return out
+
+
 func marco(base := 0.0) -> Malla.Marco:
 	var mc: Dictionary = ficha.get("marco", {"x": 0.0, "y": 0.0, "a": 90.0})
 	return Malla.Marco.new(mc["x"], mc["y"], mc["a"] * PI / 180, base)

@@ -31,6 +31,12 @@ su trama de 0,5 m): así una diferencia está a la vista (`difs`) en vez de esco
 Los tipos de pieza: «propia» la dibuja a mano una función con su nombre en el .gd del modelo (lo único de un hito: el
 chapitel de la Catedral); las demás salen de los datos (modelos/entorno/partes.gd): «cuerpo» (un volumen sobre una
 planta: muros, lados con su fachada, techo), «suelo» (un polígono plano). Sus campos, en TIPOS.
+
+Un modelo que se dibuja entero a mano (la Plaza de Armas: plaza.gd, con sus calles en plano.gd y calles.gd) no
+extiende hito.gd, que arma piezas y espera teselas: lee su ficha con `Hito.leer("<id>")` y `Hito.piezas(ficha)` (las
+medidas con las del 3D encima), y todas sus piezas son «propia», cada una nombrada («"<pieza>"») en algún .gd de
+modelo3d/modelos/. La ficha guarda entonces solo lo que los dos lados comparten: la planta, dónde va cada pieza, sus
+medidas; el dibujo sigue en el código de cada lado.
 """
 import json, re, sys, urllib.parse
 from pathlib import Path
@@ -129,8 +135,15 @@ def revisar(fail, root=ROOT):
             if marca and marca not in fuentes_md: fail(f'{d}: la fuente «{n}» no está en docs/FUENTES.md ({marca}): `python3 pipeline/hitos_spec.py fuentes {f.stem}` da la línea')
         gd = root / 'modelo3d' / 'modelos' / m3d['modelo'] if m3d.get('modelo') else None
         gd_txt = gd.read_text() if gd and gd.exists() else ''
+        # el modelo extiende hito.gd (arma las piezas de datos y llama a las propias), o dibuja todo a mano y solo lee
+        # la ficha con Hito.leer("<id>") (la plaza): entonces cada pieza se nombra en algún .gd de modelo3d/modelos/
+        extiende = bool(re.search(r'^extends "res://modelos/entorno/hito\.gd"', gd_txt, re.M))
+        lee = f'.leer("{f.stem}")' in gd_txt
         if gd and not gd_txt: fail(f'{d}: m3d.modelo nombra modelo3d/modelos/{m3d["modelo"]}, que no existe')
-        elif gd and 'modelos/entorno/hito.gd' not in gd_txt: fail(f'modelo3d/modelos/{m3d["modelo"]}: tiene ficha ({d}) y no extiende modelos/entorno/hito.gd')
+        elif gd and not (extiende or lee):
+            fail(f'modelo3d/modelos/{m3d["modelo"]}: tiene ficha ({d}) y ni extiende modelos/entorno/hito.gd ni la lee con Hito.leer("{f.stem}")')
+        if lee and not extiende:
+            todos = '\n'.join(p.read_text() for p in sorted((root / 'modelo3d' / 'modelos').rglob('*.gd')))
         for grupo, items in (('piezas', s['piezas']), ('fachadas', s.get('fachadas', {}))):
             for n, p in items.items():
                 pd = f'{d}: {grupo}.{n}'
@@ -150,9 +163,13 @@ def revisar(fail, root=ROOT):
                 if t not in TIPOS: fail(f'{pd}: tipo «{t}» (son: {", ".join(TIPOS)})'); continue
                 if p.get('osm') and p['osm'] not in s.get('osm', {}): fail(f'{pd}: osm «{p["osm"]}» no está en osm')
                 if t == 'propia':
-                    if gd_txt and not re.search(rf'^func {re.escape(n)}\(', gd_txt, re.M):
+                    if extiende and not re.search(rf'^func {re.escape(n)}\(', gd_txt, re.M):
                         fail(f'{pd} es propia y modelo3d/modelos/{m3d["modelo"]} no tiene `func {n}()`')
+                    elif lee and not extiende and f'"{n}"' not in todos:
+                        fail(f'{pd}: ningún .gd de modelo3d/modelos/ la lee (P["{n}"]); si el 3D no la usa, va en «pagina»')
                     continue
+                if lee and not extiende:
+                    fail(f'{pd}: es «{t}», y modelo3d/modelos/{m3d["modelo"]} no extiende hito.gd, que la armaría: «propia»'); continue
                 for k in p:
                     if k not in COMUNES | TIPOS[t]: fail(f'{pd}: campo desconocido «{k}» para un «{t}» (hitos_spec.py TIPOS)')
                 if not ('planta' in p or 'caja' in p): fail(f'{pd}: un «{t}» lleva planta ([[u, v], …]) o caja ([u0, v0, u1, v1])')

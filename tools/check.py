@@ -19,9 +19,8 @@ Comprueba:
     de tamaño, un `paths:` válido en cada regla y cuyos globs calcen con archivos, el índice de trampas de CLAUDE.md
     igual a las trampas de las reglas, y cada cita de una trampa en el código y los docs, el comienzo de un título;
   - que data/pois.json tenga ids únicos y que cada recorrido apunte a lugares que existen;
-  - que lo que modelo3d/ y tools/ copian de la página siga igual (modelo3d_contratos: el contorno y los prados de la plaza,
-    LEJOS, config/fachadas.json, data/plaza-osm.json, los tipos de config/autos.json contra auto.gd, las fórmulas del
-    relieve de tools/relieve.py), y que cada script y sombreador de modelo3d/ tenga su .uid (modelo3d_uids);
+  - que lo que modelo3d/ y tools/ copian de la página siga igual (modelo3d_contratos: config/fachadas.json,
+    data/plaza-osm.json, los tipos de config/autos.json contra auto.gd, las fórmulas del relieve de tools/relieve.py), y que cada script y sombreador de modelo3d/ tenga su .uid (modelo3d_uids);
   - que el script de dist/assets/ compile (node --check; el error da el archivo de src/ y la línea, con build.where()),
     que cada archivo que pide dist/index.html (src, href, srcset y lo que pide desde JS en assets/) exista en dist/, y que
     dist/assets/ no tenga otros;
@@ -125,12 +124,6 @@ FACHADAS = {'estilo': {'comercial', 'clasico', 'deco', 'torre', 'moderno', 'colo
 # config/autos.json: what the sample may also hold besides the types the map draws (pipeline/mapillary.py autos)
 OTROS_AUTOS = {'bus', 'minibus', 'taxi', 'moto', 'otro', 'no'}
 
-def _nums(text, name, src):
-    """The numbers of the array literal `name` (GDScript `const name := [...]`, JS `const name=[...]` or `=f([...])`)."""
-    m = re.search(r'\b' + name + r'\s*:?=\s*(?:\w+\()?\[([^\[\]]*)\]', text)
-    if not m: raise ValueError(f'{src}: no encuentro {name}')
-    return [float(x) for x in re.findall(r'-?\d+(?:\.\d+)?', m.group(1))]
-
 def modelo3d_uids(fail):
     """Every script and shader of modelo3d/ in git has its .uid in git too. Godot writes the .uid when it first imports
     the file; without it in git, each checkout makes up its own (untracked files in a project that brings this one as
@@ -145,23 +138,10 @@ def modelo3d_uids(fail):
 
 
 def modelo3d_contratos(fail):
-    """What the 3D model (modelo3d/) and the tools copy from the page, compared with it: the plaza's outline and lawns, how
-    far the street models go, config/fachadas.json, data/plaza-osm.json and config/autos.json, and the relief formulas of
-    tools/relieve.py."""
-    js = lambda f: (ROOT / 'src' / 'js' / 'hitos' / f).read_text()
+    """What the 3D model (modelo3d/) and the tools copy from the page, compared with it: config/fachadas.json,
+    data/plaza-osm.json and config/autos.json, and the relief formulas of tools/relieve.py. (The plaza's outline, lawns
+    and how far its streets go are no longer copied: both sides read config/hitos/plaza-de-armas.json.)"""
     gd = lambda f: (ROOT / 'modelo3d' / f).read_text()
-    try:
-        hito, plano, plaza = js('plaza-de-armas.js'), gd('modelos/entorno/plano.gd'), gd('modelos/plaza.gd')
-        if _nums(plano, 'PZ', 'plano.gd') != _nums(hito, 'PZ', 'plaza-de-armas.js'):
-            fail('modelo3d/modelos/entorno/plano.gd: PZ no es el contorno PZ de src/js/hitos/plaza-de-armas.js')
-        lawns = re.search(r'const LAWNS=\[(\[.*?\])\]', hito, re.S).group(1)
-        prados = re.search(r'const PRADOS := \[(.*?)\]\]', plaza, re.S).group(1)
-        n = lambda t: [float(x) for x in re.findall(r'-?\d+(?:\.\d+)?', t)]
-        if n(lawns) != n(prados): fail('modelo3d/modelos/plaza.gd: PRADOS no son los LAWNS de src/js/hitos/plaza-de-armas.js')
-        lejos = float(re.search(r'const LEJOS := ([\d.]+)', plano).group(1))
-        z0 = float(re.search(r'const Z0=(\d+(?:\.\d+)?)', js('calles-plaza.js')).group(1))
-        if lejos != z0: fail(f'modelo3d/modelos/entorno/plano.gd: LEJOS = {lejos:g} y src/js/hitos/calles-plaza.js: Z0 = {z0:g} (deben ser iguales)')
-    except (OSError, ValueError, AttributeError) as e: fail(f'modelo3d/ contra los hitos: {e}')
 
     fach = json.load(open(ROOT / 'config' / 'fachadas.json'))
     for k, e in fach.items():

@@ -1,8 +1,9 @@
   // ==== hito: calles-plaza ====
   // The four streets around the Plaza de Armas (1 Norte, 1 Sur, 1 Oriente, 1 Poniente: Cardenal Raúl Silva
-  // Henríquez) and their runs up to 132 m from the plaza, as the game reads them (modelo3d/modelos/calles.gd, which has
-  // the sources of each piece): concrete slabs on the carriageway (OSM surface=concrete; the photo of 1 Norte, 2022),
-  // asphalt on 1 Oriente; dashed lane lines; cast-iron street lamps, dark green, every ~24 m on the blocks' side of
+  // Henríquez) and their runs up to 132 m from the plaza (how far, and the lamps' spacing: the piece «calles» of the
+  // plaza's spec, config/hitos/plaza-de-armas.json, which modelo3d/modelos/entorno/plano.gd reads too), as the game
+  // reads them (modelo3d/modelos/calles.gd, which has the sources of each piece): concrete slabs on the carriageway
+  // (OSM surface=concrete; the photo of 1 Norte, 2022), asphalt on 1 Oriente; dashed lane lines; cast-iron street lamps, dark green, every ~24 m on the blocks' side of
   // the plaza and on both sides of the runs (photos of 1 Norte, 2022, and of the Catedral, 2017–2024); the traffic
   // lights at OSM's highway=traffic_signals nodes, on the right-hand curb of the cars that arrive, facing them; the
   // street trees at OSM's natural=tree nodes (DATA.plaza, from data/plaza-osm.json; build.py) instead of
@@ -13,7 +14,7 @@
   // The pads already registered are applied to the terrain while this block is drawn, as the Colegio De La Salle:
   // last in ORDER.
   onFinalTerrain(()=>{
-    const Z0=132,inZ=(x,y)=>Math.abs(x)<=Z0&&Math.abs(y)<=Z0,ZONE=[[-Z0,-Z0],[Z0,-Z0],[Z0,Z0],[-Z0,Z0]];
+    const {hasta:Z0,paso_faroles:LSTEP}=hitoSpec('plaza-de-armas').own.piezas.calles,inZ=(x,y)=>Math.abs(x)<=Z0&&Math.abs(y)<=Z0,ZONE=[[-Z0,-Z0],[Z0,-Z0],[Z0,Z0],[-Z0,Z0]];
     const K={...KH,concrete:C('#8E8C86'),iron:C('#24322B'),iron2:C('#2E3E35'),lantern:C('#E6DDB8'),grey:C('#3A3C3C'),black:C('#1D1D1D'),red:C('#D8452F')};
     const NAMES=/^(Calle 1 Norte|Calle 1 Sur|Calle 1 Oriente|Cardenal Raúl Silva Henríquez)$/;
     const near=s=>s.pts.some(p=>inZ(p[0],p[1]));
@@ -41,14 +42,14 @@
       const f=(u,v,h)=>{const p=H(u,v);return [p[0],S.dy+h,-p[1]];};
       S.face([f(-.2,.31,3.05),f(.2,.31,3.05),f(.2,.31,3.45),f(-.2,.31,3.45)],[fx,0,-fy],K.red);};
     // the lamps: along each side of every segment in the zone (on the plaza's ring, the blocks' side only), from the
-    // curb 0.6 m into the sidewalk, every 24 m of the street, not within 9 m of a junction nor on a landmark
+    // curb 0.6 m into the sidewalk, every LSTEP (24) m of the street, not within 9 m of a junction nor on a landmark
     let nl=0;
     for(const s of sts){const P=s.pts,off=curb(s)+.6;
       for(const side of [1,-1]){let acc=0;
         for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<0.01)continue;const tx=(b[0]-a[0])/L,ty=(b[1]-a[1])/L,nx=-ty*side,ny=tx*side;
           const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,ring=Math.abs(mx)<70&&Math.abs(my)<70;
           if(ring&&nx*mx+ny*my<0){acc+=L;continue;} // the plaza's side of the ring: its own lamps
-          for(let u=(24-acc%24)%24;u<=L;u+=24){const x=a[0]+tx*u+nx*off,y=a[1]+ty*u+ny*off;
+          for(let u=(LSTEP-acc%LSTEP)%LSTEP;u<=L;u+=LSTEP){const x=a[0]+tx*u+nx*off,y=a[1]+ty*u+ny*off;
             if(!inZ(x,y)||!inTerrain(x,y)||nearJ(x,y,9)||occAt(x,y)===1)continue;lamp(x,y);nl++;}
           acc+=L;}}}
     // the traffic lights: on the nearest street of the zone, the cars arriving from the far side of the nearest

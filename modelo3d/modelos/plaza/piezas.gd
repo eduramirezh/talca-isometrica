@@ -1,7 +1,8 @@
 # Las piezas de la plaza que no son suelo ni árboles: el quiosco, las tres piletas, el memorial de Carlos Spano, la
 # estatua de Monseñor Larraín, los faroles, los escaños, los basureros y la losa del escudo municipal frente al
 # quiosco. Cada una dice de qué foto sale y qué es aproximado. `p` es el nodo de la plaza (plaza.gd): sus ayudantes
-# (instancia, colision, formas, ocupar) y sus alturas (PAV: la cara de las baldosas).
+# (instancia, colision, formas, ocupar), sus alturas (PAV: la cara de las baldosas) y las piezas de su ficha (P: dónde va
+# cada una y los radios, config/hitos/plaza-de-armas.json).
 extends RefCounted
 
 const Malla := preload("res://malla.gd")
@@ -39,8 +40,8 @@ func construir() -> void:
 	quiosco(p.QUIOSCO)
 	losa_escudo(p.QUIOSCO + Vector2(10.3, 0))
 	pileta_central(p.PILETA)
-	pileta_chica(p.PILETA_N)
-	pileta_chica(p.PILETA_O)
+	pileta_chica(p.PILETA_N, p.P["pileta_norte"]["r"])
+	pileta_chica(p.PILETA_O, p.P["pileta_poniente"]["r"])
 	spano(p.SPANO)
 	larrain(p.LARRAIN)
 	poner_faroles()
@@ -66,7 +67,7 @@ static func octogono(c: Vector2, r: float, a0 := PI / 8, k := 8) -> PackedVector
 # dibujo de la filigrana (texturas.gd) y el número de peldaños.
 func quiosco(c2: Vector2) -> void:
 	var PAV: float = p.PAV
-	var R := 4.4
+	var R: float = p.P["quiosco"]["r"]  # el octágono de OSM, al vértice (la ficha)
 	var D := PAV + 1.35                       # el piso del quiosco
 	var base := octogono(c2, R)
 	var piedra := Malla.new()
@@ -253,7 +254,7 @@ func losa_escudo(c2: Vector2) -> void:
 # platos con remate. El agua es una licencia: la foto la muestra casi vacía.
 func pileta_central(c2: Vector2) -> void:
 	var PAV: float = p.PAV
-	var Rb := 3.2
+	var Rb: float = p.P["pileta"]["r"]  # el tazón (la ficha; la página lo dibuja más ancho)
 	var C := Malla.P(c2.x, c2.y, PAV)
 	tazon(C, Rb, 0.75, 0.35)
 	var ped := Malla.new()
@@ -334,9 +335,9 @@ func cortina(m: Malla, b: Vector3, r: float, y0: float, y1: float, abre: float) 
 
 # Las piletas norte y poniente (OSM n11021259067, n3428801896): no hay fotos de ellas. Tazones de 5,2 m pintados de
 # azul por dentro (la poniente se ve azul en la imagen de Esri) con un surtidor de piedra al medio, como en el hito.
-func pileta_chica(c2: Vector2) -> void:
+func pileta_chica(c2: Vector2, R: float) -> void:
 	var C := Malla.P(c2.x, c2.y, p.PAV)
-	tazon(C, 2.6, 0.6, 0.3)
+	tazon(C, R, 0.6, 0.3)
 	# el surtidor: un fuste de piedra con una taza chica arriba que rebalsa (la taza es aproximada: no hay fotos)
 	var m := Malla.new()
 	m.torno(C + Vector3.UP * 0.2, [Vector2(0.38, 0), Vector2(0.38, 0.12), Vector2(0.3, 0.2), Vector2(0.3, 0.32), Vector2(0.2, 0.42),
@@ -367,7 +368,7 @@ func pileta_chica(c2: Vector2) -> void:
 func spano(c2: Vector2) -> void:
 	var PAV: float = p.PAV
 	var C := Malla.P(c2.x, c2.y, PAV)
-	var R := 3.9
+	var R: float = p.P["spano"]["r"]  # el macizo de OSM (la ficha)
 	var m := Malla.new()
 	var blanco := Color(0.9, 0.89, 0.85)
 	var verde := Color(0.24, 0.38, 0.3)
