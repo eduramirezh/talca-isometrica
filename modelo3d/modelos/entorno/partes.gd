@@ -4,7 +4,10 @@
 # (un volumen sobre su planta, con cada lado liso o con una plantilla de fachada: bahías, vanos por bahía, zócalo,
 # bandas, pilastras, cornisa, remate) y su techo (plano, de dos aguas o de perfil repetido: un diente de sierra, una
 # linterna). Las usa modelos/entorno/hito.gd, la base de los modelos con ficha; un modelo llama además a las partes
-# sueltas desde sus piezas propias (modelos/catedral.gd).
+# sueltas desde sus piezas propias (modelos/catedral.gd). Al final, las partes de las fachadas de la plaza (vitrina,
+# balcón, baranda, toldo, enrejado, balaustrada, letreros, muro cortina, techo de teja, palmera y bandera), que dibujan
+# también modelos/fachadas.gd y, por su nombre, una ficha (vano «vitrina»; reja y balcon en un vano; toldos,
+# letreros, rotulos, balaustrada y muro_cortina en una plantilla).
 #
 #   var pt := Partes.new(m, f, K, ficha.get("fachadas", {}))   # la malla, el marco y los colores (nombre -> Color)
 #   pt.ventana(a, b, s, 1.2, 3.0, 5.2, 0.3, K["ladrillo2"])    # en el muro a -> b (afuera a la derecha), en s
@@ -344,6 +347,9 @@ func fachada(a: Vector2, b: Vector2, h0: float, h1: float, col: Color, mat: Stri
 	if T.has("color"):
 		col = c(T["color"])
 	mat = T.get("mat", mat)
+	if T.has("muro_cortina"):  # una fachada entera de vidrio (el Gobierno Regional): partes de las fachadas de la plaza
+		muro_cortina(a, b, top, int(T["muro_cortina"]["pisos"]), T["muro_cortina"].get("hg", 5.0))
+		return
 	var nb: int = int(T["n"]) if T.has("n") else maxi(1, roundi(L / float(T.get("bahia", L))))
 	var bw := L / nb
 	var saltar: Array = o.get("saltar", [])
@@ -402,6 +408,7 @@ func fachada(a: Vector2, b: Vector2, h0: float, h1: float, col: Color, mat: Stri
 				s += cn["denticulos"]
 	for r in T.get("remate", []):
 		m.moldura(f, a, b, L / 2 - r[0], L / 2 + r[0], r[1], r[2], 0.1, c(r[3] if r.size() > 3 else "blanco"), "liso", -0.7)
+	adornos(a, b, T, nb, bw, fuera, col)
 	m.solido = era
 
 
@@ -492,9 +499,12 @@ func vano(a: Vector2, b: Vector2, v: Dictionary, s: float, muro: Color) -> Packe
 			while h < z1 - 0.05:
 				m.panel(f, a - o * 0.05, b - o * 0.05, s - w / 2, s + w / 2, h, h + 0.07, 0.0, cc, "metal")
 				h += 0.14
+		"vitrina":  # el vidrio de un local, la puerta a la derecha («der») o a la izquierda, la caja de la cortina
+			vitrina(a, b, hq, s - w / 2, s + w / 2, z1, z1 + 0.15, s + w / 2 - 1.1 if v.get("puerta", "der") == "der" else s - w / 2 + 0.1, z0)
 		_:  # hueco
 			m.derrame(f, a, b, hq, prof, derr, "liso", c(v.get("fondo", "oscuro")), "pintura")
 	m.solido = false
+	adornos_vano(a, b, v, s, w, z0, z1, muro)
 	if arco and v.has("arquivolta"):  # el anillo blanco del arco y sus jambas, de ese ancho
 		archivolta(a, b, s, w / 2, ha, z0, v["arquivolta"], 0.08, c("blanco"))
 	m.solido = era
@@ -539,3 +549,353 @@ func abanico(a: Vector2, b: Vector2, s: float, ha: float, r: float, n: int, col:
 			var q1 := Vector2(cos(t1), sin(t1))
 			m.cara([W.call(s + q0.x * (rk - e), ha + q0.y * (rk - e)), W.call(s + q0.x * (rk + e), ha + q0.y * (rk + e)),
 				W.call(s + q1.x * (rk + e), ha + q1.y * (rk + e)), W.call(s + q1.x * (rk - e), ha + q1.y * (rk - e))], col, mat, nn)
+
+
+# ---------------------------------------------------------------- las partes de las fachadas de la plaza
+# (de modelos/fachadas.gd, noviembre de 2026: las dibujan las fachadas de cerca de las calles de la plaza y las nombra
+# una ficha). Lo que tiene azar (el lado de la puerta de una vitrina, el aire acondicionado de una ventana, el color de
+# un letrero) lo decide quien llama: estas partes no sacan números. Los colores fijos son los de las fotos del centro.
+
+var nodo: Node3D = null  # donde van los rótulos (Label3D): el modelo que dibuja
+
+
+# lo que una ficha nombra en un vano (además de su tipo; vitrina es uno): `reja` (true: el enrejado de la ventana
+# colonial sobre el vano) y `balcon` (cuánto sale un balcón de fierro con su losa al pie del vano)
+func adornos_vano(a: Vector2, b: Vector2, v: Dictionary, s: float, w: float, z0: float, z1: float, muro: Color) -> void:
+	if v.get("reja", false):
+		enrejado(a, b, s - w / 2, s + w / 2, z0, z1)
+	if v.has("balcon"):
+		balcon(a, b, s - w / 2 - 0.25, s + w / 2 + 0.25, z0, v["balcon"], muro.lightened(0.07))
+
+
+# lo que una plantilla de fachada nombra además de sus vanos y molduras (s corre desde a; las alturas, del marco):
+#   toldos       {h, color, rayado}: un toldo sobre cada bahía, colgado a h
+#   letreros     [{texto, fondo, letra, h: [z0, z1], s: [s0, s1]}]: un tablero de color que sale 10 cm, con su texto
+#                (sin s, a lo largo del lado; sin texto, una franja clara al medio, que de lejos se lee como uno)
+#   rotulos      [{texto, h, alto, color, s, sal}]: letras sueltas sobre el muro (el nombre en un friso)
+#   balaustrada  {h: [h0, h1], color}: la de un pretil, con un dado en cada eje de bahía
+#   muro_cortina {pisos, hg} (en fachada(): todo el lado de vidrio, sin vanos ni molduras)
+func adornos(a: Vector2, b: Vector2, T: Dictionary, nb: int, bw: float, fuera: Callable, muro: Color) -> void:
+	var L := a.distance_to(b)
+	if T.has("toldos"):
+		var td: Dictionary = T["toldos"]
+		for k in nb:
+			if not fuera.call((k + 0.5) * bw):
+				toldo(a, b, k * bw + 0.4, (k + 1) * bw - 0.4, td["h"], c(td.get("color", "7a2e26")), td.get("rayado", false))
+	for lt in T.get("letreros", []):
+		var sr: Array = lt.get("s", [0.25, L - 0.25])
+		var fondo := c(lt.get("fondo", "blanco"))
+		m.moldura(f, a, b, sr[0], sr[1], lt["h"][0], lt["h"][1], 0.1, fondo, "pintura")
+		if lt.get("texto", "") != "":
+			rotulo(a, b, (sr[0] + sr[1]) / 2, (lt["h"][0] + lt["h"][1]) / 2, 0.11, lt["texto"], c(lt.get("letra", "oscuro")), lt.get("alto", 0.42))
+		else:
+			var clara := fondo.lightened(0.55) if fondo.get_luminance() < 0.5 else fondo.darkened(0.6)
+			var zm: float = (lt["h"][0] + lt["h"][1]) / 2
+			m.panel(f, a, b, sr[0] + (sr[1] - sr[0]) * 0.2, sr[1] - (sr[1] - sr[0]) * 0.2, zm - 0.08, zm + 0.08, 0.105, clara, "pintura")
+	for r in T.get("rotulos", []):
+		rotulo(a, b, L / 2 + r.get("s", 0.0), r["h"], r.get("sal", 0.06), r["texto"], c(r.get("color", "oscuro")), r.get("alto", 0.4))
+	if T.has("balaustrada"):
+		var bl: Dictionary = T["balaustrada"]
+		balaustrada(a, b, bl["h"][0], bl["h"][1], nb, bw, c(bl["color"]) if bl.has("color") else muro)
+
+
+# una ventana hundida de fachada: derrame de prof m, vidrio, marco con un montante y un travesaño, alféizar; con aire,
+# un equipo de aire acondicionado en el alféizar (las fotos de los Servicios Públicos y la Municipalidad los tienen)
+func ventana_marco(a: Vector2, b: Vector2, hq: PackedVector2Array, s: float, w: float, h0: float, h1: float,
+		marco: Color, vidrio: Color, prof := 0.2, aire := false) -> void:
+	var L := a.distance_to(b)
+	var d := (b - a) / L
+	var o := Vector2(d.y, -d.x)
+	m.derrame(f, a, b, hq, prof, Color(0.8, 0.78, 0.74), "liso", vidrio, "vidrio")
+	# el marco y los montantes: paneles planos 1 cm delante del vidrio (una moldura por listón costaría 12 triángulos)
+	var pa := a - o * prof
+	var pb := b - o * prof
+	var t := 0.06
+	var ht := h0 + (h1 - h0) * 0.7
+	for r in [[s - w / 2, s + w / 2, h0, h0 + t], [s - w / 2, s + w / 2, h1 - t, h1], [s - w / 2, s - w / 2 + t, h0, h1],
+			[s + w / 2 - t, s + w / 2, h0, h1], [s - 0.025, s + 0.025, h0, h1], [s - w / 2, s + w / 2, ht - 0.025, ht + 0.025]]:
+		m.panel(f, pa, pb, r[0], r[1], r[2], r[3], 0.012, marco, "pintura")
+	m.moldura(f, a, b, s - w / 2 - 0.08, s + w / 2 + 0.08, h0 - 0.08, h0, 0.12, Color(0.85, 0.84, 0.8))
+	if aire:
+		m.moldura(f, a, b, s + w / 2 - 0.65, s + w / 2 - 0.05, h0 + 0.05, h0 + 0.45, 0.45, Color(0.88, 0.88, 0.86), "metal")
+
+
+# una vitrina de local: el vidrio al fondo de un derrame de 0,25 m (hq), de x0 a x1 y de z0 (0,2 m) a z1, la puerta
+# desde pu (1 m de ancho), y la caja de la cortina enrollada de z1 a zc
+func vitrina(a: Vector2, b: Vector2, hq: PackedVector2Array, x0: float, x1: float, z1: float, zc: float, pu: float, z0 := 0.2) -> void:
+	var L := a.distance_to(b)
+	var d := (b - a) / L
+	var o := Vector2(d.y, -d.x)
+	var era := m.solido
+	m.derrame(f, a, b, hq, 0.25, Color(0.3, 0.31, 0.32), "metal", Color("324049"), "vidrio")
+	m.solido = false
+	var pa := a - o * 0.25
+	var pb := b - o * 0.25
+	var mt := Color(0.25, 0.26, 0.27)
+	var dz := z0 - 0.2  # 0 en la plaza: las alturas de antes, sin otra cuenta
+	for r in [[x0, x1, z0, 0.32 + dz], [pu, pu + 0.06, z0, z1], [pu + 0.94, pu + 1.0, z0, z1], [pu, pu + 1.0, 2.25 + dz, 2.31 + dz]]:
+		m.panel(f, pa, pb, r[0], r[1], r[2], r[3], 0.012, mt, "metal")
+	m.moldura(f, a, b, x0 - 0.05, x1 + 0.05, z1, zc, 0.18, Color(0.55, 0.56, 0.56), "metal")
+	m.solido = era
+
+
+# la cortina metálica de un local, bajada de z1 a z0 delante del vidrio: un paño gris con sus pliegues y la barra de abajo
+func cortina_metalica(a: Vector2, b: Vector2, x0: float, x1: float, z0: float, z1: float) -> void:
+	var cc := Color(0.62, 0.63, 0.63)
+	m.panel(f, a, b, x0 + 0.02, x1 - 0.02, z0, z1, 0.0, cc, "metal")
+	var h := z1 - 0.3
+	while h > z0 + 0.2:
+		m.panel(f, a, b, x0 + 0.02, x1 - 0.02, h, h + 0.04, 0.008, cc.darkened(0.25), "metal")
+		h -= 0.45
+	m.panel(f, a, b, x0 + 0.02, x1 - 0.02, z0, z0 + 0.08, 0.012, Color(0.3, 0.31, 0.32), "metal")
+
+
+# un balcón de fierro: la losa bajo h, que sale sal m, el pasamanos y barrotes cada 16 cm al frente y a los lados
+func balcon(a: Vector2, b: Vector2, s0: float, s1: float, h: float, sal: float, losa: Color) -> void:
+	var cc := Color(0.17, 0.18, 0.19)
+	m.moldura(f, a, b, s0, s1, h - 0.16, h, sal, losa)
+	m.moldura(f, a, b, s0, s1, h + 0.92, h + 0.97, sal, cc, "metal", sal - 0.05)
+	m.moldura(f, a, b, s0, s1, h + 0.05, h + 0.09, sal - 0.01, cc, "metal", sal - 0.04)
+	var x := s0 + 0.08
+	while x < s1 - 0.04:
+		m.panel(f, a, b, x - 0.02, x + 0.02, h, h + 0.92, sal - 0.025, cc, "metal")
+		x += 0.16
+	var d := (b - a).normalized()
+	var o := Vector2(d.y, -d.x)
+	for e in [[s0 + 0.025, -1.0], [s1 - 0.025, 1.0]]:
+		var a2: Vector2 = a + d * e[0]
+		var b2: Vector2 = a2 + o * sal
+		var sg: float = e[1]
+		m.moldura(f, a2, b2, 0.0, sal, h + 0.92, h + 0.97, 0.025, cc, "metal", -0.025)
+		var y := 0.12
+		while y < sal - 0.03:
+			if sg > 0:
+				m.panel(f, b2, a2, sal - y - 0.02, sal - y + 0.02, h, h + 0.92, 0.026, cc, "metal")
+			else:
+				m.panel(f, a2, b2, y - 0.02, y + 0.02, h, h + 0.92, 0.026, cc, "metal")
+			y += 0.16
+
+
+# una baranda de fierro (pasamanos y barrotes) delante de un muro, a sal m, de s0 a s1 desde h
+func baranda(a: Vector2, b: Vector2, s0: float, s1: float, h: float, sal: float) -> void:
+	var cc := Color(0.2, 0.21, 0.22)
+	m.moldura(f, a, b, s0, s1, h + 0.95, h + 1.0, sal, cc, "metal", sal - 0.05)
+	# los barrotes, como un panel oscuro a cada lado (de cerca se lee como fierro; 4 triángulos en vez de cientos)
+	m.panel(f, a, b, s0, s1, h, h + 0.95, sal - 0.02, cc.lightened(0.05), "metal")
+	var L := a.distance_to(b)
+	var d := (b - a) / L
+	var o := Vector2(d.y, -d.x)
+	m.panel(f, b + o * (sal - 0.03) * 2, a + o * (sal - 0.03) * 2, L - s1, L - s0, h, h + 0.95, -(sal - 0.03), cc, "metal")
+
+
+# el enrejado de una ventana (la casa colonial de 1 Poniente, foto 00 de la catedral): barrotes cada 16 cm y
+# travesaños cada 55 cm, 6 cm delante del muro
+func enrejado(a: Vector2, b: Vector2, s0: float, s1: float, h0: float, h1: float) -> void:
+	var cc := Color(0.95, 0.95, 0.93)
+	var s: float = s0
+	while s <= s1 + 0.01:
+		m.moldura(f, a, b, s - 0.015, s + 0.015, h0, h1, 0.06, cc, "metal", 0.03)
+		s += 0.16
+	var h := h0 + 0.3
+	while h < h1:
+		m.moldura(f, a, b, s0, s1, h - 0.015, h + 0.015, 0.06, cc, "metal", 0.03)
+		h += 0.55
+
+
+# una balaustrada de pretil (la Intendencia): dados en cada eje de las nb bahías de bw m, pasamanos y balaustres (paños
+# claros sobre un fondo en sombra; de cerca se leen como balaustres, con 2 triángulos cada uno)
+func balaustrada(a: Vector2, b: Vector2, h0: float, h1: float, nb: int, bw: float, col: Color) -> void:
+	var L := a.distance_to(b)
+	m.panel(f, a, b, 0.0, L, h0, h1 - 0.12, 0.004, col.darkened(0.35))
+	for j in range(0, nb + 1):
+		var s: float = clampf(j * bw, 0.3, L - 0.3)
+		m.moldura(f, a, b, s - 0.3, s + 0.3, h0, h1 + 0.1, 0.12, col.lightened(0.06))
+		if j == nb:
+			break
+		var x := s + 0.5
+		while x < (j + 1) * bw - 0.5:
+			m.panel(f, a, b, x - 0.07, x + 0.07, h0 + 0.05, h1 - 0.17, 0.05, col.lightened(0.04))
+			x += 0.3
+	m.moldura(f, a, b, 0.0, L, h1 - 0.17, h1, 0.12, col.lightened(0.06))
+
+
+# una junta (banda plana de h0 a h1, a sal m del muro a -> b) que se corta 5 cm antes de cada vano que cruza: las
+# juntas de un almohadillado o de un zócalo de piedra
+func junta(a: Vector2, b: Vector2, h0: float, h1: float, sal: float, col: Color, huecos: Array) -> void:
+	var L := a.distance_to(b)
+	var tramos := [[0.0, L]]
+	for hq in huecos:
+		var s0 := INF
+		var s1 := -INF
+		var z0 := INF
+		var z1 := -INF
+		for p in hq:
+			s0 = min(s0, p.x); s1 = max(s1, p.x); z0 = min(z0, p.y); z1 = max(z1, p.y)
+		if z1 < h0 or z0 > h1:
+			continue
+		var nuevos := []
+		for t in tramos:
+			if s1 <= t[0] or s0 >= t[1]:
+				nuevos.append(t)
+				continue
+			if s0 - 0.05 > t[0]:
+				nuevos.append([t[0], s0 - 0.05])
+			if s1 + 0.05 < t[1]:
+				nuevos.append([s1 + 0.05, t[1]])
+		tramos = nuevos
+	for t in tramos:
+		if t[1] - t[0] > 0.1:
+			m.panel(f, a, b, t[0], t[1], h0, h1, sal, col)
+
+
+# un letrero de bandera: una caja angosta perpendicular al muro, en s, desde h, con un paño claro en cada cara
+func letrero_bandera(a: Vector2, b: Vector2, s: float, h: float, fondo: Color) -> void:
+	var d := (b - a).normalized()
+	var o := Vector2(d.y, -d.x)
+	var a2 := a + d * s
+	var b2 := a2 + o * 1.1
+	m.moldura(f, a2, b2, 0.0, 0.25, h + 0.35, h + 0.45, 0.02, Color(0.2, 0.21, 0.22), "metal", -0.02)  # la ménsula
+	m.moldura(f, a2, b2, 0.15, 1.05, h, h + 0.8, 0.05, fondo, "pintura", -0.05)
+	var claro := fondo.lightened(0.6) if fondo.get_luminance() < 0.5 else fondo.darkened(0.55)
+	m.panel(f, a2, b2, 0.3, 0.9, h + 0.3, h + 0.5, 0.052, claro, "pintura")
+	m.panel(f, b2, a2, 0.15, 0.75, h + 0.3, h + 0.5, 0.052, claro, "pintura")
+
+
+# un rótulo de texto (Label3D, en `nodo`) sobre un muro a -> b, en s, a la altura h, salido o m, de letras de alto m
+func rotulo(a: Vector2, b: Vector2, s: float, h: float, o: float, texto: String, col: Color, alto := 0.4) -> void:
+	var L := a.distance_to(b)
+	var d := (b - a) / L
+	var ou := Vector2(d.y, -d.x)
+	var p := a + d * s + ou * (o + 0.012)
+	var l := Label3D.new()
+	l.text = texto
+	l.font_size = 96
+	l.pixel_size = alto / 96.0 * 0.95
+	l.modulate = col
+	l.outline_size = 0
+	l.shaded = true
+	l.double_sided = false
+	nodo.add_child(l)
+	l.position = f.V(p.x, p.y, h)
+	l.look_at(l.position - f.N(ou.x, ou.y), Vector3.UP)
+
+
+# un toldo de lona inclinado, de s0 a s1, colgado a h, que sale 1,3 m y baja 0,6 m, con faldón (liso o a listas)
+func toldo(a: Vector2, b: Vector2, s0: float, s1: float, h: float, col: Color, rayado := false) -> void:
+	var L := a.distance_to(b)
+	var d := (b - a) / L
+	var o := Vector2(d.y, -d.x)
+	var P := func(s: float, sal: float, hh: float) -> Vector3:
+		var q: Vector2 = a + d * s + o * sal
+		return f.V(q.x, q.y, hh)
+	var antes := m.solido
+	m.solido = false
+	# rayado: listas de 0,5 m del color y blancas, a lo largo
+	var k := maxi(1, roundi((s1 - s0) / 0.5)) if rayado else 1
+	for i in k:
+		var t0: float = lerpf(s0, s1, float(i) / k)
+		var t1: float = lerpf(s0, s1, float(i + 1) / k)
+		var cc: Color = col if i % 2 == 0 else Color("efebe0")
+		m.cara([P.call(t0, 0.02, h), P.call(t1, 0.02, h), P.call(t1, 1.3, h - 0.6), P.call(t0, 1.3, h - 0.6)], cc, "tela", f.N(o.x, o.y, 2.2))
+		m.cara([P.call(t0, 1.3, h - 0.6), P.call(t1, 1.3, h - 0.6), P.call(t1, 1.3, h - 0.85), P.call(t0, 1.3, h - 0.85)], cc.darkened(0.1), "tela", f.N(o.x, o.y))
+	for sg in [[s0, -1.0], [s1, 1.0]]:
+		m.cara([P.call(sg[0], 0.02, h), P.call(sg[0], 1.3, h - 0.6), P.call(sg[0], 1.3, h - 0.85)], col.darkened(0.15), "tela", f.N(d.x * sg[1], d.y * sg[1]))
+	m.solido = antes
+
+
+# un muro cortina (el Gobierno Regional): vidrio azul entre montantes cada 1,5 m y bandas en cada uno de los n pisos,
+# cantos blancos de 0,5 m, y la planta baja de hg m vidriada y hundida 2 m tras sus pilares
+func muro_cortina(a: Vector2, b: Vector2, H: float, n: int, hg := 5.0) -> void:
+	var L := a.distance_to(b)
+	var hu: float = (H - hg - 0.5) / (n - 1)
+	var vid := Color("3b5f8a")
+	m.panel(f, a, b, 0.5, L - 0.5, hg, H - 0.5, 0.0, vid, "vidrio")
+	var s := 0.5
+	while s <= L - 0.5:
+		m.moldura(f, a, b, s - 0.03, s + 0.03, hg, H - 0.5, 0.06, Color("2a2f35"), "metal")
+		s += 1.5
+	for k in n:
+		var h := hg + k * hu
+		m.moldura(f, a, b, 0.5, L - 0.5, h - 0.15, h + 0.05, 0.08, Color("1f2a36"), "metal")
+	m.moldura(f, a, b, 0, 0.5, -0.9, H, 0.1, Color("f0efea"))
+	m.moldura(f, a, b, L - 0.5, L, -0.9, H, 0.1, Color("f0efea"))
+	m.moldura(f, a, b, 0, L, H - 0.5, H, 0.1, Color("f0efea"))
+	var hq := PackedVector2Array([Vector2(1.2, 0.0), Vector2(L - 1.2, 0.0), Vector2(L - 1.2, hg - 0.4), Vector2(1.2, hg - 0.4)])
+	m.derrame(f, a, b, hq, 2.0, Color("d8d8d2"), "liso", Color("41505c"), "vidrio")
+	m.superficie(f, a, b, PackedVector2Array([Vector2(0, -0.9), Vector2(L, -0.9), Vector2(L, hg), Vector2(0, hg)]), [hq], Color("e8e7e2"))
+	var s2 := 1.2
+	while s2 <= L - 1.2:
+		m.moldura(f, a - Vector2((b - a).y, -(b - a).x).normalized() * 1.95, b - Vector2((b - a).y, -(b - a).x).normalized() * 1.95, s2 - 0.04, s2 + 0.04, 0.0, hg - 0.4, 0.04, Color("2a2f35"), "metal")
+		s2 += 2.0
+
+
+# un techo de cuatro aguas de teja sobre el rectángulo orientado (por el lado más largo) que contiene la planta p,
+# con alero de 0,6 m: el alero a h - 0,25, la cumbrera alto m más arriba, el cielo del alero y la losa a h - 0,3
+func techo_teja(p: PackedVector2Array, h: float, alto: float) -> void:
+	var lmax := 0.0
+	var d := Vector2(1, 0)
+	for i in p.size():
+		var e := p[(i + 1) % p.size()] - p[i]
+		if e.length() > lmax:
+			lmax = e.length()
+			d = e.normalized()
+	var n := Vector2(-d.y, d.x)
+	var u0 := INF
+	var u1 := -INF
+	var v0 := INF
+	var v1 := -INF
+	for q in p:
+		u0 = min(u0, q.dot(d)); u1 = max(u1, q.dot(d)); v0 = min(v0, q.dot(n)); v1 = max(v1, q.dot(n))
+	u0 -= 0.6; u1 += 0.6; v0 -= 0.6; v1 += 0.6
+	var P := func(u: float, v: float, hh: float) -> Vector3:
+		var q := d * u + n * v
+		return f.V(q.x, q.y, hh)
+	var vm := (v0 + v1) / 2
+	var r := (v1 - v0) / 2
+	var col := Color("a24a32")
+	var he := h - 0.25
+	m.cara([P.call(u0, v0, he), P.call(u1, v0, he), P.call(u1 - r, vm, he + alto), P.call(u0 + r, vm, he + alto)], col, "teja", (Vector3(-n.x, 0, n.y) * alto + Vector3(0, r, 0)).normalized())
+	m.cara([P.call(u1, v1, he), P.call(u0, v1, he), P.call(u0 + r, vm, he + alto), P.call(u1 - r, vm, he + alto)], col, "teja", (Vector3(n.x, 0, -n.y) * alto + Vector3(0, r, 0)).normalized())
+	m.cara([P.call(u1, v0, he), P.call(u1, v1, he), P.call(u1 - r, vm, he + alto)], col.darkened(0.05), "teja", (Vector3(d.x, 0, -d.y) * alto + Vector3(0, r, 0)).normalized())
+	m.cara([P.call(u0, v1, he), P.call(u0, v0, he), P.call(u0 + r, vm, he + alto)], col.darkened(0.05), "teja", (Vector3(-d.x, 0, d.y) * alto + Vector3(0, r, 0)).normalized())
+	m.cara([P.call(u0, v0, he - 0.02), P.call(u1, v0, he - 0.02), P.call(u1, v1, he - 0.02), P.call(u0, v1, he - 0.02)], Color("5a3b2c"), "liso", Vector3.DOWN)
+	m.piso(f, p, h - 0.3, Color("8d8a84"))
+
+
+# el asta con la bandera de Chile en (x, y) del marco, desde h0, de alto m (el paño, en el plano de x)
+func bandera(x: float, y: float, h0: float, alto: float) -> void:
+	m.cilindro(f, x, y, 0.06, h0, h0 + alto, Color("dcdcd8"), "metal", 8)
+	var t := h0 + alto - 0.2
+	var paño := func(x0: float, x1: float, z0: float, z1: float, cc: Color) -> void:
+		for nn in [Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+			m.cara([f.V(x + x0, y, t - z1), f.V(x + x1, y, t - z1), f.V(x + x1, y, t - z0), f.V(x + x0, y, t - z0)], cc, "tela", nn)
+	paño.call(0.1, 0.85, 0.0, 0.75, Color("2b4c8c"))
+	paño.call(0.85, 2.3, 0.0, 0.75, Color("f2f0ea"))
+	paño.call(0.1, 2.3, 0.75, 1.5, Color("c8322b"))
+
+
+# una palmera canaria en (x, y) del marco, de h0 a h: tronco anillado de 0,45 m, una corona oscura y dieciséis hojas
+# arqueadas
+func palmera(x: float, y: float, h0: float, h: float) -> void:
+	var tr := Color("6e5b48")
+	var k := 0
+	var z := h0
+	while z < h - 0.8:
+		m.cilindro(f, x, y, 0.45 if k % 2 else 0.5, z, min(z + 0.6, h - 0.8), tr if k % 2 else tr.darkened(0.1), "liso", 8)
+		z += 0.6
+		k += 1
+	m.cilindro(f, x, y, 0.8, h - 0.8, h + 0.2, Color("5d6e34"), "liso", 8)
+	var antes := m.solido
+	m.solido = false
+	for i in 16:
+		var t := TAU * i / 16 + 0.2 * (i % 2)
+		var co := cos(t)
+		var si := sin(t)
+		var P := func(dd: float, w: float, zz: float) -> Vector3: return f.V(x + co * dd - si * w, y + si * dd + co * w, zz)
+		var col := Color("55803c") if i % 2 else Color("466f33")
+		var hh := h + (0.3 if i % 2 else 0.0)
+		for nn in [Vector3.UP, Vector3.DOWN]:
+			var cn: Color = col if nn == Vector3.UP else col.darkened(0.2)
+			m.cara([P.call(0.4, -0.25, hh), P.call(0.4, 0.25, hh), P.call(2.4, 0.6, hh + 0.7), P.call(2.4, -0.6, hh + 0.7)], cn, "liso", nn)
+			m.cara([P.call(2.4, -0.6, hh + 0.7), P.call(2.4, 0.6, hh + 0.7), P.call(4.4, 0.2, hh - 0.9), P.call(4.4, -0.2, hh - 0.9)], cn, "liso", nn)
+	m.solido = antes

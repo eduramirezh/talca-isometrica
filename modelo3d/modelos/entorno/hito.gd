@@ -146,6 +146,7 @@ func armar(teselas: Array) -> void:
 	var en: Array = m3d.get("suelo", [g.X, g.Y])
 	f = marco(S.E(en[0], en[1]) + m3d.get("alzar", 0.0))
 	pt = Partes.new(m, f, K, ficha.get("fachadas", {}))
+	pt.nodo = self  # los rótulos de las fachadas
 	antes()
 	var propias := 0
 	for n in P:
