@@ -4,116 +4,68 @@
 # «tobogan»: quien las pisa en el juego resbala). Reemplaza el hito de la página (la capa «hitos» del glb en el
 # tramo); los árboles son los de la página (arboleda.gd), que son los de OSM.
 #
-# Planta y lugares: los del hito de la página (src/js/hitos/juegos-alameda.js; su encabezado dice de dónde sale cada
-# cosa): la reja de OSM w1421055220 (82 × 29,5 m) sobre la grilla, y lo de adentro ubicado por rumbos desde las
-# panorámicas de Mapillary de las dos calzadas (pipeline/mapillary.py postes y cruce), cada estructura en su marco,
-# corrido como en la página (GRANDE, CHICA, ORIENTE). Aquí con medidas de verdad, no las del pixel art: el murete de
-# 0,25 m (la página, 0,6), postes de 12 cm, barandas de barrotes, cadenas en los columpios.
+# Dónde está cada cosa sale de su ficha, config/hitos/juegos-alameda.json, que lee también el hito de la página
+# (src/js/hitos/juegos-alameda.js): el marco, la reja de OSM w1421055220, el lugar de cada estructura (ubicada por
+# rumbos desde las panorámicas de Mapillary de las dos calzadas: pipeline/mapillary.py postes y cruce) y de cada
+# mueble, los colores y, pieza por pieza, las fotos que la respaldan, con su fecha y su licencia, y lo aproximado
+# (`python3 pipeline/hitos_spec.py juegos-alameda`). Todas sus piezas son propias: el dibujo es de este archivo, con
+# medidas de verdad y no las del pixel art (el murete de 0,25 m, la página 0,6; postes de 12 cm, barandas de
+# barrotes, cadenas en los columpios). Lo que la página no dibuja y aquí se inventa con sensatez: las escaleras (las
+# fotos no muestran por dónde se sube), las solerillas de los senderos, la puerta y la ventana del cobertizo, los
+# listones de las bancas, los asientos de los columpios, que se mecen un poco.
 #
-# Aproximado: lo mismo que en la página (los lugares, ±2 m a lo largo del bandejón y ±4 m a lo ancho; las medidas; el
-# cobertizo; cuántos columpios; el texto del letrero, que va en blanco), y lo que la página no dibuja y aquí se
-# inventa con sensatez: las escaleras (las fotos no muestran por dónde se sube), las solerillas de los senderos, la
-# puerta y la ventana del cobertizo, los listones de las bancas, los asientos de los columpios, que se mecen un poco.
-#
-# El tramo cae en dos teselas (la línea y = 500 cruza los juegos): se arma cuando están todas las que toca, con el
-# relieve de ellas (suelo.gd sumar()). Las lámparas de los faroles se suman a las de los hitos de faroles.gd
-# (agregar_fijas()): luz de verdad cuando están entre las más cercanas.
-extends Node3D
+# El tramo cae en dos teselas (la línea y = 500 cruza los juegos): hito.gd lo arma cuando están todas las que toca,
+# con el relieve de ellas. Las lámparas de los faroles se suman a las de los hitos de faroles.gd (agregar_fijas()):
+# luz de verdad cuando están entre las más cercanas.
+extends "res://modelos/entorno/hito.gd"
 
-const Malla := preload("res://malla.gd")
-const Suelo := preload("res://modelos/entorno/suelo.gd")
-
-const X := 372.0
-const Y := 510.9
-const A := PI / 2  # el marco es la grilla: u al oriente, v al norte
-# el tramo entre las calzadas de 3 y 4 Oriente (grilla): lo que el hito de la página dibuja en él se quita
-const TRAMO := [[313.0, 489.0], [432.0, 489.0], [432.0, 533.0], [313.0, 533.0]]
-const U0 := -41.0  # la reja: la cara de adentro del murete
-const U1 := 41.0
-const V0 := -14.6
-const V1 := 14.6
-const MURO := 0.25
 const PISO := 0.13  # el maicillo y la arena sobre el suelo (el pasto de la manzana va a 0,10)
-const PUERTA := 1.6  # la mitad del vano de cada portón
-# los marcos de las estructuras, corridos como en la página
-const GRANDE := Vector2(0.8, 3.2)
-const CHICA := Vector2(0.0, -1.1)
-const ORIENTE := Vector2(-2.6, 0.6)
+const ASIDEROS := [Color("e0b83a"), Color("c2483a"), Color("3e6fb0"), Color("f0efea")]
+const LAMPARA := Color(1.0, 0.89, 0.69, 1.0)
 
-const K := {
-	"amarillo": Color("e2c033"), "amarillo2": Color("eed660"), "arena": Color("d2bf92"), "maicillo": Color("d8c69c"),
-	"solera": Color("b9b6ad"), "concreto": Color("c3c1ba"), "madera": Color("b98e5c"), "madera2": Color("9c7448"),
-	"panel": Color("d9c39a"), "capota": Color("e2d3b2"), "capota2": Color("efe5cf"), "naranjo": Color("e8832e"),
-	"naranjo2": Color("d06a22"), "turquesa": Color("36b0a4"), "rosado": Color("de6f90"), "crema": Color("f0e7d6"),
-	"crema2": Color("d6ccb8"), "metal": Color("c4c8ca"), "metal2": Color("aeb3b6"), "lila": Color("9a86c8"),
-	"rojo": Color("d23a30"), "rojo2": Color("b32c25"), "rosado2": Color("e2809e"), "poste": Color("edc02c"),
-	"baranda": Color("36b5a6"), "cubierta": Color("8e9a9c"), "blanco": Color("eeebe4"), "blanco2": Color("cfcac0"),
-	"azul": Color("5f66de"), "azul2": Color("4b52c4"), "celeste": Color("3d72d6"), "celeste2": Color("7fa6e8"),
-	"columpio": Color("c8402f"), "goma": Color("2a2a2c"), "cadena": Color("8a8d90"), "bloque": Color("a8a39a"),
-	"techo": Color("9a9893"), "techo2": Color("8a8883"), "cortina": Color("8b3a30"), "reja": Color("4e5252"),
-	"liston": Color("4d4843"), "liston2": Color("5f5a53"), "tabla": Color("9c3b31"), "tabla2": Color("8a332b"),
-	"caseta": Color("c9673b"), "caseta2": Color("5b4b43"), "verde": Color("4f8a5b"), "grafiti": Color("e05a9a"),
-	"grafiti2": Color("f2f0ea"), "gris": Color("9c9a94"), "gris2": Color("bdbab2"), "banca": Color("5e4a3a"),
-	"fierro": Color("2e2f31"), "letrero": Color("8a4a2c"), "texto": Color("e8e2d4"), "basurero": Color("2f6e45"),
-	"puerta": Color("4a4642"), "vidrio": Color("3b4653"), "lampara": Color(1.0, 0.89, 0.69, 1.0),
-	"asideros": [Color("e0b83a"), Color("c2483a"), Color("3e6fb0"), Color("f0efea")],
-}
+# de la ficha (antes()): el marco del tramo y la reja, en la cara de adentro del murete
+var X: float
+var Y: float
+var A: float
+var U0: float
+var U1: float
+var V0: float
+var V1: float
+var MURO: float
+var PUERTA: float  # la mitad del vano de cada portón
 
-var m := Malla.new()
 var mc := Malla.new()  # solo colisión: las barandas de barrotes, los bordes de los toboganes
 var mt := Malla.new()  # solo colisión, con la meta «tobogan»: las canaletas
-var f: Malla.Marco
-var S: Suelo
 var lamparas: Array[Vector3] = []
 var asientos := []  # [Node3D del eje, fase]: los columpios, que se mecen
 var t := 0.0
-var listo := false
 
 
-func recortes() -> Array:
-	var p := PackedVector2Array()
-	for q in TRAMO:
-		p.append(Vector2(q[0], q[1]))
-	return [{"poligono": p, "capas": ["hitos"]}]
-
-
-# se arma cuando están las teselas del tramo (mapa.gd las carga en hilos; suelo.gd lee su relieve); después mece los
-# columpios
+# hito.gd espera las teselas del tramo y lo arma; después se mecen los columpios
 func _process(dt: float) -> void:
 	if listo:
 		mecer(dt)
-		return
-	var mapa = get_parent().get("mapa")
-	if mapa == null:
-		return
-	var ts := []
-	for q in TRAMO:
-		var k := "%d_%d" % [floori(q[0] / mapa.tam), floori(q[1] / mapa.tam)]
-		var tt: Node3D = mapa.cargadas.get(k)
-		if tt == null or not tt.is_inside_tree():
-			return
-		if not tt in ts:
-			ts.append(tt)
-	listo = true
-	construir(ts)
+	else:
+		super(dt)
 
 
-func construir(ts: Array) -> void:
-	var t0 := Time.get_ticks_msec()
-	S = Suelo.new(ts[0])
-	for i in range(1, ts.size()):
-		S.sumar(ts[i])
-	f = Malla.Marco.new(X, Y, A)
-	suelos()
-	reja()
-	grande()
-	chica()
-	columpios()
-	oriente()
-	cobertizo()
-	afuera()
-	senderos()
-	m.construir(self, "juegos-alameda")
+# el marco del tramo, con su base en 0 (cada estructura lleva el suyo: marco_de()), y la reja
+func antes() -> void:
+	var mf: Dictionary = ficha["marco"]
+	X = mf["x"]
+	Y = mf["y"]
+	A = mf["a"] * PI / 180
+	f = marco()
+	var r: Dictionary = P["reja"]
+	U0 = r["u"][0]
+	U1 = r["u"][1]
+	V0 = r["v"][0]
+	V1 = r["v"][1]
+	MURO = r["muro"]
+	PUERTA = r["puerta"]
+
+
+func despues() -> void:
 	mc.construir_colision(self, "juegos-alameda-barandas")
 	var cuerpo := mt.construir_colision(self, "juegos-alameda-toboganes")
 	if cuerpo:
@@ -121,11 +73,14 @@ func construir(ts: Array) -> void:
 	var fz := get_parent().get_node_or_null("mapa/faroles")
 	if fz and fz.has_method("agregar_fijas"):
 		fz.agregar_fijas(lamparas)
-	S = null  # el relieve y los arreglos de las mallas: ya están en la escena
-	m = null
 	mc = null
 	mt = null
-	print("juegos_alameda.gd: %d ms, %d teselas, %d faroles" % [Time.get_ticks_msec() - t0, ts.size(), lamparas.size()])
+	set_process(true)  # hito.gd lo apaga al armar: sigue para mecer los columpios
+
+
+# los árboles (de OSM) los planta la página (TREES) y llegan en las teselas: arboleda.gd los dibuja
+func arboles() -> void:
+	pass
 
 
 # ---------------------------------------------------------------- ayudas
@@ -138,7 +93,7 @@ func E(u: float, v: float) -> float:
 
 # el marco de una estructura corrida o: su base es el suelo más bajo de su caja (u0, v0, u1, v1, en el marco de la
 # estructura) más el maicillo
-func marco(o: Vector2, caja: Array) -> Malla.Marco:
+func marco_de(o: Vector2, caja: Array) -> Malla.Marco:
 	var b := INF
 	for q in [[caja[0], caja[1]], [caja[2], caja[1]], [caja[2], caja[3]], [caja[0], caja[3]], [(caja[0] + caja[2]) / 2, (caja[1] + caja[3]) / 2]]:
 		b = minf(b, E(q[0] + o.x, q[1] + o.y))
@@ -175,7 +130,7 @@ func barra(g: Malla.Marco, a: Vector3, b: Vector3, w: float, col: Color, mat := 
 	r = r.normalized()
 	var s := d.cross(r).normalized()  # el tercer eje
 	var h := w / 2
-	var P := func(p: Vector3, i: float, j: float) -> Vector3:
+	var Q := func(p: Vector3, i: float, j: float) -> Vector3:
 		var q := p + r * (i * h) + s * (j * h)
 		return g.V(q.x, q.y, q.z)
 	var esq := [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]]
@@ -183,7 +138,7 @@ func barra(g: Malla.Marco, a: Vector3, b: Vector3, w: float, col: Color, mat := 
 		var e0: Array = esq[k]
 		var e1: Array = esq[(k + 1) % 4]
 		var nm: Vector3 = r * (e0[0] + e1[0]) + s * (e0[1] + e1[1])
-		mm.cara([P.call(a, e0[0], e0[1]), P.call(a, e1[0], e1[1]), P.call(b, e1[0], e1[1]), P.call(b, e0[0], e0[1])], col, mat,
+		mm.cara([Q.call(a, e0[0], e0[1]), Q.call(a, e1[0], e1[1]), Q.call(b, e1[0], e1[1]), Q.call(b, e0[0], e0[1])], col, mat,
 			g.N(nm.x, nm.y, nm.z))
 
 
@@ -312,13 +267,16 @@ func torre(g: Malla.Marco, u0: float, v0: float, u1: float, v1: float, pl: float
 
 func suelos() -> void:
 	var w := MURO
+	var sp: Dictionary = P["suelos"]
+	var sd: Array = sp["senderos"]
+	var co: Array = sp["concreto"]
 	# los senderos de maicillo alrededor de la reja, la explanada hasta 3 Oriente, el concreto hasta 4 Oriente y la
 	# arena de los juegos (bajo el murete): ninguno se monta sobre otro
-	for s in [rect(-44.6, -18.4, 44.6, V0 - w), rect(-44.6, V1 + w, 44.6, 18.4), rect(U1 + w, V0 - w, 44.6, V1 + w),
-			rect(-44.6, V0 - w, U0 - w, V1 + w)]:
+	for s in [rect(sd[0], sd[1], sd[2], V0 - w), rect(sd[0], V1 + w, sd[2], sd[3]), rect(U1 + w, V0 - w, sd[2], V1 + w),
+			rect(sd[0], V0 - w, U0 - w, V1 + w)]:
 		capa(s, PISO, K["maicillo"])
-	capa([[-55.5, -20], [-44.6, -20], [-44.6, 20], [-55.5, 20], [-56.5, 17], [-56.5, -17]], PISO, K["maicillo"])
-	capa(rect(44.6, -2.0, 58.6, 2.0), PISO + 0.02, K["concreto"], "hormigon")
+	capa(sp["explanada"], PISO, K["maicillo"])
+	capa(rect(co[0], co[1], co[2], co[3]), PISO + 0.02, K["concreto"], "hormigon")
 	capa(rect(U0 - w, V0 - w, U1 + w, V1 + w), PISO, K["arena"])
 	# las solerillas entre los senderos y el pasto (las de 4 Oriente, en las panorámicas de 2023), en tramos de 2 m
 	var solera := func(a: Vector2, b: Vector2) -> void:
@@ -360,13 +318,14 @@ func reja() -> void:
 	for u in [U0 - w, U1]:
 		murete.call(u, V0, u + w, -PUERTA)
 		murete.call(u, PUERTA, u + w, V1)
+	var r: Dictionary = P["reja"]
 	for k in 11:
-		var u := clampf(U0 + k * 8.2, U0 - w / 2, U1 + w / 2)
+		var u := clampf(U0 + k * r["pilares"], U0 - w / 2, U1 + w / 2)
 		pilar.call(u, V0 - w / 2, 1.3, 0.2)
 		pilar.call(u, V1 + w / 2, 1.3, 0.2)
 	for u in [U0 - w / 2, U1 + w / 2]:
-		pilar.call(u, -7.4, 1.3, 0.2)
-		pilar.call(u, 7.4, 1.3, 0.2)
+		pilar.call(u, -r["medio"], 1.3, 0.2)
+		pilar.call(u, r["medio"], 1.3, 0.2)
 		for v in [-PUERTA - 0.25, PUERTA + 0.25]:
 			pilar.call(u, v, 2.4, 0.25)
 
@@ -377,8 +336,9 @@ func reja() -> void:
 # torre rosada (techo crema en punta, red lila al oriente), el tobogán metálico ancho al norte, la escalera al sur y el
 # borde de concreto
 func grande() -> void:
-	var g := marco(GRANDE, [-7.0, -8.5, 6.0, 4.0])
-	var pl := 1.6
+	var p: Dictionary = P["grande"]
+	var g := marco_de(Vector2(p["o"][0], p["o"][1]), p["caja"])
+	var pl: float = p["piso"]
 	# la torre beige: el piso a 1,6 m deja 2 m bajo el techo (una persona de 1,75 m)
 	torre(g, -3.6, -3.2, -1.2, -0.8, pl, 3.6, K["madera"], K["madera"])
 	for e in [[-3.6, -3.2, -1.2, -3.15], [-3.6, -0.85, -1.2, -0.8], [-3.6, -3.2, -3.55, -0.8]]:
@@ -392,7 +352,7 @@ func grande() -> void:
 	for i in 14:
 		var u := rng.randf_range(-3.35, -1.5)
 		var h := rng.randf_range(0.25, 1.45)
-		var c: Color = K["asideros"][i % 4]
+		var c: Color = ASIDEROS[i % 4]
 		m.caja(g, u, -3.48, u + 0.12, -3.4, h, h + 0.1, c)
 	tubo(g, -5.1, -2.0, 1.05, 0.38, pl + 0.45, 0.35, 1.25, 0.0, K["naranjo"], K["naranjo2"])
 	# el puente, con su baranda rosada abierta a la escalera (sur) y al tobogán (norte)
@@ -428,8 +388,9 @@ func grande() -> void:
 # postes amarillos bajo un techo de arco amarillo, una linterna beige arriba, un tobogán rojo al sur y uno rosado al
 # oriente; el piso a 1 m y el techo a 2 m: para niños chicos, un adulto no cabe
 func chica() -> void:
-	var g := marco(CHICA, [-18.0, -6.5, -9.5, 1.0])
-	var pl := 1.0
+	var p: Dictionary = P["chica"]
+	var g := marco_de(Vector2(p["o"][0], p["o"][1]), p["caja"])
+	var pl: float = p["piso"]
 	torre(g, -17.2, -2.6, -12.8, 0.6, pl, 2.0, K["poste"], K["panel"])
 	for q in [[-15.06, -2.6], [-15.06, 0.48]]:
 		m.caja(g, q[0], q[1], q[0] + 0.12, q[1] + 0.12, -0.5, 2.0, K["poste"])
@@ -459,16 +420,17 @@ func chica() -> void:
 
 # un marco rojo en A en cada punta, el travesaño y dos asientos de goma colgando de cadenas, que se mecen (mecer())
 func columpios() -> void:
-	var g := marco(Vector2.ZERO, [-28.8, -7.6, -23.0, -4.2])
+	var p: Dictionary = P["columpios"]
+	var g := marco_de(Vector2.ZERO, p["caja"])
 	var vc := -6.0
 	var top := 2.4
 	m.solido = false
-	for u in [-28.4, -23.6]:
+	for u in p["marcos"]:
 		for dv in [-0.95, 0.95]:
 			barra(g, Vector3(u, vc + dv, -0.3), Vector3(u, vc, top), 0.08, K["columpio"], "pintura")
 	m.solido = true
 	barra(g, Vector3(-28.5, vc, top), Vector3(-23.5, vc, top), 0.1, K["columpio"], "pintura")
-	for su in [-26.75, -24.85]:
+	for su in p["asientos"]:
 		# el eje del asiento en el travesaño: un nodo que gira; el asiento y las cadenas, en su marco (u, v, h desde él)
 		var eje := Node3D.new()
 		eje.position = g.V(su, vc, top - 0.05)
@@ -495,8 +457,9 @@ func mecer(dt: float) -> void:
 # la plataforma de barandas turquesa (piso de chapa gris a 1,3 m), la torrecilla de techo blanco (1,8 m libres), el
 # tobogán de tubo azul al norte, el recto de franjas al sur y la escalera al poniente
 func oriente() -> void:
-	var g := marco(ORIENTE, [26.0, -1.0, 35.0, 10.0])
-	var pl := 1.3
+	var p: Dictionary = P["oriente"]
+	var g := marco_de(Vector2(p["o"][0], p["o"][1]), p["caja"])
+	var pl: float = p["piso"]
 	torre(g, 29.4, 3.4, 33.8, 6.8, pl, pl + 0.9, K["baranda"], K["cubierta"])
 	for q in [[31.6, 3.4], [31.6, 6.68]]:
 		m.caja(g, q[0], q[1], q[0] + 0.12, q[1] + 0.12, -0.5, pl + 0.9, K["baranda"])
@@ -523,12 +486,14 @@ func oriente() -> void:
 # muros de bloque y techo de planchas, al norte dos cortinas metálicas rojas y una reja; al sur una puerta y una
 # ventana bajo la pérgola de listones; al oriente el cierro de tablas rojas
 func cobertizo() -> void:
-	var w0 := -38.5
-	var w1 := -28.0
-	var s0 := 4.6
-	var s1 := 10.6
-	var h := 2.7
-	var g := marco(Vector2.ZERO, [w0, -0.6, w1, s1])
+	var p: Dictionary = P["cobertizo"]
+	var w0: float = p["caja"][0]
+	var s0: float = p["caja"][1]
+	var w1: float = p["caja"][2]
+	var s1: float = p["caja"][3]
+	var h: float = p["h"]
+	var pv: float = p["pergola"]
+	var g := marco_de(Vector2.ZERO, [w0, -0.6, w1, s1])
 	m.caja(g, w0, s0, w1, s1, -0.5, h, K["bloque"], "hormigon")
 	# el techo de planchas, del norte (2,9) al sur (2,7), en ondas de dos tonos
 	var u := w0 - 0.3
@@ -543,16 +508,17 @@ func cobertizo() -> void:
 	var norte := Vector2(w1, s1)
 	var norte2 := Vector2(w0, s1)
 	m.solido = false
-	for c in [[-36.0, -33.5], [-33.0, -30.5]]:
+	for c in p["cortinas"]:
 		m.moldura(g, norte, norte2, w1 - c[1], w1 - c[0], 0.0, 2.2, 0.05, K["cortina"], "metal")
 		var z := 0.15
 		while z < 2.2:
 			m.moldura(g, norte, norte2, w1 - c[1], w1 - c[0], z, z + 0.03, 0.07, K["cortina"].darkened(0.2), "metal")
 			z += 0.18
 		m.moldura(g, norte, norte2, w1 - c[1] - 0.05, w1 - c[0] + 0.05, 2.2, 2.35, 0.1, K["cortina"].darkened(0.3), "metal")
-	m.moldura(g, norte, norte2, w1 - (-36.4), w1 - (-38.0), 0.6, 2.2, 0.03, K["puerta"])  # la reja, sobre un fondo oscuro
-	var sg := w1 - (-36.4) + 0.06
-	while sg < w1 - (-38.0) - 0.04:
+	var rj: Array = p["reja"]
+	m.moldura(g, norte, norte2, w1 - rj[1], w1 - rj[0], 0.6, 2.2, 0.03, K["puerta"])  # la reja, sobre un fondo oscuro
+	var sg: float = w1 - rj[1] + 0.06
+	while sg < w1 - rj[0] - 0.04:
 		m.moldura(g, norte, norte2, sg, sg + 0.04, 0.6, 2.2, 0.09, K["reja"], "metal")
 		sg += 0.15
 	# al sur, la puerta y la ventana
@@ -562,7 +528,7 @@ func cobertizo() -> void:
 	m.moldura(g, sur, sur2, 5.0, 7.0, 1.0, 2.0, 0.03, K["vidrio"], "vidrio")
 	m.solido = true
 	# la pérgola: tres postes, dos vigas y listones cada 0,5 m
-	for q in [[w0 + 0.2, -0.4], [(w0 + w1) / 2, -0.4], [w1 - 0.32, -0.4]]:
+	for q in [[w0 + 0.2, pv], [(w0 + w1) / 2, pv], [w1 - 0.32, pv]]:
 		m.caja(g, q[0], q[1], q[0] + 0.12, q[1] + 0.12, -0.5, 2.4, K["liston"])
 	m.caja(g, w0 + 0.1, -0.42, w1 - 0.1, -0.26, 2.4, 2.6, K["liston"])
 	m.caja(g, w0 + 0.1, s0 - 0.1, w1 - 0.1, s0, 2.4, 2.6, K["liston"])
@@ -575,10 +541,11 @@ func cobertizo() -> void:
 		j += 1
 	m.solido = true
 	# el cierro de tablas, al oriente
-	var tu := -27.0
+	var ci: Dictionary = p["cierro"]
+	var tu: float = ci["u"][0]
 	j = 0
-	while tu < -19.5:
-		m.caja(g, tu, 9.6, minf(tu + 0.15, -19.5), 9.75, -0.4, 2.0, K["tabla"] if j % 2 == 0 else K["tabla2"])
+	while tu < ci["u"][1]:
+		m.caja(g, tu, ci["v"], minf(tu + 0.15, ci["u"][1]), 9.75, -0.4, 2.0, K["tabla"] if j % 2 == 0 else K["tabla2"])
 		tu += 0.15
 		j += 1
 
@@ -587,18 +554,20 @@ func cobertizo() -> void:
 
 # la caseta de OSM (w1421055218), naranja con su puerta, y el gabinete cubierto de grafitis
 func afuera() -> void:
-	al_suelo(-51.2, -11.2, -47.9, -7.4, 2.4, K["caseta"], "pintura")
-	al_suelo(-51.35, -11.35, -47.75, -7.25, 2.55, K["caseta2"])
-	var g := marco(Vector2.ZERO, [-51.2, -11.2, -47.9, -7.4])
+	var ca: Array = P["afuera"]["caseta"]
+	var gb: Array = P["afuera"]["gabinete"]
+	al_suelo(ca[0], ca[1], ca[2], ca[3], 2.4, K["caseta"], "pintura")
+	al_suelo(-51.35, -11.35, -47.75, -7.25, 2.55, K["caseta2"])  # el alero, 15 cm afuera
+	var g := marco_de(Vector2.ZERO, ca)
 	m.solido = false
-	m.moldura(g, Vector2(-47.9, -11.2), Vector2(-47.9, -7.4), 1.2, 2.1, 0.0, 2.0, 0.03, K["puerta"])
+	m.moldura(g, Vector2(ca[2], ca[1]), Vector2(ca[2], ca[3]), 1.2, 2.1, 0.0, 2.0, 0.03, K["puerta"])
 	m.solido = true
-	al_suelo(-53.4, -10.4, -52.4, -9.6, 1.5, K["verde"])
-	var c := marco(Vector2.ZERO, [-53.4, -10.4, -52.4, -9.6])
+	al_suelo(gb[0], gb[1], gb[2], gb[3], 1.5, K["verde"])
+	var c := marco_de(Vector2.ZERO, gb)
 	m.solido = false
 	for q in [[0.1, 0.45, 0.3, 0.9, "grafiti"], [0.5, 0.9, 0.6, 1.2, "grafiti2"], [0.2, 0.6, 0.9, 1.1, "fierro"]]:
-		m.moldura(c, Vector2(-52.4, -10.4), Vector2(-52.4, -9.6), q[0], q[1], q[2], q[3], 0.02, K[q[4]])
-		m.moldura(c, Vector2(-53.4, -10.4), Vector2(-52.4, -10.4), q[0] + 0.1, q[1] + 0.1, q[2], q[3], 0.02, K[q[4]])
+		m.moldura(c, Vector2(gb[2], gb[1]), Vector2(gb[2], gb[3]), q[0], q[1], q[2], q[3], 0.02, K[q[4]])
+		m.moldura(c, Vector2(gb[0], gb[1]), Vector2(gb[2], gb[1]), q[0] + 0.1, q[1] + 0.1, q[2], q[3], 0.02, K[q[4]])
 	m.solido = true
 
 
@@ -607,21 +576,24 @@ func afuera() -> void:
 # bancas en el borde del pasto mirando a la reja, faroles junto a la reja (con su lámpara, que se enciende de noche),
 # dos basureros y el letrero del portón oriente
 func senderos() -> void:
-	for u in [-32.0, -16.0, 0.0, 16.0, 32.0]:
+	var p: Dictionary = P["senderos"]
+	for u in p["bancas"]["u"]:
 		for sg in [-1.0, 1.0]:
-			banca(u, sg * 18.95, sg)
-	for u in [-36.0, -20.0, -4.0, 12.0, 28.0]:
+			banca(u, sg * p["bancas"]["v"], sg)
+	var fa: Dictionary = p["faroles"]
+	for u in fa["u"]:
 		for sg in [-1.0, 1.0]:
-			farol(u + (8.0 if sg > 0 else 0.0), sg * 15.6)
-	for q in [[-30.0, 18.95], [20.25, -18.95]]:
-		var gb := marco(Vector2.ZERO, [q[0] - 0.3, q[1] - 0.3, q[0] + 0.3, q[1] + 0.3])
+			farol(u + (fa["norte"] if sg > 0 else 0.0), sg * fa["v"])
+	for q in p["basureros"]:
+		var gb := marco_de(Vector2.ZERO, [q[0] - 0.3, q[1] - 0.3, q[0] + 0.3, q[1] + 0.3])
 		m.caja(gb, q[0] - 0.04, q[1] - 0.04, q[0] + 0.04, q[1] + 0.04, -0.3, 0.9, K["fierro"], "metal")
 		m.cilindro(gb, q[0], q[1], 0.25, 0.3, 1.0, K["basurero"], "pintura", 12)
 	# el letrero: dos postes y un tablero café con su franja clara (el texto no se lee en las fotos)
-	var g := marco(Vector2.ZERO, [45.2, -2.2, 45.8, 2.2])
+	var lt: Dictionary = p["letrero"]
+	var g := marco_de(Vector2.ZERO, [45.2, -2.2, 45.8, 2.2])
 	for v in [-1.9, 1.9]:
 		m.caja(g, 45.35, v - 0.06, 45.47, v + 0.06, -0.4, 3.1, K["puerta"])
-	m.caja(g, 45.33, -2.1, 45.49, 2.1, 2.2, 3.0, K["letrero"])
+	m.caja(g, lt["caja"][0], lt["caja"][1], lt["caja"][2], lt["caja"][3], lt["h"][0], lt["h"][1], K["letrero"])
 	m.solido = false
 	for sg in [-1.0, 1.0]:
 		var a := Vector2(45.41 + sg * 0.08, -1.6 * sg)  # a -> b con la cara hacia afuera a su derecha
@@ -633,7 +605,7 @@ func senderos() -> void:
 # una banca en (u, v) del tramo, mirando a la reja (sg: -1 al sur del eje, mira al norte): patas de fierro, tres
 # listones de asiento y dos de respaldo
 func banca(u: float, v: float, sg: float) -> void:
-	var g := marco(Vector2.ZERO, [u - 1.1, v - 0.4, u + 1.1, v + 0.4])
+	var g := marco_de(Vector2.ZERO, [u - 1.1, v - 0.4, u + 1.1, v + 0.4])
 	var fr := v + sg * 0.25  # el respaldo, del lado del pasto
 	for du in [-0.9, 0.9]:
 		m.caja(g, u + du - 0.03, v - 0.25, u + du + 0.03, v + 0.25, -0.2, 0.42, K["fierro"], "metal")
@@ -647,13 +619,13 @@ func banca(u: float, v: float, sg: float) -> void:
 
 # un farol en (u, v): el poste negro y una lámpara de globo, que de noche se enciende (y suma su luz: faroles.gd)
 func farol(u: float, v: float) -> void:
-	var g := marco(Vector2.ZERO, [u - 0.2, v - 0.2, u + 0.2, v + 0.2])
+	var g := marco_de(Vector2.ZERO, [u - 0.2, v - 0.2, u + 0.2, v + 0.2])
 	m.cilindro(g, u, v, 0.14, -0.3, 0.5, K["fierro"], "metal", 8)
 	m.cilindro(g, u, v, 0.07, 0.5, 3.8, K["fierro"], "metal", 8)
 	m.cilindro(g, u, v, 0.12, 3.8, 3.9, K["fierro"], "metal", 8)
 	m.solido = false
-	m.cilindro(g, u, v, 0.2, 3.9, 4.25, K["lampara"], "ventana", 10)
-	m.piramide(g, Malla.ngon(u, v, 0.2, 10), 4.25, 4.4, u, v, K["lampara"], "ventana")
+	m.cilindro(g, u, v, 0.2, 3.9, 4.25, LAMPARA, "ventana", 10)
+	m.piramide(g, Malla.ngon(u, v, 0.2, 10), 4.25, 4.4, u, v, LAMPARA, "ventana")
 	m.caja(g, u - 0.1, v - 0.1, u + 0.1, v + 0.1, 4.38, 4.45, K["fierro"], "metal")
 	m.solido = true
 	lamparas.append(g.V(u, v, 4.1))
