@@ -56,7 +56,8 @@ TIPOS = {
 FACHADA = {'f', 'nota', 'aprox', 'bahia', 'n', 'alto', 'grueso', 'zocalo', 'pilastras', 'bandas', 'vanos', 'cornisa',
            'color', 'mat', 'remate',
            'toldos', 'letreros', 'rotulos', 'balaustrada', 'muro_cortina',   # las partes de las fachadas de la plaza
-           'pisos', 'vidrios', 'encendidas'}   # por pisos (la Torre Talca): partes.gd fachada_pisos()
+           'pisos', 'vidrios', 'encendidas',   # por pisos (la Torre Talca): partes.gd fachada_pisos()
+           'bajo'}   # [alto, color]: el muro de otro color hasta ese alto (las Escuelas Concentradas): partes.gd muro_bajo()
 VANOS = ('ventana', 'puerta', 'cortina', 'reja', 'hueco', 'persiana',
          'vitrina',   # las partes de las fachadas de la plaza (con reja: true o balcon: m, en cualquier vano)
          'cinta')   # una cinta de ventanas de un piso, con montantes (la Torre Talca)

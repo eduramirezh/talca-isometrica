@@ -378,7 +378,10 @@ func fachada(a: Vector2, b: Vector2, h0: float, h1: float, col: Color, mat: Stri
 		for s in ss:
 			if not fuera.call(s) and s - v["w"] / 2.0 > 0.05 and s + v["w"] / 2.0 < L - 0.05:
 				huecos.append(vano(a, b, v, s, col))
-	m.muro_vanos(f, a, b, h0, minf(h1, top), huecos, col, mat)
+	if T.has("bajo"):  # el muro en dos colores (las Escuelas Concentradas): su sección, al final
+		muro_bajo(a, b, h0, minf(h1, top), huecos, col, mat, T["bajo"])
+	else:
+		m.muro_vanos(f, a, b, h0, minf(h1, top), huecos, col, mat)
 	if top > h1:  # el pretil: sobre el alero, con su grueso, su cara de atrás y su canto
 		m.moldura(f, a, b, 0.0, L, h1, top, 0.0, col, mat, -float(T.get("grueso", 0.3)))
 	var era := m.solido
@@ -971,3 +974,18 @@ func azotea(t: Dictionary, q: PackedVector2Array, h: float) -> void:
 		m.muro(f, pin[j], pin[i], hl, h, c(t.get("muro", "blanco")))
 		m.cara([f.V(q[i].x, q[i].y, h), f.V(q[j].x, q[j].y, h), f.V(pin[j].x, pin[j].y, h), f.V(pin[i].x, pin[i].y, h)],
 			c(t.get("remate", "blanco")), "liso", Vector3.UP)
+
+
+# ---------------------------------------------------------------- un muro en dos colores (las Escuelas Concentradas)
+
+# el muro de una plantilla con `bajo` [alto, color]: pintado de ese color hasta ese alto y del suyo encima (no una
+# moldura como el zócalo, que se corta en todo el alto de cada vano). Cada vano va en la parte donde empieza; uno que
+# cruce el alto del cambio no se abre en la de arriba
+func muro_bajo(a: Vector2, b: Vector2, h0: float, h1: float, huecos: Array, col: Color, mat: String, bajo: Array) -> void:
+	var z: float = bajo[0]
+	var abajo := []
+	var arriba := []
+	for hq in huecos:
+		(abajo if caja_de(hq).position.y < z else arriba).append(hq)
+	m.muro_vanos(f, a, b, h0, z, abajo, c(bajo[1]), mat)
+	m.muro_vanos(f, a, b, z, h1, arriba, col, mat)
