@@ -191,13 +191,14 @@ function buildModels(B,S){ // S: models drawn without the window shader
   const __HT=hitoClock(B,S); // build.py calls it after each landmark
   const C=hex;
   // a Canary palm (ringed trunk, dark crown, eight arched fronds in two greens) and a Chilean flag on a pole, both on S
-  // at S.dy, in grid metres (the Plaza de Armas, the GORE, the Municipalidad, the Parque Río Claro, the casino)
-  const palmS=(x,y,h,r0=0)=>{const tr=KH.palmTrunk,cr=KH.palmCrown,fr=[KH.palmFrond,KH.palmFrond2];occMark(rotRect(x,y,3,3));
+  // at S.dy, in grid metres (the Plaza de Armas, the GORE, the Municipalidad, the Parque Río Claro, the casino); cs: the
+  // size of the crown, for a young palm (the islands of the plaza's corners)
+  const palmS=(x,y,h,r0=0,cs=1)=>{const tr=KH.palmTrunk,cr=KH.palmCrown,fr=[KH.palmFrond,KH.palmFrond2];occMark(rotRect(x,y,3,3));
     for(let z=0.3,k=0;z<h-.6;z+=1.2,k++)S.prism(ngon(x,y,k%2?.45:.5,6),z,Math.min(z+1.2,h-.6),k%2?shade(tr,.9):tr,tr);
     S.prism(ngon(x,y,.8,6),h-.6,h+.3,cr,cr);
-    for(let i=0;i<8;i++){const t=r0+i*Math.PI/4,c=Math.cos(t),s=Math.sin(t),P=(d,w,z)=>[x+c*d-s*w,z,-(y+s*d+c*w)];
-      S.face([P(.3,-.3,h+.2),P(.3,.3,h+.2),P(2.2,.7,h+.6),P(2.2,-.7,h+.6)],null,fr[i%2]);
-      S.face([P(2.2,-.7,h+.6),P(2.2,.7,h+.6),P(4,.25,h-1),P(4,-.25,h-1)],null,fr[i%2]);}};
+    for(let i=0;i<8;i++){const t=r0+i*Math.PI/4,c=Math.cos(t),s=Math.sin(t),P=(d,w,z)=>[x+c*d*cs-s*w*cs,z,-(y+s*d*cs+c*w*cs)];
+      S.face([P(.3,-.3,h+.2),P(.3,.3,h+.2),P(2.2,.7,h+.6*cs),P(2.2,-.7,h+.6*cs)],null,fr[i%2]);
+      S.face([P(2.2,-.7,h+.6*cs),P(2.2,.7,h+.6*cs),P(4,.25,h-1*cs),P(4,-.25,h-1*cs)],null,fr[i%2]);}};
   const flagS=(x,y,h0,ph)=>{const pole=KH.pole,f=(x0,x1,z0,z1,c)=>{const t=h0+ph-.2;
       for(const sg of [1,-1])S.face([[x+x0,t-z1,-y],[x+x1,t-z1,-y],[x+x1,t-z0,-y],[x+x0,t-z0,-y]],[0,0,sg],c);};
     S.prism(rotRect(x,y,.22,.22),h0,h0+ph,pole,pole);f(.1,2.2,.75,1.5,KH.flagRed);f(.1,.85,0,.75,KH.flagBlue);f(.85,2.2,0,.75,KH.flagWhite);};
