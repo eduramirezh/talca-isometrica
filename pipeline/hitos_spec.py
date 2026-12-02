@@ -46,6 +46,8 @@ from common import ROOT, CONFIG
 DIR = CONFIG / 'hitos'
 LADOS = ('pagina', 'm3d')
 TEXTO = ('_', 'nota', 'aprox', 'f')   # lo que la página no necesita de una pieza
+CLAVES = ('_', 'id', 'nombre', 'osm', 'marco', 'planta', 'colores', 'fuentes', 'aproximado', 'piezas', 'fachadas', 'pagina',
+          'm3d', 'vistas')   # las de la ficha (el docstring); la página recibe solo las de pagina()
 # los campos de cada tipo de pieza que sale de datos (además de los comunes): los lee modelos/entorno/partes.gd
 COMUNES = {'tipo', 'f', 'nota', 'aprox', 'osm', 'pagina', 'm3d'}
 TIPOS = {
@@ -121,6 +123,10 @@ def revisar(fail, root=ROOT):
         except ValueError as e: fail(f'{d}: JSON inválido: {e}'); continue
         for k in ('id', 'nombre', 'osm', 'marco', 'planta', 'colores', 'fuentes', 'aproximado', 'piezas'):
             if k not in s: fail(f'{d}: falta «{k}»')
+        # the page gets only some keys (pagina()): one it doesn't know is lost, and a hito that reads it (own.centro
+        # outside «pagina») throws and the page never finishes loading
+        for k in s:
+            if k not in CLAVES: fail(f'{d}: «{k}» no es una clave de la ficha ({", ".join(CLAVES)}); lo de un solo lado va en pagina o m3d')
         if any(k not in s for k in ('marco', 'planta', 'fuentes', 'piezas')): continue
         if s.get('id') != f.stem: fail(f'{d}: su id es «{s.get("id")}» y el archivo se llama {f.stem}')
         for k in ('x', 'y', 'a', 'de'):

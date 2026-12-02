@@ -1,0 +1,27 @@
+{
+  "_": "La ficha de los dos puentes sobre el Río Claro al final poniente de la Alameda: el de la Ruta K-60-J y, 20 m al sur, el antiguo, cerrado. La leen el hito de la página (src/js/hitos/puentes-rio-claro.js, con deckBridge() de 45-landmarks.js) y su modelo de cerca en 3D (modelo3d/modelos/puentes_rio_claro.gd, que apoya las pilas en el lecho del río de tramo_rio_claro.gd). El formato: pipeline/hitos_spec.py. El marco es la grilla misma (u = x, v = y); las alturas del tablero van sobre el relieve de cada punta (m del modelo, con el relieve exagerado).",
+  "id": "puentes-rio-claro",
+  "nombre": "Puentes sobre el Río Claro",
+  "osm": {"nuevo": "w111133067", "antiguo": "w203105753", "antiguo_poniente": "w733122936", "antiguo_oriente": "w255707859"},
+  "marco": {"x": 0, "y": 0, "a": 90, "de": "la grilla misma: los dos tableros van en metros de grilla, sobre las vías de OSM", "ejes": "u = x de grilla (oriente), v = y de grilla (norte)"},
+  "planta": [[-1812, 500], [-1345, 500], [-1345, 546], [-1812, 546]],
+  "colores": {"asfalto": "57534F", "vereda": "C9C3B6", "viga": "B3AEA4", "parapeto": "D9D3C5", "rojo": "C8503A", "metal": "707070", "lampara": "F1E6C4", "antiguo": "BDB8AD", "antiguo2": "8F8A82", "viga_antigua": "9C978E"},
+  "fuentes": {
+    "puentes2005": {"de": "Wikimedia Commons", "titulo": "File:Puente rio Claro.jpg", "url": "https://commons.wikimedia.org/wiki/File:Puente_rio_Claro.jpg", "fecha": "2005", "licencia": "dominio público", "muestra": "los dos puentes desde la ribera oriente: el nuevo, de hormigón, con veredas, parapetos con postes reflectantes rojos y faroles de brazo curvo, sobre pilas de columnas pareadas; el antiguo, más angosto, con una balaustrada calada sobre vigas altas"},
+    "ribera2005": {"de": "Wikimedia Commons", "titulo": "File:Talca rio Claro2.jpg", "url": "https://commons.wikimedia.org/wiki/File:Talca_rio_Claro2.jpg", "fecha": "2005", "licencia": "dominio público", "muestra": "el puente nuevo desde la playa de arena: el tablero alto sobre las pilas, en el agua baja"},
+    "poniente2013": {"de": "Wikimedia Commons", "titulo": "File:Talca, puente sobre río claro.jpg", "url": "https://commons.wikimedia.org/wiki/File:Talca,_puente_sobre_r%C3%ADo_claro.jpg", "fecha": "2013-01-06", "licencia": "CC BY 2.0", "autor": "Tomás Jorquera Sepúlveda", "muestra": "los dos puentes desde el cerro del poniente: el largo de los tableros, el antiguo al sur y su tramo que falta sobre el brazo poniente"},
+    "osm": {"de": "OpenStreetMap", "titulo": "los puentes: w111133067 (Ruta K-60-J) y w203105753, w733122936 y w255707859 (el antiguo, bridge=abandoned)", "url": "https://www.openstreetmap.org/way/111133067", "fecha": "2026-11", "licencia": "ODbL 1.0", "muestra": "los ejes de los dos tableros y el tramo del antiguo que OSM no tiene"}
+  },
+  "aproximado": "las alturas de los tableros (rectas entre las dos riberas y nunca a menos de 0,3 m del suelo: el relieve está exagerado), el paso de las pilas (25 y 20 m) y de los faroles (35 m); el antiguo no tiene los 17 m sobre el brazo poniente, como OSM, y no se sabe por qué",
+  "piezas": {
+    "nuevo": {"tipo": "propia", "osm": "nuevo", "f": ["puentes2005", "ribera2005", "poniente2013", "osm"], "aprox": "la altura del tablero y el paso de las pilas y los faroles", "nota": "el puente de la Ruta K-60-J, de 13 m (la calzada del mapa): 9 m de calzada, veredas y parapetos con postes reflectantes rojos cada 4 m, y faroles de brazo curvo cada 35 m alternados; sobre pilas de dos columnas hexagonales y un cabezal. pts: el eje (sus puntas, a la altura del suelo de cada una más «alzar»); hw: medio ancho; calzada: media calzada; viga: el alto de la viga bajo el tablero; pilas: su paso", "pts": [[-1806.5, 529], [-1349, 540.5]], "hw": 6.5, "calzada": 4.5, "viga": 1.4, "pilas": 25, "alzar": 0.144},
+    "antiguo": {"tipo": "propia", "osm": "antiguo", "f": ["puentes2005", "poniente2013", "osm"], "aprox": "la altura del tablero, el paso de las pilas y su forma (muros, no las pilas en V de la foto de 2005)", "nota": "el puente antiguo, de 8 m, cerrado, en dos tramos a los lados del hueco: una balaustrada en dos tonos sobre vigas altas y pilas de muro. tramos: sus ejes; a y b: las puntas de las que sale la altura (la del suelo más «alzar», recta en x entre ellas); hw, viga y pilas como en el nuevo", "tramos": [[[-1809, 516], [-1775.5, 512.5], [-1689.5, 511]], [[-1672.5, 510.5], [-1631, 510.5], [-1471.5, 509]]], "a": [-1809, 516], "b": [-1471.5, 509], "hw": 4, "viga": 1.8, "pilas": 20, "alzar": 0.14}
+  },
+  "m3d": {"modelo": "puentes_rio_claro.gd"},
+  "vistas": {
+    "desde_el_agua": "--desde -1600,575 --girar 180 --mirar 8 --camara 0.01",
+    "tablero": "--desde -1620,534 --girar 90 --mirar -4 --camara 0.01",
+    "bajo": "--desde -1560,520 --girar 270 --mirar 12 --camara 0.01",
+    "alto": "--desde -1590,525 --girar 150 --mirar -30 --camara 150"
+  }
+}

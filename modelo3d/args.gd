@@ -37,6 +37,7 @@ const BANDERAS := {
 	"--reloj": ["ahora|aaaa-mm-ddThh:mm", "ambiente.gd: la hora del computador también en una captura (--png, --fps, --recorrido, --cine, --trailer, --vp), o la de ese momento como si fuera la del computador"],
 	"--cenital": ["x,y,lado", "modelos/calles.gd: cámara ortográfica desde arriba"],
 	"--recorrido": ["toma.json", "ver.gd y recorrido.gd: la cámara sigue una toma de video y sale al terminar (con --write-movie; tools/video3d.py)"],
+	"--agua": ["", "ver.gd: imprime el nivel y la hondura del agua bajo el punto (agua.gd), y con --png, donde queda la cámara"],
 	"--instantes": ["s,s,…", "recorrido.gd: con --recorrido y --png x.png, solo esos segundos de la toma (x-t<s>.png) de una sola carga, y sale"],
 }
 
@@ -50,6 +51,7 @@ const SIN := {
 	"fachadas": "mapa.gd (las fachadas de cerca de toda la comuna, fachadas_ciudad.gd: queda la caja del glb)",
 	"letreros": "letreros.gd (los de las calles de la comuna; los de calles.gd quedan)",
 	"trinchera": "modelos/trinchera_ruta5.gd (el modelo entero: la Ruta 5 y los pasos de la página quedan)",
+	"rio": "modelos/tramo_rio_claro.gd y los de su ribera (puentes_rio_claro.gd, parque_rio_claro.gd, viejas_cochinas.gd): queda el río de la página",
 }
 
 

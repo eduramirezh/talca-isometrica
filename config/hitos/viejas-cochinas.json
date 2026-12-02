@@ -1,0 +1,43 @@
+{
+  "_": "La ficha de Las Viejas Cochinas, el restorán de la ribera poniente del Río Claro, frente al parque: lo medido una vez, para el hito de la página (src/js/hitos/viejas-cochinas.js) y su modelo de cerca en 3D (modelo3d/modelos/viejas_cochinas.gd), que además dibuja el camino de tierra de la terraza. La playa, el ripio y los árboles de la orilla de este lado son del río (config/hitos/tramo-rio-claro.json, «orillas» O). El formato: pipeline/hitos_spec.py. Marco: u a lo ancho de la sala (hacia el río), v a lo largo, junto al camino; alturas sobre la explanada de la página (en el 3D, sobre el suelo más bajo de la planta).",
+  "id": "viejas-cochinas",
+  "nombre": "Las Viejas Cochinas",
+  "osm": {"lugar": "n3331425921", "camino": "w64624393"},
+  "marco": {"x": -1696, "y": 788, "a": 72, "de": "la sala, leída de la imagen de Esri junto al camino", "ejes": "u hacia el río (oriente), v a lo largo de la sala (norte-noreste)"},
+  "planta": [[-5.8, -19.3], [10.3, -19.3], [10.3, 19.3], [-5.8, 19.3]],
+  "colores": {
+    "muro": "E3D9C4",
+    "muro2": "D3CDC0",
+    "zinc": "C9CBC8",
+    "zinc2": "B3B6B3",
+    "teja": "A35C42",
+    "teja2": "8E4F3A",
+    "ladrillo": "8F4330",
+    "ripio": "CDB98F"
+  },
+  "fuentes": {
+    "esri": {"de": "Esri", "titulo": "World Imagery (z17, WorldView-2)", "url": "https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9", "fecha": "2020-04-06", "licencia": "solo consulta", "muestra": "la planta: la sala larga junto al camino con su techo claro de dos aguas, las dos alas de techo rojo hacia el patio y el patio de ripio hacia el río"},
+    "osm": {"de": "OpenStreetMap", "titulo": "Las Viejas Cochinas (n3331425921) y el camino de la ribera poniente", "url": "https://www.openstreetmap.org/node/3331425921", "fecha": "2026-11", "licencia": "ODbL 1.0", "muestra": "el lugar (sin edificio) y el camino de la terraza (w64624393, surface=unpaved)"},
+    "prensa2011": {"de": "La Tercera, vía De Buena Mesa", "titulo": "Se recomienda: Las Viejas Cochinas, Talca", "url": "https://debuenamesa.wordpress.com/2011/08/09/se-recomienda-las-viejas-cochinas-talca/", "fecha": "2011-08-09", "licencia": "solo consulta", "muestra": "una cabaña agrandada hasta un bungalow de 54 mesas con cuatro chimeneas de leña, que se retiró del río después de una crecida a fines de los noventa"}
+  },
+  "aproximado": "todo lo que no es planta: no hay fotos con licencia libre (ni en Commons, Panoramax o Mapillary a menos de 150 m, 2026-12). Los altos, los muros, las ventanas, la puerta, el lugar de las cuatro chimeneas y el ancho del camino (que es de tierra lo dice OSM)",
+  "piezas": {
+    "sala": {"tipo": "propia", "f": ["esri", "prensa2011"], "aprox": "el alto, las ventanas y la puerta", "nota": "la sala de un piso: caja [u0, v0, u1, v1], muros de h[0] a h[1], techo de zinc de dos aguas a lo largo de v (alero a «techo»[0], cumbrera «techo»[1] más arriba, en paños de «techo»[2] m de dos tonos)", "caja": [-5.5, -19, 5.5, 19], "h": [0.3, 3.17], "techo": [3.2, 2.2, 4]},
+    "alas": {"tipo": "propia", "f": ["esri"], "aprox": "el alto y la puerta", "nota": "las dos alas del lado del patio, de u0 a u1, cada una de v0 a v1, con techo de teja a dos aguas a lo largo de u", "u": [5.5, 10], "v": [[4, 10], [-15, -8]], "h": 2.77, "techo": [2.8, 1.4]},
+    "chimeneas": {"tipo": "propia", "f": ["prensa2011"], "aprox": "dónde va cada una y su alto", "nota": "cuatro chimeneas de ladrillo en el faldón del camino, en u0–u1, una en cada v, con su remate blanco", "u": [-3.1, -1.9], "v": [-14, -5, 5, 14], "h": [3.6, 6.4]},
+    "patio": {"tipo": "propia", "f": ["esri"], "nota": "el patio de ripio hacia el río [u0, v0, u1, v1]", "caja": [10.3, -20, 19, 12]},
+    "recinto": {"tipo": "propia", "f": ["esri"], "nota": "lo que la ciudad generada no ocupa (NOLOTS de la página) [u0, v0, u1, v1]; en el 3D, lo que se recorta de la capa «hitos»", "caja": [-8, -26, 30, 16]},
+    "camino": {"tipo": "propia", "osm": "camino", "f": ["osm", "esri"], "aprox": "el ancho y las huellas", "nota": "solo en el 3D: el camino de tierra de la terraza, sobre la calle del mapa (en metros de grilla, no en el marco), de «ancho» m con dos huellas; sin veredas, faroles ni autos estacionados (se recortan en «franja» m)", "linea": [[-1806, 576], [-1782, 623], [-1755, 654], [-1718, 685], [-1682, 740], [-1675, 760], [-1651, 888], [-1638, 941]], "ancho": 5, "franja": 9}
+  },
+  "pagina": {"centro": [2, 0], "alto": 7},
+  "m3d": {
+    "modelo": "viejas_cochinas.gd",
+    "colores": {"tierra": "9C8466", "huella": "7E6A52", "vidrio": "3B4653", "puerta": "5A4636", "blanco": "ECE7DC"}
+  },
+  "vistas": {
+    "camino": "--desde -1662,835 --girar 185 --mirar -6 --camara 0.01",
+    "patio": "--desde -1682,779 --girar 72 --mirar -4 --camara 0.01",
+    "desde_el_rio": "--desde -1625,770 --girar 95 --mirar 2 --camara 0.01",
+    "alto": "--desde -1690,790 --girar 270 --mirar -38 --camara 80"
+  }
+}

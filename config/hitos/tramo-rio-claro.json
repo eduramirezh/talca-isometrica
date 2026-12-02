@@ -1,0 +1,56 @@
+{
+  "_": "La ficha del tramo del Río Claro junto al extremo poniente de la Alameda, del puente antiguo al norte del Parque Río Claro y de orilla a orilla: el agua de verdad del 3D (modelo3d/modelos/tramo_rio_claro.gd). La página no lo dibuja distinto (su agua es la de OSM, a 0,11 sobre el relieve: no tiene hondura), así que todo lo de aquí es del 3D. El formato: pipeline/hitos_spec.py. El marco es la grilla misma (u = x, v = y): todo va en metros de grilla, como los hitos de la ribera (parque-rio-claro, puentes-rio-claro). Las alturas sobre el agua van en metros del modelo, con el relieve exagerado (~3 veces) como las orillas de las teselas; las honduras, en metros de verdad (un bote, una persona). Lo que no tiene fuente: la hondura, el nivel y el rápido; ver «aproximado».",
+  "id": "tramo-rio-claro",
+  "nombre": "Río Claro junto al Parque Río Claro",
+  "osm": {
+    "agua": "r15397714",
+    "contorno": "w1135638126",
+    "isla": "w1135638162",
+    "eje": "w203907278",
+    "embarcadero": "n7771379469"
+  },
+  "marco": {"x": 0, "y": 0, "a": 90, "de": "la grilla misma: el tramo se dibuja en metros de grilla, como la página dibuja el río", "ejes": "u = x de grilla (oriente), v = y de grilla (norte)"},
+  "planta": [[-1900, 455], [-1300, 455], [-1300, 1105], [-1900, 1105]],
+  "colores": {
+    "agua": "4f5236",
+    "agua_honda": "3a3824",
+    "lecho": "6a5d48",
+    "limo": "57503f",
+    "arena": "cdb994",
+    "ripio": "a99f8b",
+    "ripio_mojado": "7d7462",
+    "piedra": "8f8b82",
+    "piedra2": "777269",
+    "tierra": "8b7659",
+    "pasto": "7c8a49",
+    "totora": "6f7d3c",
+    "agua_teselas": "4e8fa6"
+  },
+  "fuentes": {
+    "osm": {"de": "OpenStreetMap", "titulo": "Río Claro: el agua (multipolígono r15397714) y su eje (w203907278)", "url": "https://www.openstreetmap.org/relation/15397714", "fecha": "2026-11", "licencia": "ODbL 1.0", "muestra": "las orillas, las islas y el eje del río; el embarcadero n7771379469"},
+    "esri": {"de": "Esri", "titulo": "World Imagery (z17, WorldView-2)", "url": "https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9", "fecha": "2020-04-06", "licencia": "solo consulta", "muestra": "la poza sobre los puentes, ancha y oscura, con los botes; los brazos bajos con matorral bajo los puentes; la playa de arena de la orilla poniente junto a los puentes, las matas de vegetación acuática junto a ella y a lo largo de la orilla oriente; la isla del norte con matorral (satellite.py punto -1600 780)"},
+    "c2024a": {"de": "Wikimedia Commons", "titulo": "File:Rio Claro Talca1.jpg", "url": "https://commons.wikimedia.org/wiki/File:Rio_Claro_Talca1.jpg", "fecha": "2024-02-22", "licencia": "CC0", "autor": "ElPabloRN", "muestra": "la poza desde el agua, aguas arriba: agua quieta color café verdoso, la orilla poniente con árboles hasta el agua y una casa"},
+    "c2024b": {"de": "Wikimedia Commons", "titulo": "File:Rio Claro Talca2.jpg", "url": "https://commons.wikimedia.org/wiki/File:Rio_Claro_Talca2.jpg", "fecha": "2024-02-22", "licencia": "CC0", "autor": "ElPabloRN", "muestra": "la poza hacia los puentes: el agua quieta y oscura que refleja el cielo, el embarcadero con sus botes a la izquierda"},
+    "balneario2005": {"de": "Wikimedia Commons", "titulo": "File:TalcaBalneario.jpg", "url": "https://commons.wikimedia.org/wiki/File:TalcaBalneario.jpg", "fecha": "2005", "licencia": "dominio público", "muestra": "la orilla oriente del balneario desde arriba: una playa larga de ripio y arena con manchas de pasto, piedras sueltas en el borde del agua, botes varados y álamos detrás"},
+    "rio2005": {"de": "Wikimedia Commons", "titulo": "File:Talca rio Claro.jpg", "url": "https://commons.wikimedia.org/wiki/File:Talca_rio_Claro.jpg", "fecha": "2005", "licencia": "dominio público", "muestra": "la orilla oriente desde la poniente: el borde de ripio y piedras al nivel del agua, los árboles detrás"},
+    "dga": {"de": "Wikimedia Commons", "titulo": "File:Claro-en-talca.png (curvas de variación estacional de la DGA)", "url": "https://commons.wikimedia.org/wiki/File:Claro-en-talca.png", "fecha": "2019-04-10", "licencia": "CC BY-SA 4.0", "autor": "Juan Villalobos", "muestra": "los caudales del Río Claro en Talca: 63,8 m³/s de media; en verano (enero a marzo) unos 30 m³/s la mitad de los años"}
+  },
+  "aproximado": "la hondura y el nivel no tienen fuente: no hay batimetría publicada del tramo, ni una barrera que haga la poza (el puente antiguo y el rápido bajo él son la explicación más simple de una poza quieta sobre brazos bajos). Las honduras salen del caudal de verano de la DGA (~30 m³/s en una poza de 125–185 m de ancho: ~1,5 m de media) y de lo que muestran las fotos (botes a remo y bañistas en la poza; brazos que se vadean bajo los puentes); el nivel, del agua de las teselas en las dos puntas del tramo",
+  "piezas": {
+    "recorte": {"tipo": "propia", "f": ["osm"], "nota": "lo que se quita de las teselas y se dibuja de nuevo: el agua de OSM (el anillo de datos/plano.json que contiene «dentro», con sus islas) más una franja de «orilla» m a cada lado, entre las líneas y[0] (al sur) e y[1] (al norte); «paso» m: la grilla del suelo; «capas»: las de las teselas que quita (no los edificios: la ribera no tiene en la franja)", "aprox": "el ancho de la franja: lo que hace falta para que la orilla suba del agua al terreno de las teselas, sin llegar al camino de la ribera poniente (a 22 m del agua en su punto más cercano)", "dentro": [-1600, 800], "y": [455, 1105], "orilla": 18, "paso": 2.5, "capas": ["terreno", "borde", "suelo", "agua", "usos", "patios", "veredas", "via", "otros", "arboles", "alamos", "autos", "hitos"]},
+    "nivel": {"tipo": "propia", "f": ["c2024b", "esri"], "nota": "el agua de la poza es plana, «desnivel» m (del modelo) sobre la de las teselas en «sur» (justo al sur del recorte, aguas abajo); bajo el puente antiguo baja en un rápido, de y = rapido[0] a rapido[1], a la de «sur». En las puntas el agua y el fondo se funden con los de las teselas en «fundido» m (el agua de las teselas no es plana: sube ~4 m de los puentes al norte del parque y hasta ~6 m hacia la isla del norte, como el relieve de Copernicus que la nivela por vecindad), y su color, con el azul de la página («agua_teselas»), en los últimos «color» m", "aprox": "el lugar y el largo del rápido, y el desnivel (~0,3 m de verdad con la exageración del relieve); las teselas no dicen dónde está el agua de la poza: sube de -56,7 a -52,7 m del sur al norte, y el desnivel la deja a la altura de su parte sur, la de las playas junto a los puentes", "sur": [-1630, 452], "rapido": [503, 484], "fundido": 90, "desnivel": 0.9, "color": 35},
+    "lecho": {"tipo": "propia", "f": ["dga", "c2024a", "c2024b", "esri"], "nota": "la hondura máxima (m de verdad) a lo largo del río, por tramos lineales de y: la poza sobre los puentes (botes a remo, bañistas), el rápido bajo el puente antiguo y los brazos bajos aguas abajo, con bancos de ripio que asoman («bancos»: cuánto del lecho de los brazos queda sobre el agua). Desde cada orilla el fondo baja en el «bajo» de su tipo (orillas), más hondo hacia el centro; «ondas» m: el largo de las ondulaciones del fondo (±ruido de su hondura)", "aprox": "todas las honduras", "hondo": [[455, 0.8], [484, 0.7], [503, 1.4], [530, 2.6], [600, 3.0], [900, 3.0], [1105, 2.4]], "bancos": [[455, 0.45], [480, 0.35], [500, 0.0]], "ondas": 45, "ruido": 0.25},
+    "orillas": {"tipo": "propia", "f": ["esri", "balneario2005", "rio2005", "c2024a"], "nota": "cada orilla por tramos de y (desde ese y hacia el norte) y de qué es: «natural» (tierra y raíces, con árboles que se inclinan al agua), «playa» (arena, bajada suave), «ripio» (piedras redondeadas: un embarcadero, una bajada al río), «enrocado» (piedras grandes bajo el paseo del parque) e «isla» (ripio con matorral). Cada tipo: bajo (m que tarda el fondo en llegar a su hondura desde el borde), ancho y alto (la playa sobre el agua, en m del modelo), color, y árboles cada «arboles» m (0: ninguno)", "aprox": "dónde empieza cada tramo (la imagen es de 2020, antes de la segunda etapa del parque) y el enrocado del paseo, que no se ve en ninguna foto", "O": [[455, "natural"], [545, "playa"], [665, "natural"], [770, "ripio"], [835, "natural"]], "E": [[455, "natural"], [600, "ripio"], [720, "enrocado"], [855, "playa"], [1000, "natural"]], "tipos": {"natural": {"bajo": 14, "ancho": 2.5, "alto": 0.35, "color": "tierra", "arboles": 11}, "playa": {"bajo": 34, "ancho": 14, "alto": 0.6, "color": "arena", "arboles": 0}, "ripio": {"bajo": 18, "ancho": 6, "alto": 0.4, "color": "ripio", "arboles": 0}, "enrocado": {"bajo": 7, "ancho": 0.6, "alto": 0.1, "color": "piedra", "arboles": 0}, "isla": {"bajo": 10, "ancho": 6, "alto": 1.4, "color": "ripio", "arboles": 16}}},
+    "vegetacion": {"tipo": "propia", "f": ["esri"], "nota": "las matas de vegetación acuática junto a las orillas (manchas verdes en la imagen, a lo largo de la orilla oriente y junto a la playa poniente): «manchas» por cada 100 m de orilla de esos tipos, hasta «lejos» m del borde", "aprox": "dónde va cada mata: la imagen es de 2020 y cambian con el caudal", "tipos": ["natural", "playa"], "manchas": 3, "lejos": 9}
+  },
+  "m3d": {"modelo": "tramo_rio_claro.gd"},
+  "vistas": {
+    "poza": "--desde -1590,700 --girar 0 --mirar -6 --camara 0.01",
+    "alto": "--desde -1600,780 --girar 180 --mirar -35 --camara 260",
+    "puentes": "--desde -1610,620 --girar 180 --mirar -4 --camara 0.01",
+    "rapido": "--desde -1600,470 --girar 0 --mirar -8 --camara 0.01",
+    "bajo_agua": "--desde -1600,760 --girar 30 --mirar -10 --camara 0.01 --alto 0.6",
+    "orilla_poniente": "--desde -1700,610 --girar 70 --mirar -6 --camara 0.01",
+    "orilla_oriente": "--desde -1515,780 --girar 260 --mirar -6 --camara 0.01"
+  }
+}

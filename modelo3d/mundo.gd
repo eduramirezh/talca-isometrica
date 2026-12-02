@@ -25,6 +25,15 @@
 # capas, con su tipo y si son sólidas, están en mapa/indice.json («capas», LAYERS de tools/export.js; glb.gd las lee):
 # un recorte con una capa que no existe da un aviso.
 #
+# El agua: el hijo «agua» (agua.gd, en la propiedad agua) dice el nivel y la hondura del agua en un punto, para quien
+# mire o ponga algo encima (ver.gd deja la cámara sobre el agua; --agua imprime lo que hay bajo ella):
+#   agua.nivel(x, y), agua.fondo(x, y)   # alturas (Y) de la superficie y del fondo en (x, y) de grilla; NAN sin agua
+#   agua.profundidad(x, y)               # m; 0 sin agua
+#   agua.hundido(p), agua.en_agua(p)     # un punto de Godot: cuánto bajo la superficie (m), si está en el agua
+# Sale de los modelos que tienen hondura (un modelo con `func agua(x, y) -> Vector2` (nivel, fondo) y `func caja()`:
+# modelos/tramo_rio_claro.gd) y, fuera de ellos, de la capa «agua» de las teselas cargadas, que no tiene hondura (0,17
+# m). La superficie no tiene colisión: un rayo (suelo()) da en el fondo.
+#
 # Coordenadas como en la página: X = x de grilla (oriente), Y = altura, Z = -y (norte), origen en la plaza.
 extends Node3D
 
@@ -37,6 +46,7 @@ var mapa: Node3D  # mapa.gd: las teselas
 var ambiente: Node3D  # ambiente.gd: el cielo y la hora
 var recs := []  # los recortes de los modelos (recortes()): [{"poligono", "capas"}]
 var mods := []  # los modelos de modelos/*.gd, ya en la escena (huella.gd)
+var agua: Node  # agua.gd: el nivel y la hondura del agua en un punto
 
 
 func abs_path(p: String) -> String:
@@ -65,6 +75,9 @@ func armar(puntos: Array, alcance: float = Mapa.ARRANQUE) -> bool:
 	mapa.arrancar(puntos, alcance)
 	ambiente = preload("res://ambiente.gd").new()
 	add_child(ambiente)
+	agua = preload("res://agua.gd").new()
+	agua.name = "agua"
+	add_child(agua)
 	for m in mods:
 		add_child(m)
 	var fps := Fps.pedido()

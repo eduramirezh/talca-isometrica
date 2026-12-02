@@ -42,7 +42,7 @@ La consulta puede ir en cualquier lugar salvo justo después de --cat, que la to
 
 Requiere internet y Pillow para el plano (uv run --with pillow python landmark.py osm …).
 """
-import json, math, os, re, time, urllib.error, urllib.parse
+import json, math, os, re, sys, time, urllib.error, urllib.parse
 import cli, mapillary, net, osm
 from cli import maybe
 from common import ROOT, DATA, RAW, loc, unloc, require
@@ -210,13 +210,21 @@ def commons_rows(titles, at=None):
 def commons_search(q):
     r = json.loads(get(COMMONS + urllib.parse.urlencode({'action': 'query', 'list': 'search', 'srsearch': q,
                                                          'srnamespace': 6, 'srlimit': 30, 'format': 'json'})))
-    return [s['title'] for s in r['query']['search']]
+    return [s['title'] for s in _query(r, 'search')]
 
 def commons_geo(at, r):
     # files with coordinates within r m (Commons caps the radius at 10 km and the list at 500)
     g = json.loads(get(COMMONS + urllib.parse.urlencode({'action': 'query', 'list': 'geosearch', 'gscoord': f'{at[0]}|{at[1]}',
                        'gsradius': int(min(r, 10000)), 'gsnamespace': 6, 'gslimit': 500, 'format': 'json'})))
-    return [x['title'] for x in g['query']['geosearch']]
+    return [x['title'] for x in _query(g, 'geosearch')]
+
+def _query(r, lista):
+    # Commons answers an error object instead of a list when its search is busy (cirrussearch-too-busy-error): warn
+    # and go on with the other sources
+    if 'error' in r:
+        print(f"Commons: {r['error'].get('info', r['error'].get('code'))} (sin esta búsqueda)", file=sys.stderr)
+        return []
+    return r['query'][lista]
 
 def commons_cat(cat):
     titles, cont = [], {}

@@ -5,24 +5,37 @@
 #   var S := preload("res://modelos/entorno/suelo.gd").new(get_parent())   # desde el _ready() de un modelo
 #   S.E(x, y)
 #   S.sumar(otra_tesela)   # el relieve de otra tesela (un modelo que cae en dos: modelos/juegos_alameda.gd)
+#   Suelo.new(tesela, Rect2(x0, y0, ancho, alto), true)   # solo los triángulos que tocan esa caja de grilla, y sus colores:
+#                                    # S.color(x, y) (un modelo grande sobre varias teselas: modelos/tramo_rio_claro.gd)
+#   Suelo.new(tesela, Rect2(), false, "agua")   # otra capa plana del glb (agua.gd: la lámina del agua de las teselas);
+#                                    # S.en(x, y) da NAN fuera de sus triángulos, donde E() extrapola
 extends RefCounted
 
 const CELDA := 20.0
 
 var tris := []  # [Vector2 a, b, c (x, z), Vector3 alturas]
+var cols := []  # con color: [Color a, b, c] de cada triángulo de tris
 var celdas := {}
 var sumadas := {}  # las mallas ya sumadas: sumar() la misma tesela dos veces no repite sus triángulos
+var caja := Rect2()  # de grilla: solo los triángulos que la tocan (vacía: todos)
+var con_color := false
+var capa := "terreno"
 
 
-func _init(raiz: Node) -> void:
+func _init(raiz: Node, caja_ := Rect2(), color := false, capa_ := "terreno") -> void:
+	caja = caja_
+	con_color = color
+	capa = capa_
 	sumar(raiz)
-	if tris.is_empty():
+	if tris.is_empty() and capa == "terreno":
 		push_warning("suelo.gd: no encontré la malla «terreno» del glb; uso altura 0")
 
 
-# agrega los triángulos de las mallas «terreno» bajo raiz (una ya sumada, no otra vez)
+# agrega los triángulos de las mallas «terreno» (o de la capa) bajo raiz (una ya sumada, no otra vez)
 func sumar(raiz: Node) -> void:
-	for mi in raiz.find_children("terreno", "MeshInstance3D", true, false):
+	# en Godot, la caja de grilla (x, y) es x de X y -y de Z
+	var cz := Rect2(caja.position.x, -caja.end.y, caja.size.x, caja.size.y)
+	for mi in raiz.find_children(capa, "MeshInstance3D", true, false):
 		if sumadas.has(mi.get_instance_id()):
 			continue
 		sumadas[mi.get_instance_id()] = true
@@ -32,10 +45,15 @@ func sumar(raiz: Node) -> void:
 			var a := am.surface_get_arrays(s)
 			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 			var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			var vc: PackedColorArray = a[Mesh.ARRAY_COLOR] if con_color and a[Mesh.ARRAY_COLOR] != null else PackedColorArray()
 			for t in range(0, idx.size(), 3):
 				var p := [xf * v[idx[t]], xf * v[idx[t + 1]], xf * v[idx[t + 2]]]
+				if cz.has_area() and not cz.intersects(Rect2(Vector2(min(p[0].x, p[1].x, p[2].x), min(p[0].z, p[1].z, p[2].z)), Vector2.ZERO).expand(Vector2(max(p[0].x, p[1].x, p[2].x), max(p[0].z, p[1].z, p[2].z))), true):
+					continue
 				var k := tris.size()
 				tris.append([Vector2(p[0].x, p[0].z), Vector2(p[1].x, p[1].z), Vector2(p[2].x, p[2].z), Vector3(p[0].y, p[1].y, p[2].y)])
+				if con_color:
+					cols.append([vc[idx[t]], vc[idx[t + 1]], vc[idx[t + 2]]] if not vc.is_empty() else [Color.WHITE, Color.WHITE, Color.WHITE])
 				var x0 := floori(min(p[0].x, p[1].x, p[2].x) / CELDA)
 				var x1 := floori(max(p[0].x, p[1].x, p[2].x) / CELDA)
 				var z0 := floori(min(p[0].z, p[1].z, p[2].z) / CELDA)
@@ -63,6 +81,38 @@ func E(x: float, y: float) -> float:
 		if -m < dmin:
 			dmin = -m
 			mejor = b.x * t[3].x + b.y * t[3].y + b.z * t[3].z
+	return mejor
+
+
+# la altura en (x, y) de grilla solo dentro de un triángulo (NAN fuera: donde E() extrapola del más cercano)
+func en(x: float, y: float) -> float:
+	var p := Vector2(x, -y)
+	for k in celdas.get(Vector2i(floori(p.x / CELDA), floori(p.y / CELDA)), []):
+		var t: Array = tris[k]
+		var b := _bary(p, t[0], t[1], t[2])
+		if min(b.x, b.y, b.z) >= -1e-4:
+			return b.x * t[3].x + b.y * t[3].y + b.z * t[3].z
+	return NAN
+
+
+# el color de la malla en (x, y) de grilla (con color; si no, o fuera de sus triángulos, el del más cercano o blanco)
+func color(x: float, y: float) -> Color:
+	var p := Vector2(x, -y)
+	var mejor := Color.WHITE
+	var dmin := INF
+	if cols.is_empty():
+		return mejor
+	for k in celdas.get(Vector2i(floori(p.x / CELDA), floori(p.y / CELDA)), []):
+		var t: Array = tris[k]
+		var b := _bary(p, t[0], t[1], t[2])
+		var m: float = min(b.x, b.y, b.z)
+		var c: Array = cols[k]
+		var cb: Color = c[0] * b.x + c[1] * b.y + c[2] * b.z
+		if m >= -1e-4:
+			return cb
+		if -m < dmin:
+			dmin = -m
+			mejor = c[0] if b.x >= b.y and b.x >= b.z else (c[1] if b.y >= b.z else c[2])
 	return mejor
 
 

@@ -11,7 +11,9 @@
 # punto de grilla (sin ella, el centro de la plaza), --girar G gira la vista G grados a la izquierda (0: mirando al
 # norte), --mirar P la inclina P grados (+ arriba; -30 por omisión) y --camara L pone la cámara a L m del punto (160;
 # 0.01: en el punto, que está 1,7 m sobre el suelo, a la altura de los ojos, como las vistas de
-# tools/modelo3d_vistas.py; --alto A lo pone a A m, como «alto» en una toma de video). Las demás banderas (--hora, --sin, --calidad, --fps, --cenital) son las de args.gd.
+# tools/modelo3d_vistas.py; --alto A lo pone a A m, como «alto» en una toma de video). Sobre el agua el punto queda
+# 1,7 m sobre su superficie (agua.gd), salvo con --alto, que lo pone sobre el fondo (una toma bajo el agua); --agua
+# imprime el nivel y la hondura bajo él. Las demás banderas (--hora, --sin, --calidad, --fps, --cenital) son las de args.gd.
 # --recorrido toma.json cambia esta cámara por la de una toma de video (recorrido.gd; tools/video3d.py).
 extends "res://mundo.gd"
 
@@ -56,6 +58,15 @@ func _ready() -> void:
 	while not solido(desde.x, desde.y):
 		await get_tree().physics_frame
 	punto.y = suelo(punto.x, punto.z).y + Args.num("--alto", 1.7)
+	# sobre el agua, los ojos van sobre su superficie (como desde un bote), salvo con --alto: a A m sobre el fondo,
+	# también bajo el agua
+	var nv: float = agua.nivel(desde.x, desde.y)
+	if not Args.has("--alto") and not is_nan(nv):
+		punto.y = maxf(punto.y, nv + 1.7)
+	if Args.has("--agua"):
+		print("ver.gd: agua en %s: nivel %.2f, fondo %.2f, hondura %.2f m; el punto %.2f m bajo la superficie%s" % [
+			desde, nv, agua.fondo(desde.x, desde.y), agua.profundidad(desde.x, desde.y), agua.hundido(punto),
+			" (en el agua)" if agua.en_agua(punto) else ""])
 	colocar()
 	await png()
 
