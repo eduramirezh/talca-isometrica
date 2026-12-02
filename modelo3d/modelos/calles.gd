@@ -12,13 +12,17 @@
 #   - los faroles: la foto de 1 Norte (2022) y las de la catedral (2017, 2018): poste de fierro fundido verde oscuro
 #     con base, linterna de cuatro caras y un brazo con macetero;
 #   - los árboles de vereda: los nodos natural=tree de OSM fuera de la plaza (1 Norte y 1 Oriente al norte); OSM no
-#     dice la especie: un caducifolio de copa ancha (en las fotos, otoñal), aproximado;
+#     dice la especie: el árbol de hoja ancha de la plaza y del resto del mapa (plaza/arboles.gd «frondoso»), a la
+#     escala de su alto, aproximado;
 #   - los autos: estacionados del lado de la plaza en las cuatro calles, como en la imagen de Esri y las fotos; modelos
-#     y colores inventados (los más comunes en Chile: blanco, gris, plata, negro, rojo, azul).
+#     y colores inventados (los más comunes en Chile: blanco, gris, plata, negro, rojo, azul);
+#   - las islas peatonales de las cuatro esquinas, con su paso de cebra hacia la plaza, su palmera, su semáforo y su
+#     «ceda el paso»: la pieza «islas» de la ficha de la plaza (plano.gd islas()), con sus fotos y lo aproximado.
 # Lo aproximado: el ancho de las veredas (±1 m), la demarcación (líneas de pista segmentadas, cebras de 0,5 m), dónde
 # va cada farol (cada ~22 m); los letreros de las calles son los de letreros.gd (con sus fuentes).
 extends Node3D
 
+const Arboles := preload("res://modelos/plaza/arboles.gd")
 const Args := preload("res://args.gd")
 const Auto := preload("res://modelos/entorno/auto.gd")
 const Letreros := preload("res://letreros.gd")
@@ -34,6 +38,8 @@ const C_GRANITO := Color(0.72, 0.71, 0.68)
 const C_BLANCO := Color(0.92, 0.92, 0.88)
 const C_FIERRO := Color(0.12, 0.19, 0.16)  # el verde oscuro de los faroles
 const C_NEGRO := Color(0.09, 0.09, 0.09)
+const C_AMARILLO := Color(0.86, 0.69, 0.12)  # la pintura de las soleras de las islas (Mapillary, 2018 y 2025)
+const C_ISLA := Color(0.60, 0.585, 0.55)  # su baldosa gris, algo más oscura que la de las veredas
 # el sentido del tránsito de las calles de la plaza (grilla: x al oriente, y al norte), para las flechas de sus letreros:
 # de OSM (oneway=yes; 1 Norte w33885109, 1 Oriente w33885416, 1 Sur w191869142, 1 Poniente w172679667, noviembre de
 # 2026), una vuelta en el sentido del reloj, como en data/sentidos.json
@@ -43,8 +49,11 @@ var S: Suelo
 var calz := []  # polígonos de calzada (con los redondeos de las esquinas)
 var pasillos := []  # de fachada a fachada
 var pz_solera: PackedVector2Array
+var islas := []  # las islas peatonales de las esquinas (Plano.islas()): ni calzada ni vereda
 var rng := RandomNumberGenerator.new()
-var choques := Malla.new()  # la colisión de los autos: una caja cada uno
+var choques := Malla.new()  # la colisión de los autos (una caja cada uno) y de los troncos
+var arb: Arboles  # los árboles de la plaza (la instancia común): los de vereda y las palmeras de las islas
+var lotes := {}  # los árboles de vereda y las palmeras de las islas, juntos por malla: id -> [malla, solo sombra, [Transform3D]]
 
 
 func recortes() -> Array:
@@ -77,6 +86,8 @@ func _ready() -> void:
 	rng.seed = 1541  # el año en que Talca no existía todavía: la semilla da lo mismo, pero fija
 	S = Suelo.new(get_parent())
 	pz_solera = Plano.crecer(Plano.pz(), 0.16)
+	islas = Plano.islas()
+	arb = Arboles.comun() as Arboles
 	calz.append(Plano.anillo_calzada())
 	for t in Plano.TRAMOS:
 		calz.append(Plano.rect(t[1]))
@@ -94,14 +105,16 @@ func _ready() -> void:
 	faroles(cosas)
 	semaforos(cosas)
 	senales(cosas)
+	islas_muebles(cosas)
 	cosas.solido = false
 	autos(cosas)
 	cosas.construir(self, "calles-objetos")
-	choques.construir_colision(self, "autos-colision")
 
-	var arb := Malla.new()
-	arboles(arb)
-	arb.construir(self, "calles-arboles")
+	var tazas := Malla.new()
+	arboles(tazas)
+	tazas.construir(self, "calles-arboles", false)
+	cerrar_lotes()
+	choques.construir_colision(self, "autos-colision")
 	cenital()
 
 
@@ -158,7 +171,13 @@ func dentro(p: Vector2, polys: Array) -> bool:
 
 
 func es_calzada(p: Vector2) -> bool:
-	return dentro(p, calz) and not Geometry2D.is_point_in_polygon(p, pz_solera)
+	return dentro(p, calz) and not Geometry2D.is_point_in_polygon(p, pz_solera) and Plano.isla_en(p).is_empty()
+
+
+# la altura sobre el relieve del suelo donde se para un peatón en p: el de una isla o el de la vereda
+func alto_peaton(p: Vector2) -> float:
+	var i := Plano.isla_en(p)
+	return Plano.ALTO_VEREDA if i.is_empty() else Plano.ALTO_CALZADA + float(i["alto"])
 
 
 static func unir(ps: Array) -> Array:
@@ -205,6 +224,13 @@ func suelos(m: Malla) -> void:
 		for p in calz:
 			cz.append_array(Geometry2D.intersect_polygons(T, p).filter(func(x): return not Geometry2D.is_polygon_clockwise(x)))
 		cz = restar(unir(cz), pz_solera)
+		# las islas de las esquinas: fuera de la calzada, y su propio suelo a su alto
+		var isl := []  # [pedazo, isla]
+		for i in islas:
+			cz = restar(cz, i["pol"])
+			for q in Geometry2D.intersect_polygons(T, i["pol"]):
+				if not Geometry2D.is_polygon_clockwise(q):
+					isl.append([q, i])
 		var ve := []
 		for p in pasillos:
 			ve.append_array(Geometry2D.intersect_polygons(T, p).filter(func(x): return not Geometry2D.is_polygon_clockwise(x)))
@@ -222,6 +248,11 @@ func suelos(m: Malla) -> void:
 		apoyar(m, cza, Plano.ALTO_CALZADA, C_ASFALTO, "asfalto")
 		apoyar(m, ve, Plano.ALTO_VEREDA, C_VEREDA, "baldosa")
 		apoyar(m, so, Plano.ALTO_VEREDA + 0.004, C_GRANITO, "granito")
+		for qi in isl:
+			var hi: float = Plano.ALTO_CALZADA + float(qi[1]["alto"])
+			apoyar(m, [qi[0]], hi, C_ISLA, "baldosa")
+			for k in qi[0].size():
+				bordes.append([qi[0][k], qi[0][(k + 1) % qi[0].size()], hi, qi[1]])
 		for p in cz:
 			for i in p.size():
 				bordes.append([p[i], p[(i + 1) % p.size()], Plano.ALTO_CALZADA])
@@ -241,7 +272,19 @@ func suelos(m: Malla) -> void:
 		var o := Vector2(d.y, -d.x)
 		var afuera := (a + c) / 2 + o * 0.08
 		var h: float = b[2]
-		if h == Plano.ALTO_VEREDA:
+		if b.size() > 3:
+			# una isla: su solera hacia la calzada (la cara y una franja de 15 cm encima), pintada de amarillo o de granito
+			if es_calzada(afuera):
+				var am: bool = b[3]["d"].get("solera", "") == "amarilla"
+				var cs := C_AMARILLO if am else C_GRANITO
+				var ms := "pintura" if am else "granito"
+				m.cara([g.V(a.x, a.y, S.E(a.x, a.y) + Plano.ALTO_CALZADA), g.V(c.x, c.y, S.E(c.x, c.y) + Plano.ALTO_CALZADA),
+					g.V(c.x, c.y, S.E(c.x, c.y) + h), g.V(a.x, a.y, S.E(a.x, a.y) + h)], cs, ms, g.N(o.x, o.y))
+				var ai := a - o * 0.15
+				var ci := c - o * 0.15
+				m.cara([g.V(a.x, a.y, S.E(a.x, a.y) + h + 0.006), g.V(c.x, c.y, S.E(c.x, c.y) + h + 0.006),
+					g.V(ci.x, ci.y, S.E(ci.x, ci.y) + h + 0.006), g.V(ai.x, ai.y, S.E(ai.x, ai.y) + h + 0.006)], cs, ms, Vector3.UP)
+		elif h == Plano.ALTO_VEREDA:
 			if es_calzada(afuera):
 				# la solera: cara vertical hasta la calzada y una franja de granito de 16 cm sobre la vereda
 				m.cara([g.V(a.x, a.y, S.E(a.x, a.y) + Plano.ALTO_CALZADA), g.V(c.x, c.y, S.E(c.x, c.y) + Plano.ALTO_CALZADA),
@@ -308,27 +351,73 @@ func demarcacion(m: Malla) -> void:
 			if es_calzada(c) and not cerca_de_cruce(c, 5.0):
 				pintura(m, c, d, 3.0, 0.12)
 			s += 8.0
-	# los pasos de cebra: franjas de 0,5 m cada 1 m, de 3 m de largo, cruzando la calle por el nodo de OSM
+	# los pasos peatonales, cruzando la calle por el nodo de OSM de solera a solera (o a la de una isla). Con semáforo
+	# (crossing=traffic_signals): dos líneas blancas paralelas a 3 m, sin franjas (Mapillary 2025: «m2025cruce» en la
+	# ficha de la plaza); los demás, de cebra: franjas de 0,5 m cada 1 m, de 3 m de largo
 	for n in Plano.nodos("crossing"):
 		if n.get("crossing", "") == "uncontrolled":
-			continue  # los de las esquinas de la plaza cruzan en diagonal la pista que la rodea: sin cebra
+			continue  # los de las esquinas de la plaza: en diagonal sobre la pista que la rodea, abajo
 		var c := Vector2(n["x"], n["y"])
 		var d := direccion_calle(c)  # a lo largo de la calle
 		var t := Vector2(-d.y, d.x)  # cruzando
+		c = a_la_calzada(c, t)
 		var s0 := -hasta_solera(c, -t)
 		var s1 := hasta_solera(c, t)
 		if s1 - s0 < 3.0 or s1 - s0 > 25.0:
 			continue
-		var s := s0 + 0.5
-		while s + 0.5 <= s1 - 0.3:
-			pintura(m, c + t * (s + 0.25), d, 3.0, 0.5)
-			s += 1.0
-		# la línea de detención, 1,5 m antes de la cebra en el lado del que vienen los autos (los dos: no sabemos)
-		for sg in [-1.0, 1.0]:
-			var e: Vector2 = c + d * sg * 2.7
-			if es_calzada(e) and not cerca_de_cruce(e, 0.0, n):
-				pintura(m, c + d * sg * 2.4 + t * (s0 + s1) / 2, t, s1 - s0 - 0.6, 0.35)
+		if n.get("crossing", "") == "traffic_signals":
+			for sg in [-1.0, 1.0]:
+				pintura(m, c + d * sg * 1.5 + t * (s0 + s1) / 2, t, s1 - s0 - 0.2, 0.2)
+		else:
+			var s := s0 + 0.5
+			while s + 0.5 <= s1 - 0.3:
+				pintura(m, c + t * (s + 0.25), d, 3.0, 0.5)
+				s += 1.0
+		# la línea de detención, 1,2 m antes del paso, del lado del que vienen los autos (el sentido de la calle)
+		var e: Vector2 = c - sentido(c, d) * 2.7
+		if es_calzada(e) and not cerca_de_cruce(e, 0.0, n):
+			pintura(m, e + t * (s0 + s1) / 2, t, s1 - s0 - 0.6, 0.35)
+	# los pasos de cebra de las islas: en diagonal sobre la pista que rodea la plaza, de la solera de la plaza a la de
+	# la isla (la imagen de Esri de 2015 y las fotos de Mapillary: la pieza «islas» de la ficha, con su eje)
+	var pc: Dictionary = Plano.pieza("islas").get("cebra", {})
+	var fr: float = pc.get("franja", 0.5)
+	for i in islas:
+		var eje: Array = i["d"].get("cebra", [])
+		if eje.size() != 2:
+			continue
+		var a := Vector2(eje[0][0], eje[0][1])
+		var t := (Vector2(eje[1][0], eje[1][1]) - a).normalized()
+		var c := a_la_calzada((a + Vector2(eje[1][0], eje[1][1])) / 2, t)
+		var s0 := -hasta_solera(c, -t)
+		var s1 := hasta_solera(c, t)
+		# las franjas, repartidas de solera a solera
+		var paso: float = pc.get("paso", 1.0)
+		var nf := int((s1 - s0 - fr - 0.3) / paso) + 1
+		var s := (s0 + s1) / 2 - (nf - 1) * paso / 2
+		for k in nf:
+			pintura(m, c + t * (s + k * paso), Vector2(-t.y, t.x), pc.get("ancho", 4.0), fr)
 	m.solido = true
+
+
+# un nodo de cruce de OSM que cae fuera de la calzada del modelo (sobre una isla: el eje de OSM de 1 Sur pasa por la
+# de la esquina suroriente) se corre a lo ancho de la calle, hasta 6 m, a la calzada más cercana
+func a_la_calzada(c: Vector2, t: Vector2) -> Vector2:
+	if es_calzada(c):
+		return c
+	for k in range(1, 25):
+		for sg in [1.0, -1.0]:
+			var q: Vector2 = c + t * sg * 0.25 * k
+			if es_calzada(q):
+				return q + t * sg * 0.5
+	return c
+
+
+# el sentido del tránsito de la calle que pasa por c con dirección d (SENTIDO_PLAZA: las cuatro dan la vuelta a la
+# plaza en el sentido del reloj, y sus tramos siguen igual)
+func sentido(c: Vector2, d: Vector2) -> Vector2:
+	if absf(d.x) > absf(d.y):
+		return SENTIDO_PLAZA["1 NORTE"] if c.y > 0 else SENTIDO_PLAZA["1 SUR"]
+	return SENTIDO_PLAZA["1 ORIENTE"] if c.x > 0 else SENTIDO_PLAZA["1 PONIENTE"]
 
 
 func cerca_de_cruce(c: Vector2, r: float, salvo: Variant = null) -> bool:
@@ -426,7 +515,7 @@ func faroles(m: Malla) -> void:
 # un semáforo: poste gris oscuro de 3,4 m y una caja negra con visera, rojo, amarillo y verde (el rojo, encendido),
 # mirando hacia dir (de donde vienen los autos)
 func semaforo(m: Malla, p: Vector2, dir: Vector2, peatonal := false) -> void:
-	var f := Malla.Marco.new(p.x, p.y, atan2(dir.y, dir.x), S.E(p.x, p.y) + Plano.ALTO_VEREDA)
+	var f := Malla.Marco.new(p.x, p.y, atan2(dir.y, dir.x), S.E(p.x, p.y) + alto_peaton(p))
 	var g := Color(0.22, 0.23, 0.23)
 	m.prisma(f, Malla.ngon(0, 0, 0.065, 8), 0.0, 3.0 if peatonal else 3.4, g, "metal")
 	if peatonal:
@@ -464,6 +553,15 @@ func semaforos(m: Malla) -> void:
 		var der := Vector2(-afuera.y, afuera.x)
 		var s := hasta_solera(c, der)
 		var p := c + der * (s + 0.45)
+		# en las esquinas de la plaza la solera de la derecha es la de la isla: el poste va en su punta, con la señal
+		# «ceda el paso» de la pista que rodea la plaza a su lado (donde los muestran las fotos: la ficha)
+		for i in islas:
+			var q: Array = i["d"].get("semaforo", [])
+			if q.size() == 2 and Vector2(q[0], q[1]).distance_to(c) < 10.0:
+				p = Vector2(q[0], q[1])
+				var cd: Array = i["d"].get("ceda", [])
+				if cd.size() == 2:
+					ceda(m, Vector2(cd[0], cd[1]), afuera)
 		semaforo(m, p, afuera)
 	# los semáforos peatonales, a cada lado de los cruces con semáforo
 	for n in Plano.nodos("crossing"):
@@ -472,9 +570,27 @@ func semaforos(m: Malla) -> void:
 		var c := Vector2(n["x"], n["y"])
 		var d := direccion_calle(c)
 		var t := Vector2(-d.y, d.x)
+		c = a_la_calzada(c, t)
 		for sg in [-1.0, 1.0]:
 			var s := hasta_solera(c, t * sg)
-			semaforo(m, c + t * sg * (s + 0.45) + d * 1.9, -t * sg, true)
+			var p: Vector2 = c + t * sg * (s + 0.45) + d * 1.9
+			if es_calzada(p):  # la punta de una isla: el poste queda del lado de la isla
+				p -= d * 3.8
+			if not es_calzada(p):
+				semaforo(m, p, -t * sg, true)
+
+
+# la señal «ceda el paso»: un triángulo invertido de 0,9 m, blanco con el borde rojo, a 2 m en un poste galvanizado,
+# mirando hacia dir (de donde vienen los autos)
+func ceda(m: Malla, p: Vector2, dir: Vector2) -> void:
+	var f := Malla.Marco.new(p.x, p.y, atan2(dir.y, dir.x), S.E(p.x, p.y) + alto_peaton(p))
+	m.prisma(f, Malla.ngon(0, 0, 0.03, 6), 0.0, 2.5, Color(0.55, 0.56, 0.56), "metal")
+	var capas_ := [[0.45, 0.04, Color(0.62, 0.63, 0.63), -1.0], [0.45, 0.052, Color(0.8, 0.12, 0.1), 1.0], [0.29, 0.056, Color(0.95, 0.95, 0.93), 1.0]]
+	for k in capas_:
+		var r: float = k[0]
+		var hc := 2.05
+		var q := [f.V(-r, k[1], hc + r * 0.577), f.V(r, k[1], hc + r * 0.577), f.V(0, k[1], hc - r * 1.155)]
+		m.cara(q, k[2], "pintura", f.N(0, k[3]))
 
 
 # un letrero en un poste: una placa (con texto, Label3D) a la altura h, de ancho w, mirando hacia dir
@@ -570,6 +686,59 @@ func senales(m: Malla) -> void:
 		letrero(m, p, d, "PARADERO", Color(0.1, 0.35, 0.65), Color.WHITE, 2.7, 0.7, 0.35)
 
 
+# lo que hay sobre las islas de las esquinas (la pieza «islas» de la ficha, con sus fotos): la palmera canaria en su
+# alcorque de bolones (la de la isla norponiente, alta; las otras, plantadas hace pocos años: Arboles «palmera_joven»)
+# y el tótem de publicidad de la norponiente. Sus semáforos y su «ceda el paso» van con los demás (semaforos())
+func islas_muebles(m: Malla) -> void:
+	var g := Malla.grilla()
+	var pb: Array = Plano.pieza("islas").get("bolardos", [])
+	for i in islas:
+		var d: Dictionary = i["d"]
+		# los bolardos de la plaza a los lados de la cabeza del paso de cebra (fotos de 2025: negros, de ~0,65 m)
+		var eje: Array = d.get("cebra", [])
+		if eje.size() == 2 and pb.size() == 2:
+			var a := Vector2(eje[0][0], eje[0][1])
+			var t := (Vector2(eje[1][0], eje[1][1]) - a).normalized()
+			var c := a_la_calzada((a + Vector2(eje[1][0], eje[1][1])) / 2, t)
+			var k0: Vector2 = c - t * (hasta_solera(c, -t) + float(pb[0]))
+			for sg in [-1.0, 1.0]:
+				bolardo(m, k0 + Vector2(-t.y, t.x) * sg * float(pb[1]))
+		var pa: Array = d.get("palmera", [])
+		if pa.size() == 3:
+			var x: float = pa[0]
+			var y: float = pa[1]
+			var e := S.E(x, y) + Plano.ALTO_CALZADA + float(i["alto"])
+			# el alcorque: un montículo bajo de bolones de río pegados (foto de 2025 de la isla surponiente)
+			m.prisma(g, Malla.ngon(x, y, 1.15, 14), e, e + 0.09, Color(0.52, 0.50, 0.46), "granito")
+			m.prisma(g, Malla.ngon(x, y, 0.85, 14), e + 0.09, e + 0.17, Color(0.56, 0.54, 0.49), "granito")
+			var joven: bool = pa[2] < 8.0
+			var v := int(absf(x * 7.0 + y * 13.0)) % Arboles.VARIANTES
+			var esp := "palmera_joven" if joven else "palmera"
+			# la joven mide ~5,5 m con las frondas y la adulta ~13 (estípite de 8,5–12,5 m): a la altura de la ficha
+			var k: float = pa[2] / (5.5 if joven else 13.0)
+			var xf := Transform3D(Basis(Vector3.UP, fmod(absf(x * 3.1 + y), TAU)).scaled(Vector3(k, k, k)), Vector3(x, e + 0.12, -y))
+			lote(arb.malla(esp, v), xf, false)
+			lote(arb.sombra(esp, v), xf, true)
+			# su tronco, en la colisión (la de los autos: cajas y prismas que no se dibujan)
+			choques.prisma(g, Malla.ngon(x, y, arb.radio(esp, v) * k * 1.3, 8), e, e + 2.2, Color.WHITE)
+		var tt: Array = d.get("totem", [])
+		if tt.size() == 2:
+			# un tótem de publicidad de dos caras (2025): caja gris oscura de 1,2 × 2,6 m con el afiche a cada lado, sin texto
+			var f := Malla.Marco.new(tt[0], tt[1], 0.0, S.E(tt[0], tt[1]) + alto_peaton(Vector2(tt[0], tt[1])))
+			m.caja(f, -0.11, -0.62, 0.11, 0.62, 0.0, 2.6, Color(0.20, 0.21, 0.22), "metal")
+			for sg in [-1.0, 1.0]:
+				m.caja(f, sg * 0.11, -0.54, sg * 0.125, 0.54, 0.75, 2.5, Color(0.55, 0.13, 0.14), "pintura")
+
+
+# un bolardo de fierro negro, de campana: base ancha, fuste y un collarín arriba
+func bolardo(m: Malla, p: Vector2) -> void:
+	var f := Malla.Marco.new(p.x, p.y, 0.0, S.E(p.x, p.y) + alto_peaton(p))
+	m.prisma(f, Malla.ngon(0, 0, 0.17, 10), 0.0, 0.1, C_NEGRO, "metal")
+	m.prisma(f, Malla.ngon(0, 0, 0.11, 10), 0.1, 0.52, C_NEGRO, "metal")
+	m.prisma(f, Malla.ngon(0, 0, 0.14, 10), 0.52, 0.58, C_NEGRO, "metal")
+	m.piramide(f, Malla.ngon(0, 0, 0.12, 10), 0.58, 0.68, 0, 0, C_NEGRO, "metal")
+
+
 # ---------------------------------------------------------------- autos
 
 # un vehículo (modelos/entorno/auto.gd) de un tipo y un color al azar, con las proporciones de los que se ven en las
@@ -605,66 +774,51 @@ func autos(m: Malla) -> void:
 
 # ---------------------------------------------------------------- árboles
 
-# una icoesfera de un nivel (80 caras), deformada, como un manchón de copa
-func copa(m: Malla, c: Vector3, r: Vector3, col: Color) -> void:
-	var t := (1.0 + sqrt(5.0)) / 2.0
-	var v := [Vector3(-1, t, 0), Vector3(1, t, 0), Vector3(-1, -t, 0), Vector3(1, -t, 0), Vector3(0, -1, t), Vector3(0, 1, t),
-		Vector3(0, -1, -t), Vector3(0, 1, -t), Vector3(t, 0, -1), Vector3(t, 0, 1), Vector3(-t, 0, -1), Vector3(-t, 0, 1)]
-	var caras := [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6],
-		[7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]
-	var ruido := {}
-	var P := func(p: Vector3) -> Vector3:
-		var k := p.normalized()
-		var key := Vector3i(roundi(k.x * 1000), roundi(k.y * 1000), roundi(k.z * 1000))
-		if not ruido.has(key):
-			ruido[key] = 0.82 + rng.randf() * 0.3
-		return c + k * r * ruido[key]
-	for cf in caras:
-		var a: Vector3 = v[cf[0]]
-		var b: Vector3 = v[cf[1]]
-		var d: Vector3 = v[cf[2]]
-		var ab := (a + b) / 2
-		var bd := (b + d) / 2
-		var da := (d + a) / 2
-		for tr in [[a, ab, da], [ab, b, bd], [da, bd, d], [ab, bd, da]]:
-			var p0: Vector3 = P.call(tr[0])
-			var p1: Vector3 = P.call(tr[1])
-			var p2: Vector3 = P.call(tr[2])
-			var n := (p1 - p0).cross(p2 - p0).normalized()
-			if n.dot(p0 - c) < 0:
-				n = -n
-			var sombra: float = 0.85 + 0.25 * clamp(((p0 + p1 + p2) / 3 - c).y / r.y, -1.0, 1.0)
-			m.cara([p0, p1, p2], Color(col.r * sombra, col.g * sombra, col.b * sombra), "liso", n)
-
-
-# un árbol de vereda de copa ancha: tronco gris pardo que se abre en tres ramas y una copa de cinco manchones
+# un árbol de vereda: el de hoja ancha de la plaza y de todo el mapa (plaza/arboles.gd «frondoso», de ~14,5 m) a la
+# escala de su alto, en su taza de tierra; su malla y la de su sombra van en lotes por variante (cerrar_lotes()) y su
+# tronco, en la colisión
 func arbol(m: Malla, x: float, y: float, alto := 8.0) -> void:
 	var e := S.E(x, y) + Plano.ALTO_VEREDA
-	var f := Malla.Marco.new(x, y, rng.randf() * TAU, e)
-	var tronco := Color(0.36, 0.31, 0.26)
-	m.solido = true
-	m.prisma(f, Malla.ngon(0, 0, 0.24, 7), 0.0, alto * 0.38, tronco, "liso")
-	# la taza del árbol: un cuadro de tierra con borde
+	var f := Malla.Marco.new(x, y, 0.0, e)
 	m.solido = false
-	m.caja(f, -0.6, -0.6, 0.6, 0.6, -0.02, 0.012, Color(0.33, 0.25, 0.18), "liso")
-	for k in 3:
-		var a := TAU * k / 3.0 + rng.randf()
-		var b := Vector2(cos(a), sin(a)) * alto * 0.16
-		m.cara([f.V(-0.14, 0, alto * 0.34), f.V(0.14, 0, alto * 0.34), f.V(b.x + 0.08, b.y, alto * 0.62), f.V(b.x - 0.08, b.y, alto * 0.62)], tronco, "liso")
-		m.cara([f.V(0.14, 0, alto * 0.34), f.V(-0.14, 0, alto * 0.34), f.V(b.x - 0.08, b.y, alto * 0.62), f.V(b.x + 0.08, b.y, alto * 0.62)], tronco, "liso")
-	var verde: Color = [Color(0.33, 0.47, 0.22), Color(0.39, 0.52, 0.25), Color(0.30, 0.43, 0.20)][rng.randi() % 3]
-	var R := alto * 0.36
-	copa(m, f.V(0, 0, alto * 0.72), Vector3(R, R * 0.62, R), verde)
-	for k in 4:
-		var a := TAU * k / 4.0 + rng.randf() * 0.8
-		var d := Vector2(cos(a), sin(a)) * R * 0.55
-		copa(m, f.V(d.x, d.y, alto * (0.62 + rng.randf() * 0.12)), Vector3(R * 0.62, R * 0.45, R * 0.62), verde.lightened(rng.randf() * 0.08))
+	m.caja(f, -0.6, -0.6, 0.6, 0.6, -0.02, 0.012, Color(0.33, 0.25, 0.18), "tierra")
+	var v := rng.randi() % Arboles.VARIANTES
+	var k := alto / 14.5
+	var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * k), Vector3(x, e, -y))
+	lote(arb.malla("frondoso", v), xf, false)
+	lote(arb.sombra("frondoso", v), xf, true)
+	choques.prisma(Malla.grilla(), Malla.ngon(x, y, maxf(arb.radio("frondoso", v) * k, 0.15), 6), e, e + 2.5, Color.WHITE)
+
+
+func lote(malla: Mesh, xf: Transform3D, solo_sombra: bool) -> void:
+	var k := malla.get_instance_id()
+	if not lotes.has(k):
+		lotes[k] = [malla, solo_sombra, []]
+	lotes[k][2].append(xf)
+
+
+# un MultiMesh por malla: la que se ve, sin sombra, y la de la sombra (más liviana), solo sombra, como en plaza.gd
+func cerrar_lotes() -> void:
+	for k in lotes:
+		var l: Array = lotes[k]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = l[0]
+		mm.instance_count = l[2].size()
+		for i in l[2].size():
+			mm.set_instance_transform(i, l[2][i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if l[1] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.name = "calles-arboles-%s%d" % ["sombra-" if l[1] else "", get_child_count()]
+		add_child(mmi)
 
 
 func arboles(m: Malla) -> void:
 	var pz := Plano.crecer(Plano.pz(), 0.5)
 	for n in Plano.nodos("tree"):
 		var p := Vector2(n["x"], n["y"])
-		if Geometry2D.is_point_in_polygon(p, pz) or not dentro(p, pasillos) or es_calzada(p):
+		# el árbol de OSM de la isla norponiente (n5376976077) es su palmera: la pone islas_muebles()
+		if Geometry2D.is_point_in_polygon(p, pz) or not dentro(p, pasillos) or es_calzada(p) or not Plano.isla_en(p).is_empty():
 			continue
 		arbol(m, p.x, p.y, 7.5 + rng.randf() * 2.0)

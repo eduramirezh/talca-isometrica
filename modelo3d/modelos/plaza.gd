@@ -14,6 +14,8 @@
 #   2018  «Talca Plaza (5)» (JordiCuber, CC BY-SA 4.0): la pileta central
 #   2024-10  «Plaza de Armas de Talca en 2024 01–04» (TomasVial, CC0): paseos, prados, especies, faroles, Spano
 # y la imagen de Esri (z19, 2015: `pipeline/satellite.py punto 0 0 130 19`), para la hilera de árboles del borde.
+# Lo que está fuera del contorno (las calles, sus cruces y las islas peatonales de las cuatro esquinas, con el paso de
+# cebra que llega a cada entrada diagonal) es de modelos/calles.gd.
 # Lo que es aproximado está dicho en cada pieza. Coordenadas: metros de grilla (x al oriente, y al norte; en Godot
 # X = x, Z = -y), origen en la plaza; las alturas, sobre el suelo del mapa en la plaza (mapa/indice.json, «h» del lugar).
 extends Node3D

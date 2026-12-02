@@ -10,7 +10,8 @@
 # --rejilla=5) y de los árboles de vereda de OSM en 1 Norte (y = 66,5–67,4): veredas de 2,5 m en 1 Poniente, 3,5 m
 # en 1 Norte y 1 Oriente y 4 m en 1 Sur. Las calles del mapa de la página son más anchas que las reales (11 m,
 # centradas en el eje del grafo): aquí la calzada va de solera a solera. Lo aproximado: el ancho de las veredas
-# (±1 m), las calles que siguen más allá de las esquinas (un ancho fijo sobre el eje de OSM).
+# (±1 m), las calles que siguen más allá de las esquinas (un ancho fijo sobre el eje de OSM). Las islas peatonales de
+# las cuatro esquinas (islas()): la pieza «islas» de la ficha, con sus fuentes y lo aproximado (±2 m).
 extends RefCounted
 
 const Hito := preload("res://modelos/entorno/hito.gd")
@@ -24,6 +25,7 @@ const SOLERA := {"O": -64.5, "N": 65.5, "E": 67.5, "S": -68.5}
 
 static var _osm := {}
 static var _ficha := {}
+static var _islas := []
 
 
 # la ficha de la plaza (datos/hito-plaza-de-armas.json, de `make datos3d`) y sus piezas, con lo del 3D encima
@@ -50,6 +52,56 @@ static func pz() -> PackedVector2Array:
 # hasta dónde siguen las calles más allá de las esquinas (la pieza «calles» de la ficha; la página: calles-plaza.js)
 static func lejos() -> float:
 	return pieza("calles").get("hasta", 0.0)
+
+
+# las islas peatonales de las esquinas (la pieza «islas» de la ficha): de cada una, {nombre, pol: su planta
+# antihoraria con las puntas redondeadas, alto: m sobre la calzada, d: lo demás de la ficha (solera, palmera, semaforo,
+# ceda, totem, cebra)}. No son calzada ni vereda: calles.gd las saca de la calzada y las dibuja
+static func islas() -> Array:
+	if _islas.is_empty():
+		var p := pieza("islas")
+		var esq: Dictionary = p.get("esquinas", {})
+		for n in esq:
+			var q := PackedVector2Array()
+			for v in esq[n]["planta"]:
+				q.append(Vector2(v[0], v[1]))
+			if Geometry2D.is_polygon_clockwise(q):
+				q.reverse()
+			_islas.append({"nombre": n, "pol": redondear(q, p.get("radio", 0.8)), "alto": float(p.get("alto", 0.15)), "d": esq[n]})
+	return _islas
+
+
+# la isla que contiene a p (o {})
+static func isla_en(p: Vector2) -> Dictionary:
+	for i in islas():
+		if Geometry2D.is_point_in_polygon(p, i["pol"]):
+			return i
+	return {}
+
+
+# un polígono con las esquinas redondeadas con radio r: en cada vértice, un arco tangente a sus dos lados (más
+# chico si un lado es corto: la tangente no pasa de 0,45 del lado)
+static func redondear(p: PackedVector2Array, r: float, pasos := 6) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var k := p.size()
+	for i in k:
+		var b := p[i]
+		var u := (p[(i + k - 1) % k] - b)
+		var v := (p[(i + 1) % k] - b)
+		var ang := u.angle_to(v)
+		if absf(ang) < 0.05 or absf(absf(ang) - PI) < 0.05 or r <= 0.0:
+			out.append(b)
+			continue
+		var medio := absf(ang) / 2.0
+		var t := minf(r / tan(medio), 0.45 * minf(u.length(), v.length()))
+		var rr := t * tan(medio)
+		var c := b + (u.normalized() + v.normalized()).normalized() * (rr / sin(medio))
+		var a0 := (b + u.normalized() * t - c).angle()
+		var a1 := (b + v.normalized() * t - c).angle()
+		var da := wrapf(a1 - a0, -PI, PI)
+		for j in pasos + 1:
+			out.append(c + Vector2.from_angle(a0 + da * j / pasos) * rr)
+	return out
 
 
 # las calzadas: el anillo alrededor de la plaza (menos la plaza) y los ocho tramos que siguen desde las esquinas,

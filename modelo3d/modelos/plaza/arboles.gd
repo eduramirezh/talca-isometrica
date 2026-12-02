@@ -6,6 +6,8 @@
 # Medidas de las fotos y de lo típico de cada especie en ciudad; ninguna se midió en el lugar:
 #   palmera  Phoenix canariensis: estípite de 0,9–1,1 m de diámetro con la base de las hojas en rombos, 9–15 m,
 #            40–50 frondas arqueadas de 4,5–5,5 m, racimos de dátiles naranjos (foto de 2024 «…en 2024 01»)
+#   palmera_joven  la misma, plantada hace pocos años: estípite de 1,6–2,4 m, frondas de 3,3–4 m, sin dátiles; no está
+#            en la plaza: las de las islas de sus esquinas (calles.gd; fotos de Mapillary de 2018 y 2025, en la ficha)
 #   cedro    Cedrus deodara: 18–24 m, copa cónica ancha, ramas horizontales con las puntas caídas, verde azulado,
 #            tronco despejado hasta ~5 m (foto de 2024 «…en 2024 02», junto al memorial de Spano)
 #   araucaria  Araucaria heterophylla o columnaris: 20–26 m, pisos de cinco ramas horizontales (fotos de 2024 «03», «04»)
@@ -24,6 +26,7 @@ const Tx := preload("res://modelos/plaza/texturas.gd")
 
 const ESPECIES := {
 	"palmera": {"corteza": Color(0.45, 0.38, 0.29), "tipo": 1, "hojas": Color(0.46, 0.58, 0.22)},
+	"palmera_joven": {"corteza": Color(0.45, 0.38, 0.29), "tipo": 1, "hojas": Color(0.46, 0.58, 0.22)},
 	"cedro": {"corteza": Color(0.27, 0.25, 0.23), "tipo": 0, "hojas": Color(0.34, 0.46, 0.42)},
 	"araucaria": {"corteza": Color(0.3, 0.25, 0.21), "tipo": 2, "hojas": Color(0.20, 0.34, 0.18)},
 	"frondoso": {"corteza": Color(0.27, 0.245, 0.22), "tipo": 0, "hojas": Color(0.33, 0.50, 0.20)},
@@ -69,10 +72,11 @@ func _init() -> void:
 		"datiles": Callable(Tx, "flores").bind(17, [Color(0.9, 0.5, 0.12), Color(0.95, 0.62, 0.15), Color(0.8, 0.42, 0.1)], 70),
 	})
 	for e in ESPECIES:
-		mat_corteza[e] = Mat.plaza("corteza", {"tipo": ESPECIES[e]["tipo"], "vueltas": 10.0 if e == "palmera" else 6.0})
+		mat_corteza[e] = Mat.plaza("corteza", {"tipo": ESPECIES[e]["tipo"], "vueltas": 10.0 if e.begins_with("palmera") else 6.0})
 		if e in tex:
 			mat_follaje[e] = Mat.plaza("follaje", {"tex": tex[e], "viento": 1.4 if e == "palmera" else 1.0,
 				"brillo": 0.45 if e in ["podado", "arbusto", "palmera"] else 0.3})
+	mat_follaje["palmera_joven"] = mat_follaje["palmera"]
 	mat_solido = StandardMaterial3D.new()
 	mat_solido.vertex_color_use_as_albedo = true
 	mat_solido.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -95,6 +99,7 @@ func malla(especie: String, variante: int) -> ArrayMesh:
 	var r := 0.3
 	match especie:
 		"palmera": r = palmera(rng, tr, fo, extra)
+		"palmera_joven": r = palmera(rng, tr, fo, extra, true)
 		"cedro": r = cedro(rng, tr, fo)
 		"araucaria": r = araucaria(rng, tr, fo)
 		"frondoso": r = frondoso(rng, tr, fo)
@@ -180,11 +185,15 @@ static func escama(m: Malla, rng: RandomNumberGenerator, p: Vector3, n: Vector3,
 # tipo 1; ~22 cm de ancho y ~11 de alto con vueltas = 10), la «piña» de bases recién podadas bajo la copa, y una copa
 # densa casi esférica de frondas pinnadas: las nuevas suben derechas, las viejas se arquean y cuelgan con la punta
 # hacia abajo. Cada fronda es un raquis con folíolos en V, más anchos a un tercio de su largo.
-func palmera(rng: RandomNumberGenerator, tr: Malla, fo: Malla, datiles: Malla) -> float:
+# joven: recién plantada (estípite corto, frondas más cortas y menos, sin dátiles); con joven = false saca los mismos
+# números que antes de tenerla
+func palmera(rng: RandomNumberGenerator, tr: Malla, fo: Malla, datiles: Malla, joven := false) -> float:
 	var E: Dictionary = ESPECIES["palmera"]
-	var H := rng.randf_range(8.5, 12.5)
+	var H := rng.randf_range(1.6, 2.4) if joven else rng.randf_range(8.5, 12.5)
 	var r0 := rng.randf_range(0.45, 0.55)
 	var incl := Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized() * rng.randf_range(0.2, 0.6)
+	if joven:
+		incl *= 0.3
 	var pts := []
 	var rs := []
 	var n := 12
@@ -199,18 +208,18 @@ func palmera(rng: RandomNumberGenerator, tr: Malla, fo: Malla, datiles: Malla) -
 	tr.torno(top - Vector3.UP * 0.15, [Vector2(r0 * 1.02, 0), Vector2(r0 * 1.32, 0.45), Vector2(r0 * 1.42, 0.95),
 		Vector2(r0 * 1.2, 1.45), Vector2(0.4, 1.85), Vector2(0.0, 2.05)], 14, E["corteza"] * 1.18)
 	var c := top + Vector3.UP * 1.5
-	var nf := rng.randi_range(44, 54)
+	var nf := rng.randi_range(30, 38) if joven else rng.randi_range(44, 54)
 	var col: Color = E["hojas"]
 	for i in nf:
 		var az := i * 2.39996 + rng.randf_range(-0.12, 0.12)  # ángulo áureo
 		var f := float(i) / nf  # 0: las de arriba (nuevas), 1: las de abajo (viejas)
-		var el: float = lerpf(1.3, -0.3, f) + rng.randf_range(-0.12, 0.12)
-		var L := rng.randf_range(4.5, 5.5)
+		var el: float = lerpf(1.3, 0.05 if joven else -0.3, f) + rng.randf_range(-0.12, 0.12)
+		var L := rng.randf_range(3.3, 4.0) if joven else rng.randf_range(4.5, 5.5)
 		var horiz := Vector3(cos(az), 0, sin(az))
 		var d0 := (horiz * cos(el) + Vector3.UP * sin(el)).normalized()
 		var p0: Vector3 = c + horiz * lerpf(0.15, 0.45, f) + Vector3.UP * lerpf(0.4, -0.9, f)
 		# el arco: las nuevas apenas se doblan, las viejas cuelgan
-		var caida: float = L * lerpf(0.12, 0.85, pow(f, 1.3)) * rng.randf_range(0.85, 1.15)
+		var caida: float = L * lerpf(0.12, 0.5 if joven else 0.85, pow(f, 1.3)) * rng.randf_range(0.85, 1.15)
 		var lado := horiz.cross(Vector3.UP).normalized()
 		var pasos := 7
 		var tinte: Color = col * lerpf(1.08, 0.82, f)
@@ -243,7 +252,7 @@ func palmera(rng: RandomNumberGenerator, tr: Malla, fo: Malla, datiles: Malla) -
 					[Vector2(u0, 0.5), Vector2(t, 0.5), Vector2(t, 1), Vector2(u0, 1)])
 			prev_p = p; prev_l = izq; prev_r = der
 	# racimos de dátiles naranjos colgando bajo la copa, entre las frondas viejas
-	for i in rng.randi_range(3, 6):
+	for i in (0 if joven else rng.randi_range(3, 6)):
 		var az := rng.randf() * TAU
 		var p := top + Vector3(cos(az), 0, sin(az)) * rng.randf_range(0.8, 1.2) + Vector3.UP * rng.randf_range(0.1, 0.5)
 		var u := Vector3(-sin(az), 0, cos(az)) * 0.35
