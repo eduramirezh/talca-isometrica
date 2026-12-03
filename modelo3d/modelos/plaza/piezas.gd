@@ -196,16 +196,17 @@ func quiosco(c2: Vector2) -> void:
 	p.instancia(friso.malla(Mat.textura(Tx.filigrana(true))))
 
 
-# La losa lisa con el escudo de la Municipalidad pintado en rojo ladrillo, delante de la escalera del quiosco (foto de
-# 2014 «Talca, plaza (15711413856)»: «I. MUNICIPALIDAD DE TALCA», «MINVU ABRIL 2007»). Medidas a ojo; el escudo, un
+# La losa lisa con el escudo de la Municipalidad pintado en granate, delante de la escalera del quiosco (foto de
+# 2014 «Talca, plaza (15711413856)»: «I. MUNICIPALIDAD DE TALCA», «MINVU ABRIL 2007»). En esa foto, al sol, la losa da
+# lo mismo que la baldosa (0,96 de su luminancia) y la pintura es un granate apagado. Medidas a ojo; el escudo, un
 # dibujo de volutas que no copia el real.
 func losa_escudo(c2: Vector2) -> void:
 	var PAV: float = p.PAV
 	var q := PackedVector2Array([c2 + Vector2(-2.4, -3.9), c2 + Vector2(2.4, -3.9), c2 + Vector2(2.4, 3.9), c2 + Vector2(-2.4, 3.9)])
 	var m := Malla.new()
-	m.plano(q, PAV + 0.006, Color(0.6, 0.59, 0.56))
+	m.plano(q, PAV + 0.006, Color(0.35, 0.335, 0.315))
 	p.instancia(m.malla(Mat.plaza("piedra", {"rugoso": 0.7})), Transform3D.IDENTITY, false)
-	var rojo := Color(0.62, 0.24, 0.2)
+	var rojo := Color(0.5, 0.28, 0.27)
 	# el escudo: un dibujo plano con transparencia sobre la losa
 	var L := Tx._lienzo(256, 256, 9, rojo)
 	L.linea(70, 50, 186, 50, 5, 5, rojo)
