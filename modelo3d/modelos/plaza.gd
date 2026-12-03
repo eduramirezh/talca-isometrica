@@ -221,10 +221,11 @@ func suelo() -> void:
 		circ.append(PILETA_O + Vector2.from_angle(TAU * k / 48) * P["adoquines"]["r"])
 	ad.plano(circ, PAV + 0.004, Color.WHITE)
 	instancia(ad.malla(Mat.plaza("pavimento", {"base_col": Color(0.6, 0.58, 0.55), "banda_col": Color(0.6, 0.58, 0.55),
-		"baldosa": 0.2, "paso_banda": 1000.0})), Transform3D.IDENTITY, false)
+		"baldosa": 0.2, "paso_banda": 1000.0, "dibujo": 0.0})), Transform3D.IDENTITY, false)
 
 
-# Los prados: una solera de hormigón pintada de blanco de 30 cm de alto y 20 cm de ancho (fotos de 2014 y 2024), el
+# Los prados: una solera de hormigón de 30 cm de alto y 20 cm de ancho, pintada de blanco con un filete verde oscuro
+# en los 6 cm de arriba de su cara de afuera (las cuatro fotos de 2024; en las de 2014 y 2017 estaba sin pintar), el
 # pasto 6 cm bajo su borde y la reja baja de aros de fierro verde oscuro por dentro (38 cm). En algunos tramos, una
 # hilera de piedras y un macizo con agapantos y bolas recortadas por dentro de la reja (foto de 2024 «01»).
 func prados_y_soleras() -> void:
@@ -232,13 +233,15 @@ func prados_y_soleras() -> void:
 	var pasto := Malla.new()
 	var rej := Malla.new()
 	var blanco := Color(0.9, 0.89, 0.85)
+	var filete := Color(0.07, 0.11, 0.085)
 	var H := PAV + 0.30
 	var HP := H - 0.06
 	var piedras: Array[Transform3D] = []
 	for i in prados.size():
 		var q := prados[i]
 		var qi := Malla.adentro(q, 0.2)
-		sol.muros(q, PAV - 0.03, H, blanco)
+		sol.muros(q, PAV - 0.03, H - 0.06, blanco)
+		sol.muros(q, H - 0.06, H, filete)
 		for k in q.size():
 			var a := q[k]
 			var b := q[(k + 1) % q.size()]

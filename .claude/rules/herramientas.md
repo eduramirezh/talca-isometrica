@@ -23,6 +23,7 @@ uv run --with "playwright==1.63" python tools/profile.py --android [--under city
 python tools/profile.py --from x.cpuprofile --callers blockAt   # lo mismo sobre un perfil guardado, sin cargar la página
 uv run --with "playwright==1.63" python tools/heap.py [--vivo] [--top 40]   # el montón de JS por fase (window.__mem), su pico, lo que queda tras un GC y los MB que asigna (o con --vivo, retiene) cada función de src/
 uv run --with "playwright==1.63" python tools/profile.py --etapa 2 --tareas 8 [--gesto]   # en Chromium (una carga en frío): solo la segunda etapa (--etapa 1: antes del primer cuadro) y sus tareas de más de 8 ms, con la parte de rest() de cada una; --gesto arrastra el mapa mientras tanto
+uv run tools/tono.py foto.jpg --px ref=x0,y0,x1,y1 baldosa=… [sol:ref=… sol:baldosa=…] [--dibujo shots/x.jpg]   # el tono de cada recuadro contra la referencia blanca de la misma imagen (luz lineal): una foto contra una captura del 3D a la misma hora
 uv run --with "playwright==1.63" --with pillow python tools/regress.py --save shots/ref --view "terminal=__look(1722,-262,16)"   # más vistas (repetible: --save y --against las llevan igual), p. ej. las de un hito nuevo; con --init "window.__STAGE=0" comprueba el arranque en dos etapas
 ```
 
