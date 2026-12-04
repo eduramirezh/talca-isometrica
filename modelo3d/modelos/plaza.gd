@@ -28,6 +28,7 @@ const Mat := preload("res://materiales.gd")
 const Tx := preload("res://modelos/plaza/texturas.gd")
 const Arboles := preload("res://modelos/plaza/arboles.gd")
 const Piezas := preload("res://modelos/plaza/piezas.gd")
+const Estatua := preload("res://modelos/plaza/estatua.gd")
 
 
 # las piezas de la ficha, con lo del 3D encima (P["pileta"]["r"]: el radio del tazón en 3D), y dónde van (metros de
@@ -106,6 +107,7 @@ func _ready() -> void:
 	pz_.poner_escanos()
 	if not apagado("pasto"):
 		pasto_de_cerca()
+	cerrar_rejas()
 	cuerpo()
 	luces_de_noche(pz_.faroles)
 	cerrar_lotes()
@@ -231,7 +233,6 @@ func suelo() -> void:
 func prados_y_soleras() -> void:
 	var sol := Malla.new()
 	var pasto := Malla.new()
-	var rej := Malla.new()
 	var blanco := Color(0.9, 0.89, 0.85)
 	var filete := Color(0.07, 0.11, 0.085)
 	var H := PAV + 0.30
@@ -240,33 +241,39 @@ func prados_y_soleras() -> void:
 	for i in prados.size():
 		var q := prados[i]
 		var qi := Malla.adentro(q, 0.2)
+		var qb := Malla.adentro(q, 0.015)  # el canto de arriba, matado
+		var sg := 1.0 if Malla.area(q) > 0 else -1.0
 		sol.muros(q, PAV - 0.03, H - 0.06, blanco)
-		sol.muros(q, H - 0.06, H, filete)
+		sol.muros(q, H - 0.06, H - 0.015, filete)
+		var largo_s := 0.0  # el largo recorrido, como en muros(): las juntas de la solera calzan en la cara y arriba
 		for k in q.size():
 			var a := q[k]
 			var b := q[(k + 1) % q.size()]
+			var l := a.distance_to(b)
+			if l < 1e-4:
+				continue
+			var ab := qb[k]
+			var bb := qb[(k + 1) % q.size()]
 			var ai := qi[k]
 			var bi := qi[(k + 1) % q.size()]
-			sol.quad(Malla.P(a.x, a.y, H), Malla.P(b.x, b.y, H), Malla.P(bi.x, bi.y, H), Malla.P(ai.x, ai.y, H), blanco, Vector3.UP,
-				[Vector2(0, 0), Vector2(a.distance_to(b), 0), Vector2(a.distance_to(b), 0.2), Vector2(0, 0.2)])
+			var nb := (Vector3((b.y - a.y) * sg, 0, (b.x - a.x) * sg).normalized() + Vector3.UP).normalized()
+			sol.quad(Malla.P(a.x, a.y, H - 0.015), Malla.P(b.x, b.y, H - 0.015), Malla.P(bb.x, bb.y, H), Malla.P(ab.x, ab.y, H), filete, nb,
+				[Vector2(largo_s, 0), Vector2(largo_s + l, 0), Vector2(largo_s + l, 0.02), Vector2(largo_s, 0.02)])
+			sol.quad(Malla.P(ab.x, ab.y, H), Malla.P(bb.x, bb.y, H), Malla.P(bi.x, bi.y, H), Malla.P(ai.x, ai.y, H), blanco, Vector3.UP,
+				[Vector2(largo_s, 0), Vector2(largo_s + l, 0), Vector2(largo_s + l, 0.2), Vector2(largo_s, 0.2)])
+			largo_s += l
 		sol.muros(qi, HP, H, blanco, false)
 		pasto.plano(qi, HP, Color.WHITE)
 		colision.muros(q, PAV - 0.03, H, blanco)
 		colision.plano(q, HP, blanco)
 		# la reja: 35 cm adentro de la solera
 		var qr := Malla.adentro(q, 0.35)
-		var largo := 0.0
 		for k in qr.size():
 			var a := qr[k]
 			var b := qr[(k + 1) % qr.size()]
-			var l := a.distance_to(b)
-			var u0 := largo / 0.8
-			var u1 := (largo + l) / 0.8
 			var nn := Vector3(b.y - a.y, 0, b.x - a.x).normalized()
-			rej.quad(Malla.P(a.x, a.y, HP), Malla.P(b.x, b.y, HP), Malla.P(b.x, b.y, HP + 0.38), Malla.P(a.x, a.y, HP + 0.38), Color.WHITE, nn,
-				[Vector2(u0, 1), Vector2(u1, 1), Vector2(u1, 0), Vector2(u0, 0)])
+			reja_tramo(Malla.P(a.x, a.y, HP), Malla.P(b.x, b.y, HP))
 			colision.quad(Malla.P(a.x, a.y, HP), Malla.P(b.x, b.y, HP), Malla.P(b.x, b.y, HP + 0.38), Malla.P(a.x, a.y, HP + 0.38), Color.WHITE, nn)
-			largo += l
 		# macizos: en los tramos de más de 6 m, con probabilidad, piedras y matas por dentro de la reja
 		var qm := Malla.adentro(q, 0.6)
 		for k in qm.size():
@@ -291,9 +298,8 @@ func prados_y_soleras() -> void:
 					var mesh: ArrayMesh = arb.malla(esp, rng.randi())
 					lote(mesh, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.2)), Malla.P(p.x, p.y, HP)), esp == "arbusto", 70.0)
 				s += rng.randf_range(0.9, 1.6)
-	instancia(sol.malla(Mat.plaza("piedra", {"rugoso": 0.85})))
+	instancia(sol.malla(Mat.plaza("piedra", {"rugoso": 0.85, "tramo": 1.0})))
 	instancia(pasto.malla(Mat.plaza("pasto")), Transform3D.IDENTITY, false)
-	instancia(rej.malla(Mat.textura(Tx.reja(), 0.4, 0.5)))
 	# las piedras: una sola malla instanciada (MultiMesh)
 	var piedra := Malla.new()
 	Piezas.roca(piedra, rng, Vector3.ZERO, 0.16, Color(0.62, 0.6, 0.55))
@@ -432,52 +438,60 @@ func arboles() -> void:
 				puestos += 1
 
 
-# ---- el pasto de cerca ----
+# ---- la reja de aros ----
 
-# Matas de hojas de pasto sobre los prados (MultiMesh por prado, sin sombra): 14 por m², visibles hasta 26 m. Más
-# lejos queda el pasto plano con su ruido de color.
-func pasto_de_cerca() -> void:
-	var mata := Malla.new()
-	var r := RandomNumberGenerator.new()
-	r.seed = 77
-	for b in 5:
-		var az := r.randf() * TAU
-		var p := Vector3(cos(az), 0, sin(az)) * r.randf_range(0.0, 0.08)
-		var h := r.randf_range(0.06, 0.13)
-		var d := Vector3(cos(az + 1.3), 0, sin(az + 1.3)) * 0.012
-		var inc := Vector3(cos(az), 0, sin(az)) * r.randf_range(0.02, 0.06)
-		var base := Color(0.2, 0.32, 0.11) * r.randf_range(0.8, 1.1)
-		var punta := Color(0.36, 0.5, 0.19) * r.randf_range(0.85, 1.15)
-		base.a = 1; punta.a = 1
-		var mid := p + Vector3.UP * h * 0.55 + inc * 0.4
-		var nn := Vector3(cos(az), 0.6, sin(az)).normalized()
-		mata.tri_n(p - d, p + d, mid + d * 0.6, nn, nn, nn, base, base, base.lerp(punta, 0.6))
-		mata.tri_n(p - d, mid + d * 0.6, mid - d * 0.6, nn, nn, nn, base, base.lerp(punta, 0.6), base.lerp(punta, 0.6))
-		mata.tri_n(mid - d * 0.6, mid + d * 0.6, p + Vector3.UP * h + inc, nn, nn, nn, base.lerp(punta, 0.6), base.lerp(punta, 0.6), punta)
-	var mesh := mata.malla(Mat.plaza("pasto_hojas"))
+const REJA_PASO := 0.8    # un módulo de la reja: cuatro aros, como la textura (Tx.reja())
+const REJA_CERCA := 12.0  # hasta aquí los aros son de fierro redondo; más lejos, un paño plano con la textura
+const CELDA := 8.0        # la reja y el pasto de cerca van por celdas de este lado, cada una con su alcance
+
+var rejas := {}  # celda -> [Malla (los paños planos), Array (un Transform3D por módulo)]
+
+
+# Un tramo recto de la reja de aros de 38 cm, de a a b (su pie): en módulos enteros, estirados para calzar en el tramo.
+# De cada módulo, un paño plano con la textura (de lejos) y su lugar para el módulo de fierro redondo (de cerca):
+# cerrar_rejas() los pone. A ras de suelo el paño plano se veía de canto, como un papel.
+func reja_tramo(a: Vector3, b: Vector3) -> void:
+	var n := maxi(int(round(a.distance_to(b) / REJA_PASO)), 1)
+	var d := (b - a) / n
+	var ex := d.normalized()
+	var nn := ex.cross(Vector3.UP)
+	for k in n:
+		var p0 := a + d * k
+		var p1 := p0 + d
+		var key := Vector2i(floori((p0.x + p1.x) / 2 / CELDA), floori((p0.z + p1.z) / 2 / CELDA))
+		if not key in rejas:
+			rejas[key] = [Malla.new(), []]
+		rejas[key][0].quad(p0, p1, p1 + Vector3.UP * 0.38, p0 + Vector3.UP * 0.38, Color.WHITE, nn,
+			[Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)])
+		rejas[key][1].append(Transform3D(Basis(ex * (d.length() / REJA_PASO), Vector3.UP, nn), p0))
+
+
+func cerrar_rejas() -> void:
+	var plano := Mat.textura(Tx.reja(), 0.4, 0.5)
+	var fierro := StandardMaterial3D.new()
+	fierro.vertex_color_use_as_albedo = true
+	fierro.vertex_color_is_srgb = true
+	fierro.metallic = 0.4
+	fierro.roughness = 0.5
+	# el módulo: los aros que se cruzan, un pie entre cada dos y la barra que pasa por arriba, con las medidas de la
+	# textura
+	var mod := Malla.new()
+	var col := Color(0.14, 0.24, 0.18)
+	for i in 4:
+		var aro := []
+		for k in 24:
+			var f := TAU * k / 24
+			aro.append(Vector3(i * 0.2 + cos(f) * 0.122, 0.208 + sin(f) * 0.122, 0.0))
+		Estatua.cordon(mod, Transform3D.IDENTITY, aro, 0.006, 5, col, true)
+		mod.tubo(Vector3(i * 0.2 + 0.1, -0.04, 0), Vector3(i * 0.2 + 0.1, 0.136, 0), 0.007, 0.007, 5, col, col)
+	mod.tubo(Vector3(0, 0.33, 0), Vector3(REJA_PASO, 0.33, 0), 0.006, 0.006, 5, col, col)
+	var mesh := mod.malla(fierro)
 	var total := 0
-	for i in prados.size():
-		var q := Malla.adentro(prados[i], 0.45)
-		var tri := Geometry2D.triangulate_polygon(q)
-		var xfs: Array[Transform3D] = []
-		for t in range(0, tri.size(), 3):
-			var a := q[tri[t]]
-			var b := q[tri[t + 1]]
-			var c := q[tri[t + 2]]
-			var area: float = abs((b - a).cross(c - a)) / 2.0
-			for k in int(area * 14.0):
-				var u := r.randf()
-				var v := r.randf()
-				if u + v > 1:
-					u = 1 - u; v = 1 - v
-				var p := a + (b - a) * u + (c - a) * v
-				var ok := true
-				for o in ocupado:
-					if p.distance_to(o[0]) < 0.35 and o[1] < 1.6:
-						ok = false
-						break
-				if ok:
-					xfs.append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(1, r.randf_range(0.7, 1.4), 1)), Malla.P(p.x, p.y, PAV + 0.24)))
+	for key in rejas:
+		var lejos := instancia(rejas[key][0].malla(plano))
+		lejos.visibility_range_begin = REJA_CERCA
+		lejos.visibility_range_begin_margin = 1.0
+		var xfs: Array = rejas[key][1]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = mesh
@@ -486,13 +500,99 @@ func pasto_de_cerca() -> void:
 			mm.set_instance_transform(k, xfs[k])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
+		mmi.visibility_range_end = REJA_CERCA
+		mmi.visibility_range_end_margin = 1.0
+		add_child(mmi)
+		total += xfs.size()
+	stats["rejas"] = total
+
+
+# ---- el pasto de cerca ----
+
+# Hojas de pasto sobre los prados (MultiMesh por celda de 8 m, sin sombra), en dos capas: matas ralas, 14 por m²,
+# visibles hasta 26 m, y entre ellas hojas finas y cortas, 70 por m², hasta 9 m: lo que se ve con la cámara a ras de
+# suelo (con solo las matas, cada hoja era una lanza de 2,4 cm de ancho sobre un plano liso). Más lejos queda el pasto
+# plano con su ruido de color.
+func pasto_de_cerca() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 77
+	# [malla, por m², alcance, margen, m adentro de la solera]
+	var capas := [[_mata(r, 7, 0.05, 0.11, 0.0075, 0.08), 14.0, 26.0, 5.0, 0.45], [_mata(r, 9, 0.03, 0.07, 0.0032, 0.05), 70.0, 9.0, 2.0, 0.24]]
+	# lo que tapa el pasto (troncos, faroles), por casillas de medio metro
+	var tapado := {}
+	for o in ocupado:
+		if o[1] < 1.6:
+			var c := Vector2i(floori(o[0].x * 2), floori(o[0].y * 2))
+			for dx in [-1, 0, 1]:
+				for dy in [-1, 0, 1]:
+					var kk := c + Vector2i(dx, dy)
+					if not kk in tapado:
+						tapado[kk] = []
+					tapado[kk].append(o[0])
+	var celdas := {}
+	for n in capas.size():
+		for i in prados.size():
+			var q := Malla.adentro(prados[i], capas[n][4])
+			var tri := Geometry2D.triangulate_polygon(q)
+			for t in range(0, tri.size(), 3):
+				var a := q[tri[t]]
+				var b := q[tri[t + 1]]
+				var c := q[tri[t + 2]]
+				var area: float = abs((b - a).cross(c - a)) / 2.0
+				for k in int(area * capas[n][1]):
+					var u := r.randf()
+					var v := r.randf()
+					if u + v > 1:
+						u = 1 - u; v = 1 - v
+					var p := a + (b - a) * u + (c - a) * v
+					var ok := true
+					for o in tapado.get(Vector2i(floori(p.x * 2), floori(p.y * 2)), []):
+						if p.distance_to(o) < 0.35:
+							ok = false
+							break
+					if ok:
+						var key := Vector3i(floori(p.x / CELDA), floori(p.y / CELDA), n)
+						if not key in celdas:
+							celdas[key] = []
+						celdas[key].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(1, r.randf_range(0.7, 1.4), 1)), Malla.P(p.x, p.y, PAV + 0.24)))
+	var total := 0
+	for key in celdas:
+		var xfs: Array = celdas[key]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = capas[key.z][0]
+		mm.instance_count = xfs.size()
+		for k in xfs.size():
+			mm.set_instance_transform(k, xfs[k])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mmi.visibility_range_end = 26.0
-		mmi.visibility_range_end_margin = 5.0
+		mmi.visibility_range_end = capas[key.z][2]
+		mmi.visibility_range_end_margin = capas[key.z][3]
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		add_child(mmi)
 		total += xfs.size()
 	stats["matas"] = total
+
+
+# una mata: `hojas` hojas de h0 a h1 m de alto y `ancho` m de medio ancho en la base, a no más de `radio` de su centro
+func _mata(r: RandomNumberGenerator, hojas: int, h0: float, h1: float, ancho: float, radio: float) -> ArrayMesh:
+	var mata := Malla.new()
+	for b in hojas:
+		var az := r.randf() * TAU
+		var p := Vector3(cos(az), 0, sin(az)) * r.randf_range(0.0, radio)
+		var h := r.randf_range(h0, h1)
+		var d := Vector3(cos(az + 1.3), 0, sin(az + 1.3)) * ancho
+		var inc := Vector3(cos(az), 0, sin(az)) * h * r.randf_range(0.25, 0.5)
+		var base := Color(0.2, 0.32, 0.11) * r.randf_range(0.8, 1.1)
+		var punta := Color(0.3, 0.45, 0.15) * r.randf_range(0.85, 1.15)
+		base.a = 1; punta.a = 1
+		var mid := p + Vector3.UP * h * 0.55 + inc * 0.4
+		var nn := Vector3(cos(az), 0.6, sin(az)).normalized()
+		mata.tri_n(p - d, p + d, mid + d * 0.6, nn, nn, nn, base, base, base.lerp(punta, 0.6))
+		mata.tri_n(p - d, mid + d * 0.6, mid - d * 0.6, nn, nn, nn, base, base.lerp(punta, 0.6), base.lerp(punta, 0.6))
+		mata.tri_n(mid - d * 0.6, mid + d * 0.6, p + Vector3.UP * h + inc, nn, nn, nn, base.lerp(punta, 0.6), base.lerp(punta, 0.6), punta)
+	return mata.malla(Mat.plaza("pasto_hojas"))
 
 
 # ---- de noche ----

@@ -16,6 +16,6 @@ void vertex() {
 void fragment() {
 	ALBEDO = COLOR.rgb;
 	ROUGHNESS = 0.9;
-	SPECULAR = 0.25;
+	SPECULAR = 0.08;  // con más, a ras de suelo las hojas al sol salían casi blancas
 	BACKLIGHT = COLOR.rgb * 0.2;
 }

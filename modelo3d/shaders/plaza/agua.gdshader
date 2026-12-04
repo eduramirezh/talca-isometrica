@@ -1,12 +1,17 @@
 // El agua de las piletas: una lámina poco profunda y algo transparente (deja ver el fondo pintado de azul) con ondas
-// que se mueven y reflejos del cielo. `cae` > 0 la vuelve un chorro o una cortina que cae (UV.y a lo largo): franjas
-// que bajan y un borde deshilachado.
+// que se mueven y reflejos del cielo. `cae` > 0 la vuelve el agua que rebalsa de un plato (UV.x la vuelta, UV.y los
+// metros de caída, hasta `largo`): una lámina en el borde que se separa en `hilos` hilos, que se adelgazan y se cortan
+// en gotas al caer; de lejos, donde un hilo mide menos de un píxel, queda una cortina pareja. `espuma` > 0 (el ancho de
+// un anillo, en UV.y): la espuma donde esa agua cae.
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_opaque;
 
 uniform vec3 color : source_color = vec3(0.35, 0.55, 0.62);
 uniform float alfa = 0.55;
 uniform float cae = 0.0;
+uniform float hilos = 60.0;
+uniform float largo = 1.0;
+uniform float espuma = 0.0;
 
 varying vec3 wp;
 
@@ -27,12 +32,30 @@ float ruido(vec2 p) {
 }
 
 void fragment() {
-	if (cae > 0.0) {
-		float franja = ruido(vec2(UV.x * 40.0, UV.y * 3.0 - TIME * 4.0 * cae));
-		ALBEDO = vec3(0.85, 0.92, 0.95);
-		ALPHA = (0.25 + 0.45 * franja) * smoothstep(0.0, 0.08, UV.y);
-		ROUGHNESS = 0.1;
-		EMISSION = vec3(0.05);
+	if (espuma > 0.0) {
+		float y = clamp(UV.y / espuma, 0.0, 1.0);
+		float n = ruido(wp.xz * 38.0 + vec2(TIME * 3.1, -TIME * 2.3)) * 0.6 + ruido(wp.xz * 90.0 - TIME * 5.0) * 0.4;
+		ALBEDO = vec3(0.93, 0.96, 0.97);
+		ALPHA = 4.0 * y * (1.0 - y) * smoothstep(0.3, 0.7, n) * 0.85;
+		ROUGHNESS = 0.6;
+	} else if (cae > 0.0) {
+		float u = UV.x * hilos;
+		float id = floor(u);
+		float v = clamp(UV.y / largo, 0.0, 1.0);
+		float r1 = hash(vec2(id, 1.7));
+		float f = fract(u) - 0.5 + 0.12 * sin(v * 7.0 + r1 * 6.28 + TIME * 2.0);
+		float ancho = mix(0.36, 0.17, v) * (0.6 + 0.8 * r1);  // el hilo se adelgaza al caer
+		float hilo = 1.0 - smoothstep(ancho * 0.5, ancho, abs(f));
+		float gotas = ruido(vec2(id * 3.7, UV.y * 16.0 - TIME * (5.0 + 2.0 * r1) * cae));
+		hilo *= mix(1.0, smoothstep(0.3, 0.55, gotas), smoothstep(0.15, 0.8, v));
+		float lamina = (1.0 - smoothstep(0.0, 0.12, v)) * 0.5;  // sobre el borde del plato, antes de separarse
+		hilo = mix(max(hilo, lamina), 0.4, smoothstep(0.35, 1.2, fwidth(u)));
+		float brillo = ruido(vec2(u * 3.0, UV.y * 30.0 - TIME * 9.0 * cae));
+		ALBEDO = mix(vec3(0.72, 0.84, 0.9), vec3(1.0), brillo);
+		ALPHA = clamp(hilo, 0.0, 1.0) * (0.55 + 0.4 * brillo) * smoothstep(0.0, 0.03, v);
+		ROUGHNESS = 0.08;
+		SPECULAR = 0.6;
+		EMISSION = vec3(0.04);
 	} else {
 		vec2 p = wp.xz;
 		float t = TIME;

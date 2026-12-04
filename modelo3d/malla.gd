@@ -498,8 +498,10 @@ func bloque(p: Vector3, s: Vector3, col: Color, giro := 0.0, col_tapa := Color(0
 
 
 # un sólido de revolución en torno al eje vertical por p: perfil [Vector2(radio, altura), ...] de abajo arriba,
-# k lados, normales suaves; uv: (vuelta, largo del perfil). col puede ser un Color o un Callable(i_perfil) -> Color
-func torno(p: Vector3, perfil: Array, k: int, col: Variant, a0 := 0.0, suave := true) -> void:
+# k lados, normales suaves; uv: (vuelta, largo del perfil). col puede ser un Color o un Callable(i_perfil) -> Color.
+# suave = false: una cara plana por lado y por tramo del perfil (un octágono); con vuelta, las aristas del perfil quedan
+# vivas pero la vuelta es lisa (un tazón redondo con su moldura)
+func torno(p: Vector3, perfil: Array, k: int, col: Variant, a0 := 0.0, suave := true, vuelta := false) -> void:
 	var largo := [0.0]
 	for i in range(1, perfil.size()):
 		largo.append(largo[i - 1] + (perfil[i] - perfil[i - 1]).length())
@@ -526,7 +528,7 @@ func torno(p: Vector3, perfil: Array, k: int, col: Variant, a0 := 0.0, suave := 
 			var nr := Vector2(dr.y, -dr.x).normalized()
 			var n0 := (e0 * nr.x + Vector3.UP * nr.y).normalized()
 			var n1 := (e1 * nr.x + Vector3.UP * nr.y).normalized()
-			if not suave:
+			if not suave and not vuelta:
 				var em := Vector3(cos(tm), 0, sin(tm))
 				n0 = (em * nr.x + Vector3.UP * nr.y).normalized()
 				n1 = n0

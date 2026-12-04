@@ -31,8 +31,9 @@ void fragment() {
 	vec3 col = mix(verde_a, verde_b, smoothstep(0.3, 0.75, n));
 	col = mix(col, seco, smoothstep(0.62, 0.9, ruido(p * 0.13 + 7.0)) * 0.35);
 	float fw = length(fwidth(p * 40.0));
-	float grano = mix(hash(floor(p * 40.0)), 0.5, smoothstep(0.3, 1.5, fw));
-	col *= 0.94 + 0.12 * grano;
+	// el grano, sin cuadros: a ras de suelo los de 2,5 cm se veían como un tablero
+	float grano = mix(ruido(p * 55.0) * 0.55 + ruido(p * 150.0 + 3.7) * 0.45, 0.5, smoothstep(0.3, 1.5, fw));
+	col *= 0.9 + 0.2 * grano;
 	ALBEDO = col * COLOR.rgb;
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.2;

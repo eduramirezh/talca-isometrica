@@ -57,6 +57,10 @@ func _ready() -> void:
 	# terreno, cuando arma el suyo: mundo.gd solido())
 	while not solido(desde.x, desde.y):
 		await get_tree().physics_frame
+	# un paso de física más: la colisión de un modelo de cerca recién armado (las baldosas de la plaza, 30 cm sobre el
+	# terreno del mapa) no está en el espacio hasta el paso siguiente, y el rayo daba en el terreno de abajo: con
+	# --alto 0.2 la cámara quedaba bajo las baldosas (modelo3d.md, trampa «La colisión de un modelo recién armado…»)
+	await get_tree().physics_frame
 	punto.y = suelo(punto.x, punto.z).y + Args.num("--alto", 1.7)
 	# sobre el agua, los ojos van sobre su superficie (como desde un bote), salvo con --alto: a A m sobre el fondo,
 	# también bajo el agua

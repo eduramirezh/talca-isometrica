@@ -8,6 +8,7 @@ extends RefCounted
 const Malla := preload("res://malla.gd")
 const Mat := preload("res://materiales.gd")
 const Tx := preload("res://modelos/plaza/texturas.gd")
+const Estatua := preload("res://modelos/plaza/estatua.gd")
 
 var p  # plaza.gd (sin tipo: plaza.gd la carga a ella; sus campos se leen por nombre)
 var rng := RandomNumberGenerator.new()
@@ -95,7 +96,7 @@ func quiosco(c2: Vector2) -> void:
 	var H := 3.0                               # de piso a cornisa
 	for v in cols:
 		fe.torno(Malla.P(v.x, v.y, D), [Vector2(0.15, 0), Vector2(0.15, 0.08), Vector2(0.1, 0.16), Vector2(0.08, 0.3), Vector2(0.075, 2.7),
-			Vector2(0.1, 2.78), Vector2(0.15, 2.9), Vector2(0.16, 3.0), Vector2(0.0, 3.0)], 10, HIERRO)
+			Vector2(0.1, 2.78), Vector2(0.15, 2.9), Vector2(0.16, 3.0), Vector2(0.0, 3.0)], 14, HIERRO)
 		var cil := CylinderShape3D.new()
 		cil.radius = 0.12
 		cil.height = H
@@ -118,7 +119,7 @@ func quiosco(c2: Vector2) -> void:
 				[Vector2(0, 1), Vector2(2.4, 1), Vector2(2.4, 0), Vector2(0, 0)])
 			p.colision.quad(Malla.P(a.x, a.y, D), Malla.P(b.x, b.y, D), Malla.P(b.x, b.y, D + 1.0), Malla.P(a.x, a.y, D + 1.0), Color.WHITE, nn)
 			# pasamanos
-			fe.tubo(Malla.P(a.x, a.y, D + 0.97), Malla.P(b.x, b.y, D + 0.97), 0.035, 0.035, 6, HIERRO, HIERRO)
+			fe.tubo(Malla.P(a.x, a.y, D + 0.97), Malla.P(b.x, b.y, D + 0.97), 0.035, 0.035, 8, HIERRO, HIERRO)
 		arcos.quad(Malla.P(a2.x, a2.y, D + 2.2), Malla.P(b2.x, b2.y, D + 2.2), Malla.P(b2.x, b2.y, D + 2.95), Malla.P(a2.x, a2.y, D + 2.95), Color.WHITE, nn,
 			[Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)])
 		var fa := c2 + (a - c2) * 1.04
@@ -174,22 +175,30 @@ func quiosco(c2: Vector2) -> void:
 		var t := TAU * k / 48
 		var b := C + Vector3(cos(t) * 3.9, 3.8, sin(t) * 3.9)
 		fe.tubo(b, b + Vector3.UP * 0.22, 0.015, 0.004, 3, HIERRO, HIERRO)
-	# las barandas de la escalera: un paño calado que sigue los peldaños, pasamanos y un pilar con remate abajo
-	# (aproximado: las fotos de 2013 y 2014 no las muestran de cerca)
+	# las barandas de la escalera: un paño calado sobre la línea de las narices de los peldaños (5 cm sobre ellas: con
+	# la pendiente de antes se hundía 12 cm en los de arriba y su riel asomaba en trozos entre ellos), un pie de fierro
+	# a cada peldaño, pasamanos y un pilar con remate abajo (aproximado: las fotos de 2013 y 2014 no las muestran de
+	# cerca)
 	var x0 := c2.x + xf - 0.05
 	for s in [-1.0, 1.0]:
 		var yb: float = c2.y + s * 1.42
-		var lo := Malla.P(x0 + 1.75, yb, PAV + 0.27)   # sobre el primer peldaño
-		var hi := Malla.P(x0 + 0.1, yb, D + 0.02)      # en la cornisa del basamento
+		var lo := Malla.P(x0 + 1.75, yb, PAV + 0.4)    # sobre el primer peldaño
+		var hi := Malla.P(x0 + 0.1, yb, D + 0.21)      # sobre el piso del quiosco
 		var nn := Vector3(0, 0, -s)
 		var largo := lo.distance_to(hi)
 		baranda.quad(lo, hi, hi + Vector3.UP * 0.82, lo + Vector3.UP * 0.82, Color.WHITE, nn,
 			[Vector2(0, 1), Vector2(largo / 1.2, 1), Vector2(largo / 1.2, 0), Vector2(0, 0)])
-		fe.tubo(lo + Vector3.UP * 0.85, hi + Vector3(-0.12, 0.85, 0), 0.03, 0.03, 6, HIERRO, HIERRO)
-		fe.tubo(lo + Vector3.UP * 0.02, hi + Vector3.UP * 0.02, 0.025, 0.025, 4, HIERRO, HIERRO)
-		fe.torno(lo + Vector3(0.12, -0.04, 0), [Vector2(0.07, 0), Vector2(0.07, 0.12), Vector2(0.045, 0.2), Vector2(0.04, 0.85),
-			Vector2(0.07, 0.9), Vector2(0.07, 0.96), Vector2(0.03, 1.02), Vector2(0.06, 1.08), Vector2(0.0, 1.15)], 8, HIERRO)
-		p.colision.quad(lo + Vector3.DOWN * 0.1, hi, hi + Vector3.UP * 0.9, lo + Vector3.UP * 0.9, Color.WHITE, nn)
+		fe.tubo(lo + Vector3.UP * 0.85, hi + Vector3(-0.12, 0.85, 0), 0.03, 0.03, 8, HIERRO, HIERRO)
+		fe.tubo(lo + Vector3.UP * 0.02, hi + Vector3.UP * 0.02, 0.022, 0.022, 6, HIERRO, HIERRO)
+		for i in 7:
+			var xp := x0 + 0.24 if i == 6 else x0 + (6 - i) * 0.32 - 0.09  # el último, sobre el piso
+			var pie := Malla.P(xp, yb, PAV + minf((i + 1) * 0.225, 1.35) - 0.01)
+			var arriba := lo.lerp(hi, (x0 + 1.75 - xp) / 1.65) + Vector3.UP * 0.02
+			if arriba.y - pie.y > 0.03:
+				fe.tubo(pie, arriba, 0.013, 0.013, 5, HIERRO, HIERRO)
+		fe.torno(lo + Vector3(0.12, -0.17, 0), [Vector2(0.07, 0), Vector2(0.07, 0.12), Vector2(0.045, 0.2), Vector2(0.04, 0.98),
+			Vector2(0.07, 1.03), Vector2(0.07, 1.09), Vector2(0.03, 1.15), Vector2(0.06, 1.21), Vector2(0.0, 1.28)], 12, HIERRO)
+		p.colision.quad(lo + Vector3.DOWN * 0.23, hi + Vector3.DOWN * 0.19, hi + Vector3.UP * 0.9, lo + Vector3.UP * 0.9, Color.WHITE, nn)
 	p.instancia(fe.malla(m_hierro))
 	p.instancia(baranda.malla(Mat.textura(Tx.filigrana())))
 	p.instancia(arcos.malla(Mat.textura(Tx.arco())))
@@ -299,11 +308,9 @@ func pileta_central(c2: Vector2) -> void:
 			men.torno(b + Vector3(cos(t) * pl_[0], pl_[1] - 0.05, sin(t) * pl_[0]), [Vector2(0.0, 0.0), Vector2(0.05, 0.02),
 				Vector2(0.05, 0.06), Vector2(0.0, 0.09)], 5, VERDE_PILETA)
 	p.instancia(men.malla(m_hierro))
-	# el agua que rebalsa de cada plato: dos cortinas (el sombreador de agua con `cae`). Licencia, como el agua.
-	var cort := Malla.new()
-	cortina(cort, b, 1.03, 1.62, 0.55 - 0.75, 0.16)
-	cortina(cort, b, 0.58, 2.66, 1.6, 0.06)
-	p.instancia(cort.malla(Mat.plaza("agua", {"cae": 1.0})), Transform3D.IDENTITY, false)
+	# el agua que rebalsa de cada plato, en hilos, y la espuma donde cae. Licencia, como el agua.
+	cortina(b, 1.03, 1.62, 0.55 - 0.75, 0.16)
+	cortina(b, 0.58, 2.66, 1.6, 0.06)
 
 
 # un tazón redondo de piedra con el interior azul y agua: borde de alto h y grueso g, con una moldura volada arriba
@@ -315,23 +322,35 @@ func tazon(C: Vector3, R: float, h: float, g: float) -> void:
 	var cols := [PIEDRA * 0.95, PIEDRA * 0.9, PIEDRA, PIEDRA * 1.08, AZUL, AZUL, AZUL]
 	for i in cols.size():
 		cols[i].a = 1.0
-	m.torno(C, perfil, 48, func(i): return cols[min(i, cols.size() - 1)], 0.0, false)
+	m.torno(C, perfil, 64, func(i): return cols[min(i, cols.size() - 1)], 0.0, false, true)
 	p.instancia(m.malla(Mat.plaza("piedra", {"rugoso": 0.8})))
 	p.colision.torno(C, [Vector2(R + 0.07, -0.03), Vector2(R + 0.07, h), Vector2(R - g, h), Vector2(R - g, 0.2), Vector2(0.0, 0.2)], 16, Color.WHITE)
 	var agua := PackedVector2Array()
-	for k in 40:
-		agua.append(Vector2(C.x, -C.z) + Vector2.from_angle(TAU * k / 40) * (R - g + 0.01))
+	for k in 64:
+		agua.append(Vector2(C.x, -C.z) + Vector2.from_angle(TAU * k / 64) * (R - g + 0.01))
 	var a := Malla.new()
 	a.plano(agua, C.y + h - 0.2, Color.WHITE)
 	p.instancia(a.malla(Mat.plaza("agua")), Transform3D.IDENTITY, false)
 	p.ocupar(Vector2(C.x, -C.z), R + 0.8)
 
 
-# una cortina de agua que cae del borde de un plato: un cono abierto de radio r en y0 (sobre b) hasta y1, abriéndose
-# `abre` m (uv.y = 0 arriba, para que las franjas bajen)
-func cortina(m: Malla, b: Vector3, r: float, y0: float, y1: float, abre: float) -> void:
+# El agua que rebalsa del borde de un plato de radio r (sobre b, a la altura y0) y cae hasta y1 abriéndose `abre` m,
+# como cae de verdad (lo que avanza va con la raíz de lo que baja): hilos que se cortan en gotas (el sombreador de
+# agua con `cae`: uv.y, los metros de caída) y un anillo de espuma donde llegan
+func cortina(b: Vector3, r: float, y0: float, y1: float, abre: float) -> void:
 	var h := y0 - y1
-	m.torno(b, [Vector2(r, y0), Vector2(r + abre * 0.45, y0 - h * 0.35), Vector2(r + abre, y1)], 24, Color.WHITE, 0.0, true)
+	var perfil := []
+	var largo := 0.0
+	for q in [0.0, 0.1, 0.35, 0.65, 1.0]:
+		perfil.append(Vector2(r + abre * sqrt(q), y0 - h * q))
+		if perfil.size() > 1:
+			largo += (perfil[-1] - perfil[-2]).length()
+	var m := Malla.new()
+	m.torno(b, perfil, 48, Color.WHITE, 0.0, true)
+	p.instancia(m.malla(Mat.plaza("agua", {"cae": 1.0, "hilos": round(TAU * r / 0.055), "largo": largo})), Transform3D.IDENTITY, false)
+	var e := Malla.new()
+	e.torno(b, [Vector2(r + abre + 0.17, y1 + 0.012), Vector2(r + abre - 0.17, y1 + 0.012)], 48, Color.WHITE, 0.0, true)
+	p.instancia(e.malla(Mat.plaza("agua", {"espuma": 0.34})), Transform3D.IDENTITY, false)
 
 
 # Las piletas norte y poniente (OSM n11021259067, n3428801896): no hay fotos de ellas. Tazones de 5,2 m pintados de
@@ -351,9 +370,7 @@ func pileta_chica(c2: Vector2, R: float) -> void:
 	var a := Malla.new()
 	a.plano(d, p.PAV + 0.2 + 1.11, Color.WHITE)
 	p.instancia(a.malla(Mat.plaza("agua", {"alfa": 0.7})), Transform3D.IDENTITY, false)
-	var cort := Malla.new()
-	cortina(cort, C + Vector3.UP * 0.2, 0.67, 1.12, 0.2, 0.1)
-	p.instancia(cort.malla(Mat.plaza("agua", {"cae": 1.0})), Transform3D.IDENTITY, false)
+	cortina(C + Vector3.UP * 0.2, 0.67, 1.12, 0.2, 0.1)
 	var cil := CylinderShape3D.new()
 	cil.radius = 0.4
 	cil.height = 1.2
@@ -375,22 +392,14 @@ func spano(c2: Vector2) -> void:
 	var verde := Color(0.24, 0.38, 0.3)
 	var cols := [blanco, verde, verde, Color(0.3, 0.24, 0.18)]
 	m.torno(C, [Vector2(R, -0.03), Vector2(R, 0.3), Vector2(R - 0.22, 0.3), Vector2(R - 0.22, 0.24), Vector2(0.0, 0.24)], 48,
-		func(i): return cols[min(i, 3)], 0.0, false)
+		func(i): return cols[min(i, 3)], 0.0, false, true)
 	p.instancia(m.malla(Mat.plaza("piedra", {"rugoso": 0.85})))
 	p.colision.torno(C, [Vector2(R, -0.03), Vector2(R, 0.3), Vector2(R - 0.22, 0.3), Vector2(R - 0.22, 0.24), Vector2(0.0, 0.24)], 16, Color.WHITE)
-	# reja de aros
-	var rj := Malla.new()
+	# reja de aros (plaza.gd reja_tramo(): de fierro redondo cerca de la cámara)
 	for k in 40:
 		var t0 := TAU * k / 40
 		var t1 := TAU * (k + 1) / 40
-		var a := C + Vector3(cos(t0), 0, sin(t0)) * (R - 0.4)
-		var b := C + Vector3(cos(t1), 0, sin(t1)) * (R - 0.4)
-		var l := a.distance_to(b)
-		rj.quad(a + Vector3.UP * 0.24, b + Vector3.UP * 0.24, b + Vector3.UP * 0.6, a + Vector3.UP * 0.6, Color.WHITE,
-			Vector3(cos((t0 + t1) / 2), 0, sin((t0 + t1) / 2)), [Vector2(k * l / 0.8, 1), Vector2((k + 1) * l / 0.8, 1), Vector2((k + 1) * l / 0.8, 0), Vector2(k * l / 0.8, 0)])
-	var mr := Mat.textura(Tx.reja())
-	mr.albedo_color = Color(1.3, 1.6, 1.4)
-	p.instancia(rj.malla(mr))
+		p.reja_tramo(C + Vector3(cos(t0), 0, sin(t0)) * (R - 0.4) + Vector3.UP * 0.24, C + Vector3(cos(t1), 0, sin(t1)) * (R - 0.4) + Vector3.UP * 0.24)
 	# begonias: tarjetas bajas con flores rojas, rosadas y blancas
 	var fl := Malla.new()
 	var tex := Tx.flores(31, [Color(0.85, 0.15, 0.2), Color(0.95, 0.45, 0.6), Color(0.97, 0.95, 0.93), Color(0.8, 0.1, 0.35)])
@@ -453,134 +462,54 @@ func spano(c2: Vector2) -> void:
 
 
 # Monseñor Manuel Larraín, obispo de Talca de 1939 a 1966 (OSM n11021259030, estatua de 1972–1973; foto de 2005 «Talca
-# plaza armas larrain», del escultor G. Albridi según la firma en la base): de pie, con sotana abotonada, faja, muceta y
-# cruz pectoral, sobre una base de piedra con la firma y una grada. Una figura de 2,2 m hecha de secciones elípticas
-# (loft()): la sotana que se abre hacia el ruedo con los zapatos asomando, la muceta sobre los hombros, las mangas que
-# salen de ella y las manos juntas delante de la cintura, el cuello y la cabeza con nariz, orejas y solideo. Aproximado:
-# la pose de los brazos (la foto la muestra de lejos) y las proporciones; mira hacia el centro de la plaza (la foto no
-# dice hacia dónde).
+# plaza armas larrain»: la ficha, larrain2005): una figura de hormigón gris, a la intemperie, de 2,14 m, sobre un bloque
+# bajo con la firma del escultor («G. AL BRIDI») a la izquierda de su frente, una losa de granito pulido y un dado con
+# la placa sobre una grada. La figura, en plaza/estatua.gd. Mira al norponiente, hacia la esquina de la Catedral, de
+# espaldas al prado y a su palmera, que la foto muestra justo detrás (la ficha: m3d.mira). Aproximado: el dado y la
+# grada (la foto, tomada desde abajo, solo muestra el bloque firmado y el canto de la losa; el alto total, 1,01 m, el
+# de antes) y el texto de la placa.
 func larrain(c2: Vector2) -> void:
 	var PAV: float = p.PAV
-	var gris := Color(0.64, 0.63, 0.6)
-	var m := Malla.new()
+	var gris := Color(0.36, 0.35, 0.32)  # hormigón gris (el color del vértice es lineal: 0,36 se ve ~0,63)
 	var C := Malla.P(c2.x, c2.y, PAV)
-	var ang := atan2(-c2.x, c2.y)  # el frente (+Z local) hacia el centro
+	# +Z local, el frente: `mira` grados a la izquierda del norte, como --girar en el visor
+	var ang := deg_to_rad(float(p.P["larrain"].get("m3d", {}).get("mira", 46.0))) + PI
 	var bs := Basis(Vector3.UP, ang)
 	var L := func(x: float, y: float, z: float) -> Vector3: return C + bs * Vector3(x, y, z)
-	# la grada, el dado con la placa y una cornisa que lo remata
-	m.bloque(L.call(0, 0.15, 0), Vector3(1.8, 0.36, 1.8), gris * 0.85, ang)
-	m.bloque(L.call(0, 0.37, 0), Vector3(1.37, 0.08, 1.02), gris * 0.95, ang)
-	m.bloque(L.call(0, 0.64, 0), Vector3(1.25, 0.5, 0.9), gris, ang)
-	m.bloque(L.call(0, 0.9, 0), Vector3(1.35, 0.06, 1.0), gris * 1.04, ang)
-	var f := Malla.new()
-	var pie := Vector3(0, 0.93, 0)
-	var g1 := gris * 1.03
-	var g2 := gris * 0.94  # lo que va en sombra o es de otra tela: la faja, los zapatos, el solideo
-	g1.a = 1.0
-	g2.a = 1.0
-	f.bloque(pie + Vector3(0, 0.04, 0.02), Vector3(0.78, 0.08, 0.66), gris * 0.9)  # el plinto de la figura
-	pie += Vector3.UP * 0.08
-	# los zapatos, bajo el ruedo
-	for s in [-1.0, 1.0]:
-		f.bloque(pie + Vector3(s * 0.11, 0.05, 0.2), Vector3(0.12, 0.1, 0.24), g2)
-	# la sotana: de [y, rx, rz, dz] (alto, semiejes y avance del centro), del ruedo a los hombros
-	var sotana := [[0.0, 0.31, 0.27, 0.0], [0.08, 0.3, 0.26, 0.0], [0.5, 0.26, 0.21, -0.01], [0.95, 0.22, 0.17, -0.02],
-		[1.12, 0.205, 0.15, -0.02], [1.35, 0.22, 0.155, -0.01], [1.55, 0.23, 0.15, -0.01]]
-	loft(f, pie, sotana, 14, gris)
-	# los botones, por el frente de la sotana hasta la muceta
-	for k in 12:
-		var y := 0.12 + k * 0.105
-		var z := _frente(sotana, y) + 0.012
-		f.bloque(pie + Vector3(0, y, z), Vector3(0.035, 0.035, 0.03), g2)
-	# la faja en la cintura
-	loft(f, pie, [[1.06, 0.215, 0.162, -0.02], [1.08, 0.225, 0.172, -0.02], [1.17, 0.218, 0.165, -0.02], [1.19, 0.205, 0.152, -0.02]], 14, g2)
-	# la muceta: una esclavina corta y redonda sobre los hombros
-	loft(f, pie, [[1.26, 0.3, 0.215, 0.0], [1.3, 0.305, 0.22, 0.0], [1.5, 0.295, 0.2, 0.0], [1.62, 0.265, 0.17, -0.01],
-		[1.7, 0.2, 0.135, -0.01], [1.76, 0.1, 0.09, 0.0], [1.77, 0.0, 0.0, 0.0]], 14, g1)
-	# el cuello y la cabeza (algo adelantada), con el solideo arriba
-	f.tubo(pie + Vector3(0, 1.72, 0.0), pie + Vector3(0, 1.86, 0.015), 0.065, 0.06, 8, gris, gris)
-	loft(f, pie, [[1.83, 0.055, 0.065, 0.025], [1.87, 0.08, 0.095, 0.02], [1.94, 0.093, 0.11, 0.015], [2.02, 0.092, 0.108, 0.01],
-		[2.08, 0.078, 0.092, 0.005], [2.12, 0.05, 0.06, 0.0], [2.135, 0.0, 0.0, 0.0]], 12, g1)
-	loft(f, pie, [[2.075, 0.083, 0.097, 0.003], [2.1, 0.07, 0.083, 0.0], [2.125, 0.04, 0.048, 0.0], [2.14, 0.0, 0.0, 0.0]], 12, g2)
-	f.bloque(pie + Vector3(0, 1.955, 0.12), Vector3(0.034, 0.06, 0.04), gris)               # la nariz
-	f.bloque(pie + Vector3(0, 1.905, 0.105), Vector3(0.06, 0.012, 0.02), g2)                # la boca
-	for s in [-1.0, 1.0]:
-		f.bloque(pie + Vector3(s * 0.095, 1.96, 0.0), Vector3(0.025, 0.06, 0.04), gris)      # las orejas
-		f.bloque(pie + Vector3(s * 0.035, 1.99, 0.105), Vector3(0.035, 0.014, 0.012), g2)    # los ojos (una sombra)
-	# las mangas: salen de bajo la muceta y juntan las manos delante de la cintura
-	for s in [-1.0, 1.0]:
-		var hombro := pie + Vector3(s * 0.25, 1.52, 0.0)
-		var codo := pie + Vector3(s * 0.27, 1.24, 0.04)
-		var puno := pie + Vector3(s * 0.1, 1.17, 0.2)
-		f.tubo(hombro, codo, 0.075, 0.075, 8, gris, gris)
-		f.tubo(codo, puno, 0.075, 0.068, 8, gris, gris)
-		f.tubo(puno, puno + (puno - codo).normalized() * 0.03, 0.068, 0.03, 8, gris, gris)
-	f.bloque(pie + Vector3(0, 1.16, 0.25), Vector3(0.15, 0.1, 0.09), g1)  # las manos juntas
-	# la cruz pectoral, sobre la muceta
-	var zc := 0.2 + 0.018
-	f.bloque(pie + Vector3(0, 1.4, zc), Vector3(0.04, 0.2, 0.03), g2)
-	f.bloque(pie + Vector3(0, 1.44, zc), Vector3(0.13, 0.04, 0.03), g2)
-	var mf := f.malla(Mat.plaza("piedra", {"rugoso": 0.75}))
-	var mb := m.malla(Mat.plaza("piedra", {"sillar": Vector2(0.0, 0.0)}))
-	p.instancia(mb)
-	p.instancia(mf, Transform3D(bs, C))
-	var l := Label3D.new()
-	l.text = "MONS. MANUEL LARRAÍN\nOBISPO DE TALCA\n1939 - 1966\n\"VEN SEÑOR JESÚS\""
-	l.font_size = 36
-	l.pixel_size = 0.0025
-	l.modulate = Color(0.3, 0.3, 0.3)
-	l.outline_size = 0
-	l.shaded = true
-	l.transform = Transform3D(bs, L.call(0, 0.62, 0.456))
-	p.add_child(l)
-	var caja := BoxShape3D.new()
-	caja.size = Vector3(1.8, 3.4, 1.8)
-	p.formas.append([caja, Transform3D(bs, C + Vector3.UP * 1.7)])
+	var m := Malla.new()
+	m.bloque(L.call(0, 0.085, 0), Vector3(1.9, 0.23, 1.3), gris * 0.86, ang)      # la grada
+	m.bloque(L.call(0, 0.46, 0), Vector3(1.5, 0.52, 1.1), gris * 0.97, ang)       # el dado, con la placa
+	m.bloque(L.call(0, 0.8875, 0.02), Vector3(1.0, 0.175, 0.82), gris * 1.06, ang)  # el bloque firmado
+	p.instancia(m.malla(Mat.plaza("piedra", {"rugoso": 0.85, "patina": 0.6})))
+	var losa := Malla.new()
+	losa.bloque(L.call(0, 0.76, 0), Vector3(1.6, 0.08, 1.2), Color(0.13, 0.13, 0.14), ang)  # la losa de granito pulido
+	p.instancia(losa.malla(Mat.plaza("piedra", {"rugoso": 0.35, "moteado": 1.0})))
+	var pie := 1.01  # el alto de los pies sobre las baldosas: la coronilla queda a 3,15 m
+	p.instancia(Estatua.larrain(gris).malla(Mat.plaza("piedra", {"rugoso": 0.8, "patina": 1.0})), Transform3D(bs, C + Vector3.UP * pie))
+	for t in [["MONS. MANUEL LARRAÍN\nOBISPO DE TALCA\n1939 - 1966\n\"VEN SEÑOR JESÚS\"", 36, 0.0025, L.call(0, 0.46, 0.556), Color(0.3, 0.3, 0.3)],
+			["G. AL BRIDI", 32, 0.0016, L.call(-0.3, 0.89, 0.436), Color(0.52, 0.51, 0.49)]]:  # la firma, grabada: apenas más oscura
+		var l := Label3D.new()
+		l.text = t[0]
+		l.font_size = t[1]
+		l.pixel_size = t[2]
+		l.modulate = t[4]
+		l.outline_size = 0
+		l.shaded = true
+		l.transform = Transform3D(bs, t[3])
+		p.add_child(l)
+	# la colisión sigue la forma: la grada, el dado con su losa y el bloque firmado como cajas, el cuerpo como un
+	# cilindro hasta los hombros y la cabeza como otro, hasta la coronilla (una sola caja de 3,4 m pasaba 26 cm sobre
+	# ella y dejaba un metro de aire sólido a cada lado de la figura)
+	for q in [[1.9, -0.03, 0.2, 1.3, 0.0], [1.6, 0.2, 0.8, 1.2, 0.0], [1.0, 0.8, pie, 0.82, 0.02]]:
+		var caja := BoxShape3D.new()
+		caja.size = Vector3(q[0], q[2] - q[1], q[3])
+		p.formas.append([caja, Transform3D(bs, L.call(0, (q[1] + q[2]) / 2, q[4]))])
+	for q in [[0.37, pie, pie + 1.82], [0.125, pie + 1.82, pie + Estatua.ALTO]]:
+		var cil := CylinderShape3D.new()
+		cil.radius = q[0]
+		cil.height = q[2] - q[1]
+		p.formas.append([cil, Transform3D(bs, L.call(0, (q[1] + q[2]) / 2, 0.0))])
 	p.ocupar(c2, 1.4)
-
-
-# un sólido de secciones elípticas en torno a un eje vertical por b (las figuras): secciones [y, rx, rz, dz] de abajo
-# arriba (rx a lo ancho, rz de frente, dz el avance del centro hacia +Z), k lados, normales suaves
-static func loft(m: Malla, b: Vector3, secciones: Array, k: int, col: Color) -> void:
-	var anillo := func(s: Array, t: float) -> Vector3:
-		return b + Vector3(cos(t) * s[1], s[0], s[3] + sin(t) * s[2])
-	for i in secciones.size() - 1:
-		var s0: Array = secciones[i]
-		var s1: Array = secciones[i + 1]
-		for j in k:
-			var t0 := TAU * j / k
-			var t1 := TAU * (j + 1) / k
-			var a: Vector3 = anillo.call(s0, t0)
-			var bb: Vector3 = anillo.call(s0, t1)
-			var d: Vector3 = anillo.call(s1, t1)
-			var e: Vector3 = anillo.call(s1, t0)
-			var n0 := _normal_elipse(s0, s1, t0)
-			var n1 := _normal_elipse(s0, s1, t1)
-			if (a - bb).length() > 1e-6:
-				m.tri_n(a, bb, d, n0, n1, n1, col, col, col)
-			if (d - e).length() > 1e-6:
-				m.tri_n(a, d, e, n0, n1, n0, col, col, col)
-
-
-static func _normal_elipse(s0: Array, s1: Array, t: float) -> Vector3:
-	var rx := maxf((s0[1] + s1[1]) / 2, 1e-3)
-	var rz := maxf((s0[2] + s1[2]) / 2, 1e-3)
-	var h := Vector3(cos(t) / rx, 0, sin(t) / rz).normalized()
-	var dr: float = (s0[1] - s1[1] + s0[2] - s1[2]) / 2  # cuánto se cierra subiendo
-	var dy := maxf(s1[0] - s0[0], 1e-3)
-	return (h * dy + Vector3.UP * dr).normalized()
-
-
-# el frente (z) de una sección de la sotana a la altura y, interpolado
-static func _frente(secciones: Array, y: float) -> float:
-	for i in secciones.size() - 1:
-		var s0: Array = secciones[i]
-		var s1: Array = secciones[i + 1]
-		if y <= s1[0]:
-			var t: float = (y - s0[0]) / maxf(s1[0] - s0[0], 1e-4)
-			return lerpf(s0[2] + s0[3], s1[2] + s1[3], t)
-	var u: Array = secciones[-1]
-	return u[2] + u[3]
 
 
 # ---- faroles, escaños y basureros ----
