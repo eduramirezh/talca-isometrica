@@ -22,6 +22,7 @@ Este archivo se carga en cada sesión y es corto a propósito: lo que vale para 
 | [`modelo3d-rio.md`](.claude/rules/modelo3d-rio.md) | El Río Claro de cerca en 3D y el agua (tramo_rio_claro.gd, agua.gd) | `modelo3d/agua.gd`, `modelo3d/modelos/tramo_rio_claro.gd`, `modelo3d/modelos/parque_rio_claro.gd` y 5 más |
 | [`video3d.md`](.claude/rules/video3d.md) | El video de la maqueta en 3D (tools/video3d.py) | `tools/video3d.py`, `config/video3d.json`, `modelo3d/recorrido.gd` |
 | [`herramientas.md`](.claude/rules/herramientas.md) | Las herramientas de tools/ (Playwright, rendimiento) | `tools/**` |
+| [`transito.md`](.claude/rules/transito.md) | Los estudios de tránsito de una esquina (transito/: SUMO y HCM) | `transito/**`, `requirements-transito.txt` |
 
 Además:
 
@@ -151,3 +152,4 @@ Las demás están en su regla, que se carga al tocar los archivos de su tema. Su
 - **`modelo3d-rio.md`**: «El agua de las teselas no es plana» · «`Malla.construir()` no lleva UV» · «Un entrante del agua deja la orilla sin suelo de teselas» · «Los modelos de la ribera esperan al río» · «El agua no tiene colisión»
 - **`video3d.md`**: «Una toma que se mueve carga su camino antes» · «Godot no dibuja una ventana tapada»
 - **`herramientas.md`**: «Navegadores sin GPU» · «Rotar en `--js`» · «`__look` no limita el zoom» · «Los enlaces a la copia principal son rutas absolutas»
+- **`transito.md`**: «Sin conteos, los volúmenes son supuestos» · «El PARE de SUMO es demasiado cauto» · «Las incorporaciones de SUMO no miran jmTimegapMinor» · «Calibrar con tau cambia también la calle principal» · «La capacidad se cuenta por llegada» · «Una rotonda chica se atasca» · «El HCM y SUMO no miden la misma demora» · «El HCM se dispara cerca de capacidad cero» · «Las clases de emisión son de HBEFA3»

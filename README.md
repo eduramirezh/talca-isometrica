@@ -200,6 +200,7 @@ modelo3d/args.gd, fps.gd, glb.gd   las banderas de la línea de comandos (más l
 tools/check.py           revisión rápida del repo (make check), con las trampas de config/ y data/ que se pueden comprobar; .githooks/pre-commit la corre antes de cada commit (make hooks)
 tools/datadiff.py        qué cambió en los data/*.json (de una línea): claves, tamaños y elementos distintos contra HEAD u otra versión
 tests/                   pruebas del pipeline que corre make check (test_pipeline.py: huellas en Python y en la plantilla, geometría, línea de comandos; test_preparar.py: tools/preparar.sh rehace los enlaces rotos de un worktree) y golden.py (make golden: la salida de cada comando del pipeline, antes y después de un cambio)
+transito/                estudios de tránsito de una esquina, fuera de la maqueta: esquinas/<id>.json (la esquina), sim/ (SUMO calibrado contra el HCM 6, y el HCM), resultados/ e informes/ (2 Norte con 34 Oriente: PARE o rotonda); requirements-transito.txt
 docs/                    metodología, fuentes, investigación de proyectos similares
 ```
 
@@ -219,8 +220,9 @@ Los cambios de código o de datos se reciben como pull request en GitHub. Antes 
 - [docs/PLAN-SITIO.md](docs/PLAN-SITIO.md): el sitio sin las restricciones del artifact de Claude: datos aparte y three.js propio (hechos); empaquetador, Worker, primera vista generada al armar, three.js nuevo y relieve más fino.
 - [docs/PLAN-COMUNAS.md](docs/PLAN-COMUNAS.md): qué de Talca está fijo en el código y un plan para hacer la maqueta de otra comuna (Curicó como prueba).
 - [CLAUDE.md](CLAUDE.md): guía para seguir trabajando con Claude Code. Corta, porque se carga en cada sesión: lo que vale para todo el repo, la arquitectura en una tabla y el índice de las trampas conocidas.
-- [.claude/rules/](.claude/rules/): el detalle de la guía, un archivo por tema (la generación, los hitos, la ciudad, los edificios, los usos de suelo, ríos y vías, el pipeline, la página, la maqueta en 3D, las herramientas), con sus comandos y sus trampas. Claude Code carga cada uno al tocar los archivos de su `paths:`; para una persona, son la referencia de cada parte.
+- [.claude/rules/](.claude/rules/): el detalle de la guía, un archivo por tema (la generación, los hitos, la ciudad, los edificios, los usos de suelo, ríos y vías, el pipeline, la página, la maqueta en 3D, las herramientas, los estudios de tránsito), con sus comandos y sus trampas. Claude Code carga cada uno al tocar los archivos de su `paths:`; para una persona, son la referencia de cada parte.
 - [.claude/skills/modelar-hito/](.claude/skills/modelar-hito/SKILL.md): el procedimiento para modelar un hito, paso a paso (`/modelar-hito` en Claude Code).
+- [transito/README.md](transito/README.md): los estudios de tránsito de una esquina (¿rotonda o PARE?), con SUMO y el HCM 6; el primero, 2 Norte con 34 Oriente.
 - [docs/PENDIENTES.md](docs/PENDIENTES.md): ideas pendientes, con lo medido y lo probado.
 - [CHANGELOG.md](CHANGELOG.md): cambios.
 

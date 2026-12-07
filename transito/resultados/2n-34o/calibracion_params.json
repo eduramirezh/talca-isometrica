@@ -1,0 +1,13 @@
+{
+ "pare": {
+  "impatience": 0.3,
+  "jmStopSignWait": 0.5,
+  "jmTimegapMinor": 2.0
+ },
+ "minirot": {
+  "impatience": 0.6
+ },
+ "rotonda": {
+  "impatience": 0.3
+ }
+}

@@ -26,7 +26,8 @@ updates:
       - dependency-name: three
 
   - package-ecosystem: pip
-    directory: "/"           # requirements.txt (Pillow, Playwright) y requirements-geo.txt (tools/ml_buildings.py, sentinel.py)
+    directory: "/"           # requirements.txt (Pillow, Playwright), requirements-geo.txt (tools/ml_buildings.py, sentinel.py) y
+                             # requirements-transito.txt (SUMO: al subirlo, recalibre; .claude/rules/transito.md)
     schedule:
       interval: weekly
       day: monday

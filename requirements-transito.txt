@@ -1,0 +1,8 @@
+# Los estudios de tránsito de transito/ (SUMO y su análisis), fuera de requirements.txt porque son pesados (~150 MB)
+# y se usan poco: uv venv transito/.venv && uv pip install --python transito/.venv/bin/python -r requirements-transito.txt
+# Versiones fijas (==), que Dependabot sube con un PR (.github/dependabot.yml). SUMO, sumolib y traci van juntos: un
+# cambio de versión de SUMO puede mover los resultados, así que al subirlo se recalibra (transito/sim/calibrate.py).
+eclipse-sumo==1.29.0
+sumolib==1.29.0
+traci==1.29.0
+numpy==2.5.5   # la misma que requirements-geo.txt (tools/check.py lo revisa)

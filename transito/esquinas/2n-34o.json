@@ -1,0 +1,47 @@
+{
+  "nombre": "2 Norte con 34 Oriente",
+  "osm_nodo": 535765100,
+  "lat": -35.433349,
+  "lon": -71.621475,
+  "fecha": "2026-12-07",
+  "control_actual": "PARE en las dos ramas de 34 Oriente; 2 Norte con preferencia",
+  "ramas": {
+    "N": {"rumbo": 24.2, "calle": "34 Oriente", "nombre": "34 Oriente desde el norte", "osm": "vía 42828140, residential, 1 pista por sentido"},
+    "E": {"rumbo": 110.1, "calle": "2 Norte", "nombre": "2 Norte desde el oriente", "osm": "vía 70650364, secondary, 1 pista por sentido, 50 km/h"},
+    "S": {"rumbo": 202.1, "calle": "34 Oriente", "nombre": "34 Oriente desde el sur", "osm": "vía 993549784, tertiary, 1 pista por sentido, 50 km/h, con bandejón"},
+    "W": {"rumbo": 289.9, "calle": "2 Norte", "nombre": "2 Norte desde el poniente", "osm": "vías 1447904855 y 1072476983, secondary, 1 pista por sentido, 50 km/h"}
+  },
+  "principal": ["W", "E"],
+  "secundaria": ["S", "N"],
+  "velocidad_kmh": 50,
+  "largo_rama_m": 400,
+  "rotondas": {
+    "minirot": {"nombre": "Minirrotonda", "R": 7.0, "ancho": 4.5, "vel_kmh": 20, "icd": 19},
+    "rotonda": {"nombre": "Rotonda compacta", "R": 11.0, "ancho": 5.0, "vel_kmh": 27, "icd": 28}
+  },
+  "pesados": 0.05,
+  "giros": {
+    "W": {"R": 0.15, "T": 0.75, "L": 0.10},
+    "E": {"R": 0.10, "T": 0.75, "L": 0.15},
+    "S": {"R": 0.25, "T": 0.25, "L": 0.50},
+    "N": {"R": 0.30, "T": 0.45, "L": 0.25}
+  },
+  "escenarios": {
+    "valle": {"label": "Valle (mediodía)", "vol": {"W": 400, "E": 400, "S": 80, "N": 60}},
+    "manana": {"label": "Punta mañana (7:30–8:30)", "vol": {"W": 450, "E": 750, "S": 120, "N": 100}},
+    "tarde": {"label": "Punta tarde (18:00–19:00)", "vol": {"W": 750, "E": 550, "S": 150, "N": 90}},
+    "tarde20": {"label": "Punta tarde +20 % (crecimiento)", "vol": {"W": 900, "E": 660, "S": 180, "N": 108}}
+  },
+  "barrido": {
+    "principal": [400, 600, 800, 1000, 1200, 1400, 1600, 1800],
+    "secundaria": [50, 100, 150, 200, 250, 300, 400, 500, 600, 800],
+    "reparto": {"W": 0.59, "E": 0.41, "S": 0.64, "N": 0.36}
+  },
+  "animacion": {"escenario": "tarde", "semilla": 3, "desde_s": 1500, "ventana_s": 180, "recorte_m": 140},
+  "notas": [
+    "Sin conteos: los volúmenes son supuestos. Edu (que conoce la esquina) dice que 2 Norte lleva en general mucho más que 34 Oriente; se usó una razón de 5 a 6 (la primera versión usaba 3).",
+    "Giros: 34 Oriente desde el sur dobla sobre todo a la izquierda (al centro); 2 Norte dobla hacia 34 Oriente sur, donde está el campus San Miguel de la UCM (el «Casino UCM» de OSM queda a 140 m).",
+    "La imagen satelital muestra 34 Oriente sur con bandejón y árboles, un estacionamiento grande en la esquina sureste y unos 20 m de calzada en el cruce.",
+    "OSM tiene una rotonda en 34 Oriente unos 170 m al nororiente (vía 54670635) y cruces peatonales sin semáforo junto a la esquina (nodos 5614491292, 5673909397, 9836739923)."
+  ]
+}

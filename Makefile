@@ -59,7 +59,7 @@ build:                        ## -> dist/: index.html, assets/ (el script, three
 
 check: build                  ## revisión rápida (~1 s): JSON, marcadores, hitos, node --check, los archivos que pide la página, trampas de config/ y data/, las pruebas de tests/ y que todo el Python compile; la corre el hook de pre-commit
 	$(PY) tools/check.py
-	$(PY) -m compileall -q pipeline tools tests
+	$(PY) -m compileall -q pipeline tools tests transito/sim
 	$(PY) -m unittest discover -s tests -q
 
 golden:                       ## las salidas de los comandos del pipeline contra una referencia (antes de refactorizar: make golden REF=shots/golden-ref SAVE=1; ~5 min)

@@ -9,3 +9,6 @@ __pycache__/
 .DS_Store
 .claude/worktrees/
 dist/
+/transito/.venv/
+/transito/redes/
+/transito/tmp/

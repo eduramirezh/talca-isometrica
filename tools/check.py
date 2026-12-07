@@ -239,7 +239,7 @@ def layer_heights(fail):
 # `paths:`). Progressive disclosure only holds while the root stays short and the rules stay findable.
 GUIDE_MAX = 30_000      # CLAUDE.md: loaded in every session, with ~/CLAUDE.md (Claude Code warns past 150k together)
 RULE_MAX = 24_000       # a rule: loaded on demand, cut past 40k with a 200k context window
-CITE_DIRS = ('src', 'modelo3d', 'pipeline', 'tools', 'tests', 'docs', '.claude')
+CITE_DIRS = ('src', 'modelo3d', 'pipeline', 'tools', 'tests', 'docs', '.claude', 'transito')
 GUILL = r'«((?:[^«»]|«[^«»]*»)+)»'   # «…», with one nested «…» (the trap «Manzanas «sin información»»)
 
 def _norm(s):
@@ -283,7 +283,7 @@ def guide(fail):
         titles[_norm(m)] = 'CLAUDE.md'
     files = [ROOT / 'README.md', root] + [p for d in CITE_DIRS for p in sorted((ROOT / d).rglob('*'))
              if p.is_file() and p.suffix in ('.md', '.py', '.js', '.gd', '.sh', '')
-             and not {'node_modules', 'worktrees'} & set(p.relative_to(ROOT).parts)]
+             and not {'node_modules', 'worktrees', '.venv'} & set(p.relative_to(ROOT).parts)]
     for p in files:
         try: t = p.read_text()
         except (UnicodeDecodeError, OSError): continue

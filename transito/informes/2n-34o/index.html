@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rotonda 2 Norte–34 Oriente</title>
+<meta name="claude:search" content="Estudio de tráfico simulado de una esquina urbana de Talca, Chile: compara los discos PARE actuales con una minirrotonda y una rotonda compacta. Muestra la simulación animada lado a lado, un mapa de calor de cuándo conviene cada solución según el volumen de cada calle, una calculadora para ingresar conteos propios con el método HCM, y la evidencia de seguridad vial. Parecido a un informe de ingeniería de tránsito o estudio de impacto vial.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a traffic engineer's intersection study, newspaper-graphics standard
+   IDEA a municipal "estudio de tránsito" plate: asphalt, road markings, PARE red vs roundabout-sign blue
+   PICTURE the three layouts side by side, same cars arriving, simulated live from SUMO traces
+   COLOUR asphalt band #1f2226, white ground, PARE red #d7262e, rotonda blue #1658b8, marking yellow #f2c230
+   TYPE Overpass (highway-sign lettering) 800 for titles and figures, 400/600 text
+   LAYOUT laptop: title + figures across the top, three square panels beneath; phone: stack title, panels, figures */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#15181c,#eceae4);--mute:light-dark(#5b6068,#a3a7ad);--rule:light-dark(#dcdcd8,#2c3036);--panel:light-dark(#f4f4f1,#1a1d21);--asph:#1f2226;--red:#d7262e;--blue:light-dark(#1658b8,#4b8ae6);--yel:#f2c230;--neu:light-dark(#f1f0ec,#24272c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.2vw,48px)}
+h2{font-size:clamp(24px,2.8vw,32px);margin-bottom:10px}
+h3{font-size:18px;margin:18px 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+a{color:var(--blue)}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--asph);color:#f4f2ec}
+.top a{color:#9cc2ff}
+.lede{font-size:17px;color:#d4d2cc;margin-top:12px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:2px;margin:22px 0;background:#3a3e44;border:1px solid #3a3e44}
+.fg{background:var(--asph);padding:12px 14px}
+.fg b{display:block;font-size:clamp(24px,2.6vw,32px);font-weight:800;line-height:1.1;white-space:nowrap}
+.fg>span{font-size:14px;color:#b9b7b1}
+.r{color:#ff6b62}.bl{color:#7fb0ff}.y{color:var(--yel)}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.pn{display:flex;flex-direction:column;gap:6px}
+.pn header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.pn h3{margin:0;font-size:18px}
+.tag{font-size:13px;padding:2px 8px;border-radius:3px;font-weight:600;white-space:nowrap}
+.tr{background:var(--red);color:#fff}.tb{background:#1658b8;color:#fff}
+.cv{position:relative;aspect-ratio:1;background:#30353a;border-radius:4px;overflow:hidden}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%}
+.cv .ov{position:absolute;left:8px;top:8px;font-size:14px;background:rgba(20,22,25,.82);padding:3px 8px;border-radius:3px;white-space:nowrap}
+.pn .st{font-size:14px;color:#c9c7c1}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+button,.seg label{font:600 15px Overpass,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:4px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer}
+.top button{background:#2c3036;color:#f4f2ec;border-color:#4a4f56}
+button:focus-visible,input:focus-visible,.seg input:focus-visible+span{outline:3px solid var(--yel);outline-offset:2px}
+input[type=range]{flex:1 1 200px;accent-color:var(--yel);height:44px}
+.clock{font-weight:800;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:14px;color:var(--mute)}
+.top .note{color:#a9a7a1}
+.seg{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
+.seg label{display:inline-flex;align-items:center;gap:6px}
+.seg input{accent-color:var(--blue);width:18px;height:18px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+.fig{position:relative;min-height:360px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Overpass,system-ui,sans-serif}
+.legend{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-top:8px;flex-wrap:wrap}
+.ramp{width:180px;height:12px;border-radius:2px;background:linear-gradient(90deg,var(--blue),var(--neu),var(--red))}
+.alt{background:var(--panel)}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(18px,3vw,40px);align-items:start}
+.inp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.inp label{font-size:14px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+input[type=number]{font:16px Overpass,system-ui,sans-serif;padding:10px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink);width:100%}
+.res{font-size:clamp(20px,2.2vw,26px);font-weight:800;line-height:1.2;margin:0 0 12px}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.turns{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:6px;align-items:center;margin-top:8px;font-size:14px}
+.turns input{padding:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{font-weight:600;color:var(--mute);vertical-align:bottom}
+td.p{color:var(--red);font-weight:600}td.b{color:var(--blue);font-weight:600}
+.cols3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:clamp(18px,3vw,36px)}
+.conf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.conf figure{margin:0}
+.conf svg{width:100%;height:auto;display:block}
+.conf figcaption{font-size:14px;color:var(--mute);text-align:center}
+.big{font-size:clamp(34px,4vw,48px);font-weight:800;line-height:1}
+.cal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.cal .fig{min-height:180px}
+ul{padding-left:20px;margin:0 0 12px}li{margin-bottom:6px;max-width:70ch}
+.toc{display:flex;gap:18px;overflow-x:auto;font-size:15px;padding-bottom:4px;margin-top:18px}
+.toc a{flex:none;color:#cfd6e0}
+code{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:860px){.grid2,.calc{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.inp{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<section class="band top">
+ <div class="wrap">
+  <h1>En hora punta, el PARE de 34 Oriente se satura; una rotonda lo resuelve</h1>
+  <p class="lede">Simulación de la esquina de 2 Norte con 34 Oriente, en Talca, con los discos PARE actuales, una minirrotonda y una rotonda compacta. No hay conteos públicos de esta esquina, así que el tráfico es supuesto: 2 Norte lleva mucho más que 34 Oriente (unas 5 a 6 veces), y se probó un rango amplio. Justamente eso satura el PARE: con unos 1.200 veh/h en 2 Norte no quedan brechas, y bastan 100 a 200 veh/h en 34 Oriente para que la espera pase de segundos a minutos. En la rotonda nadie espera mucho; quien va por 2 Norte pierde de 0 a 15 s según el método, y con 2 Norte muy cargado también gana.</p>
+  <div class="figs" id="figs"><div class="fg"><b>…</b><span>cargando resultados</span></div></div>
+  <div class="panels" id="panels"></div>
+  <div class="ctl">
+   <button id="play" aria-pressed="true">Pausa</button>
+   <button id="spd">Velocidad 2×</button>
+   <input type="range" id="scrub" min="0" max="360" value="0" aria-label="Momento de la simulación">
+   <span class="clock" id="clock">18:25:00</span>
+  </div>
+  <p class="note" id="animnote">Punta de la tarde supuesta, los mismos autos llegan a las tres esquinas (SUMO, 3 minutos). Rojo: detenido. Amarillo: bus o camión. 2 Norte va de izquierda a derecha; el norte está arriba, girado 20°.</p>
+  <nav class="toc" aria-label="Secciones"><a href="#cuando">Cuándo conviene</a><a href="#calc">Con tus conteos</a><a href="#escenarios">Escenarios</a><a href="#seguridad">Seguridad</a><a href="#construir">Qué haría falta</a><a href="#metodo">Método y datos</a></nav>
+ </div>
+</section>
+
+<section class="band" id="cuando">
+ <div class="wrap grid2">
+  <div>
+   <h2 id="heatTitle">La rotonda gana en casi todo el mapa; el PARE solo empata con poco tráfico</h2>
+   <div class="seg" role="group" aria-label="Fuente">
+    <label><input type="radio" name="src" value="sumo" checked><span>Simulación SUMO</span></label>
+    <label><input type="radio" name="src" value="hcm"><span>Método HCM 6</span></label>
+   </div>
+   <div class="seg" role="group" aria-label="Diseño" style="margin-top:6px">
+    <label><input type="radio" name="rb" value="rotonda" checked><span>Rotonda Ø28 m</span></label>
+    <label><input type="radio" name="rb" value="minirot"><span>Minirrotonda Ø19 m</span></label>
+   </div>
+   <div class="seg" role="group" aria-label="Quién" style="margin-top:6px">
+    <label><input type="radio" name="met" value="delay" checked><span>Todos</span></label>
+    <label><input type="radio" name="met" value="delay_minor"><span>34 Oriente</span></label>
+    <label><input type="radio" name="met" value="delay_major"><span>2 Norte</span></label>
+   </div>
+   <div class="fig" id="heat" style="min-height:420px;margin-top:10px"><svg role="img" aria-label="Mapa de calor de la diferencia de espera"></svg></div>
+   <div class="legend"><span>rotonda mejor</span><span class="ramp"></span><span>PARE mejor</span><span>· cifra: segundos que cambia la espera media por vehículo</span></div>
+  </div>
+  <div>
+   <h3>Cómo leerlo</h3>
+   <p>Cada celda es una hora de tráfico: filas según cuántos vehículos pasan por 2 Norte (ambos sentidos), columnas según 34 Oriente. La cifra es cuánto cambia la espera media por vehículo al pasar del PARE a la rotonda; negativa es ahorro.</p>
+   <p>Los puntos amarillos son los cuatro escenarios supuestos. Si sabes cuánto tráfico hay, ubícate en la celda; si no, la calculadora de abajo te dice cómo contarlo en 15 minutos.</p>
+   <h3>Por qué los dos métodos difieren con poco tráfico</h3>
+   <p>SUMO mide lo que cada auto pierde de verdad: frenar a 27 km/h para la rotonda cuesta 1 a 2 s en 2 Norte. El HCM suma además un tiempo de servicio fijo de unos 3 s en cada ceda el paso y un recorrido más largo, por lo que castiga más a la rotonda: si 34 Oriente lleva poco (menos de unos 250 veh/h con 1.000 en 2 Norte, o 150 con 1.400) da ganador al PARE por 5 a 10 s. Ambos coinciden en dónde colapsa el PARE.</p>
+   <h3>Con 2 Norte muy cargada, gana hasta 2 Norte</h3>
+   <p>Sobre unos 1.400 veh/h, en el PARE quien dobla a la izquierda desde 2 Norte espera una brecha en el sentido contrario y tapa la única pista; en la rotonda nadie se detiene a doblar. SUMO da a 2 Norte de 0 a 2 s menos con 1.400 veh/h, de 2 a 7 con 1.600 y de 12 a 40 con 1.800.</p>
+   <p class="note">SUMO: 3 réplicas por celda, 1 h medida tras 15 min de calentamiento. HCM: demoras sobre 15 min se muestran como 15 min.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="calc">
+ <div class="wrap calc">
+  <div>
+   <h2>Con tus conteos</h2>
+   <p>Párate en la esquina en la hora punta y cuenta 15 minutos los vehículos que llegan por cada calle. Una moto cuenta como medio auto y un bus como dos.</p>
+   <div class="seg" id="presets" role="group" aria-label="Escenarios supuestos"></div>
+   <div class="inp" style="margin-top:12px">
+    <label>2 Norte, desde el poniente<input type="number" id="vW" min="0" step="1" inputmode="numeric"></label>
+    <label>2 Norte, desde el oriente<input type="number" id="vE" min="0" step="1" inputmode="numeric"></label>
+    <label>34 Oriente, desde el sur<input type="number" id="vS" min="0" step="1" inputmode="numeric"></label>
+    <label>34 Oriente, desde el norte<input type="number" id="vN" min="0" step="1" inputmode="numeric"></label>
+   </div>
+   <p class="note" style="margin-top:6px">Vehículos en 15 minutos (se multiplican por 4).</p>
+   <details>
+    <summary>Giros (% a la derecha, derecho, a la izquierda)</summary>
+    <div class="turns" id="turns"></div>
+   </details>
+   <button id="reset" style="margin-top:12px">Volver a la punta tarde supuesta</button>
+  </div>
+  <div>
+   <p class="res" id="calcRes"></p>
+   <div class="scroll"><table id="calcTab"></table></div>
+   <p class="note" id="calcSumo" style="margin-top:10px"></p>
+   <p class="note">Método HCM 6 (cap. 20 y 22), simplificado para esta esquina: un carril por sentido, sin pendiente, 5 % de vehículos pesados. LOS es el nivel de servicio, de A (fluido) a F (colapsado). La rotonda incluye el tiempo que se pierde al frenar para cruzarla.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="escenarios">
+ <div class="wrap">
+  <h2>Los cuatro escenarios supuestos, uno por uno</h2>
+  <p>Espera media por vehículo en segundos según SUMO, 10 réplicas de una hora cada una (± es el intervalo de 95 %). Las colas son el máximo en un minuto cualquiera de la hora; el modelo tiene 400 m por calle, así que 390 m quiere decir que la cola llegó al borde.</p>
+  <div class="scroll"><table id="scTab"></table></div>
+ </div>
+</section>
+
+<section class="band alt" id="seguridad">
+ <div class="wrap cols3">
+  <div>
+   <h2>También es más segura</h2>
+   <p>Un cruce de cuatro calles de doble sentido tiene 32 puntos donde dos trayectorias se cortan o se juntan; una rotonda de un carril tiene 8, y ninguno es un choque en ángulo recto.</p>
+   <div class="conf"><figure><svg id="cf1" viewBox="0 0 120 120" role="img" aria-label="32 puntos de conflicto en el cruce"></svg><figcaption>Cruce con PARE: 32</figcaption></figure><figure><svg id="cf2" viewBox="0 0 120 120" role="img" aria-label="8 puntos de conflicto en la rotonda"></svg><figcaption>Rotonda: 8</figcaption></figure></div>
+  </div>
+  <div>
+   <p class="big">−82 %</p>
+   <p>de choques con muertos o heridos, y −44 % de choques en total, al convertir un cruce con PARE en dos calles en rotonda: la estimación del Highway Safety Manual que usa la <a href="https://highways.dot.gov/media/33861">FHWA</a>. Un caso de <a href="https://highways.dot.gov/safety/learn-safety/noteworthy-practices/minnesota-roundabout-scott-county-success-story">Minnesota</a> bajó 79 % los choques con heridos.</p>
+   <p>Los datos son sobre todo de Estados Unidos. En España, un <a href="https://www.motor.es/noticias/informe-desafia-mito-rotondas-seguras-diseno-falla-datos-demuestran-2026114779.html">informe de 2026</a> culpa a las rotondas urbanas sobredimensionadas y mal señalizadas: el beneficio depende de un diseño compacto que obligue a bajar la velocidad.</p>
+  </div>
+  <div>
+   <h3>Peatones</h3>
+   <p>La esquina está junto al campus de la UCM y tiene cruces peatonales sin semáforo. Una rotonda compacta deja el paso de cebra a un auto de distancia del anillo, con una isla al medio para cruzar en dos tiempos, y baja la velocidad de 2 Norte justo ahí.</p>
+   <p>El PARE de hoy no frena a 2 Norte: sus autos pasan a 50 km/h por el cruce peatonal.</p>
+   <p class="note">La simulación no incluye peatones; con muchos, la rotonda pierde algo de capacidad y el PARE también.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="construir">
+ <div class="wrap cols3">
+  <div>
+   <h2>Qué haría falta</h2>
+   <p><b>Minirrotonda (Ø19 m).</b> Cabe en el pavimento actual más las curvas de las esquinas. Isla central baja y montable, para que pasen buses y camiones. Es la opción barata: pintura, una isla prefabricada y señales.</p>
+   <p><b>Rotonda compacta (Ø28 m).</b> Rinde igual o algo mejor y calma más la velocidad, pero necesita terreno en las esquinas; la sureste, hoy estacionamiento, es la más despejada.</p>
+  </div>
+  <div>
+   <h3>Contexto</h3>
+   <ul>
+    <li>2 Norte: un carril por sentido, 50 km/h, vía secundaria (OpenStreetMap).</li>
+    <li>34 Oriente: un carril por sentido; al sur, con bandejón hacia la UCM; al norte, residencial.</li>
+    <li>Ya hay otra rotonda en 34 Oriente, a unos 170 m al norte.</li>
+    <li>Cerca: el campus de la UCM y un centro comercial pequeño (Zen Roller), que generan viajes en horas punta.</li>
+   </ul>
+  </div>
+  <div>
+   <h3>A quién pedirlo</h3>
+   <ul>
+    <li>Dirección de Tránsito de la Municipalidad de Talca: decide la señalización y las obras menores.</li>
+    <li>SEREMI de Transportes del Maule y su UOCT: tienen cámaras y conteos de los ejes de la ciudad.</li>
+    <li>Un conteo oficial de esta intersección se puede comprar a la Subsecretaría de Transportes (<a href="https://chileatiende.gob.cl/fichas/23628-solicitar-informacion-de-transito">ChileAtiende</a>): unas 7,4 UF por intersección.</li>
+   </ul>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="metodo">
+ <div class="wrap">
+  <h2>Método, calibración y límites</h2>
+  <div class="cols3">
+   <div>
+    <h3>Datos</h3>
+    <p>No hay conteos públicos de esta esquina. Las cuentas de la <a href="https://x.com/MTTMaule/status/2054161957666607458">SEREMITT Maule</a> informan alzas de flujo en 2 Norte sin cifras. Una tesis de la UCM sobre 2 Norte entre 30 y 34 Oriente midió flujos (<a href="http://repositorio.ucm.cl/handle/ucm/2670">repositorio UCM</a>), pero el repositorio no se pudo leer. SECTRA vende mediciones y redes calibradas.</p>
+    <p>La geometría viene de OpenStreetMap (nodo 535765100): ángulos reales de las cuatro calles, un carril por sentido, 50 km/h.</p>
+   </div>
+   <div>
+    <h3>Tráfico supuesto</h3>
+    <div class="scroll"><table id="volTab"></table></div>
+    <p class="note" style="margin-top:8px">2 Norte con unas 5 a 6 veces el tráfico de 34 Oriente, como lo ve quien conoce la esquina; supuestos según la categoría de cada calle, el sentido de las puntas (al centro en la mañana, de vuelta en la tarde) y la UCM al sureste. 95 % autos, 5 % buses y camiones, llegadas al azar.</p>
+   </div>
+   <div>
+    <h3>Simulación</h3>
+    <p>SUMO 1.29, paso de 0,5 s. Espera = tiempo perdido frente a ir a la velocidad deseada por 800 m, más el tiempo esperando entrar si la cola llegó al borde del modelo. Un auto detenido más de 120 s se retira (SUMO lo llama teletransporte); eso solo ocurre en el PARE saturado y subestima su demora.</p>
+   </div>
+  </div>
+  <h3>Calibración: capacidad simulada contra el HCM 6</h3>
+  <p>El comportamiento por defecto de SUMO en un PARE es demasiado cauteloso (dejaba 11 minutos de espera donde el HCM da 20 s). Se ajustó la aceptación de brechas de cada tipo de control hasta que la capacidad de cada movimiento siguiera la curva del HCM; el seguimiento entre autos es el mismo en los tres diseños. Error cuadrático medio: 17 % en el PARE, 14 % en la rotonda y 18 % en la minirrotonda. Los virajes a la derecha desde el PARE quedan bajo el HCM (favorece a la rotonda) y las rotondas con mucho flujo circulando también (favorece al PARE).</p>
+  <div class="cal" id="cal"></div>
+  <div class="legend"><svg width="26" height="10" aria-hidden="true"><line x1="0" y1="5" x2="26" y2="5" stroke="currentColor" stroke-width="2"/></svg><span>HCM 6</span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="var(--yel)" stroke="var(--ink)"/></svg><span>SUMO calibrado · eje x: flujo que hay que cruzar (veh/h) · eje y: capacidad (veh/h)</span></div>
+  <h3>Límites</h3>
+  <ul>
+   <li>Los volúmenes son supuestos; el mapa de calor y la calculadora existen para reemplazarlos por conteos reales.</li>
+   <li>Llegadas al azar: si los semáforos de 2 Norte agrupan los autos en pelotones, el PARE encuentra más brechas y rinde algo mejor.</li>
+   <li>Sin peatones, paraderos ni la rotonda vecina de 34 Oriente.</li>
+   <li>El HCM está calibrado con conductores de Estados Unidos; los de Talca probablemente aceptan brechas más cortas, lo que ayuda a ambos diseños.</li>
+  </ul>
+  <p class="note">Código, datos y notas: <a href="https://github.com/eduramirezh/talca-isometrica/tree/main/transito">transito/ en el repositorio de Talca Isométrica</a> (la esquina es <code>transito/esquinas/2n-34o.json</code>). Volver a correr: <code>python transito/sim/experiments.py 2n-34o</code>.</p>
+ </div>
+</section>
+
+<script src="hcm.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const nf = new Intl.NumberFormat("es-CL", {maximumFractionDigits: 0});
+const nf1 = new Intl.NumberFormat("es-CL", {maximumFractionDigits: 1});
+const fmtS = d => d >= 3600 ? "más de 1 h" : d >= 90 ? nf1.format(d / 60) + " min" : nf.format(d) + " s";
+const fmtD = d => Math.abs(d) < .5 ? "±0 s" : (d < 0 ? "−" : "+") + (Math.abs(d) >= 90 ? nf1.format(Math.abs(d) / 60) + " min" : nf.format(Math.abs(d)) + " s");
+const CN = {pare: "PARE", minirot: "Minirrotonda", rotonda: "Rotonda"};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let D = null;
+
+function figures() {
+  const t = D.named.tarde, v = D.named.valle;
+  const items = [
+    [`<span class="r">${fmtS(t.pare.delay_minor)}</span> → <span class="bl">${fmtS(t.rotonda.delay_minor)}</span>`, "espera media en 34 Oriente, punta tarde supuesta"],
+    [`<span class="y">${fmtD(t.rotonda.delay_major - t.pare.delay_major)} / ${fmtD(D.named_hcm.tarde.rotonda.delay_major - D.named_hcm.tarde.pare.delay_major)}</span>`, "para quien va por 2 Norte con la rotonda, punta tarde (SUMO / HCM)"],
+    [`${fmtS(v.pare.delay)} → ${fmtS(v.rotonda.delay)}`, "espera media de todos al mediodía: casi igual"],
+    [`<span class="bl">−82 %</span>`, "choques con heridos al pasar de PARE a rotonda (HSM)"]];
+  $("#figs").innerHTML = items.map(([b, s]) => `<div class="fg"><b>${b}</b><span>${s}</span></div>`).join("");
+}
+
+/* ---------- heat map ---------- */
+const heatSvg = $("#heat svg");
+function heat() {
+  if (!D) return;
+  const src = document.querySelector("input[name=src]:checked").value;
+  const rb = document.querySelector("input[name=rb]:checked").value;
+  const met = document.querySelector("input[name=met]:checked").value;
+  const W = heatSvg.clientWidth, H = heatSvg.clientHeight;
+  const ml = W < 520 ? 44 : 64, mb = 44, mt = 8, mr = 6;
+  const cols = D.min, rows = [...D.maj].reverse();
+  const cw = (W - ml - mr) / cols.length, ch = (H - mt - mb) / rows.length;
+  const blue = css("--blue") || "#1658b8", red = "#d7262e", neu = css("--neu") || "#f1f0ec";
+  const S = src === "sumo" ? D.sweep : D.sweep_hcm;
+  let out = "";
+  rows.forEach((M, i) => cols.forEach((m, j) => {
+    const c = S[`${M}_${m}`];
+    const d = c[rb][met] - c.pare[met];
+    const k = Math.sign(d) * Math.min(1, Math.log10(1 + Math.abs(d)) / Math.log10(301));
+    const fill = `color-mix(in oklab, ${k < 0 ? blue : red} ${Math.round(Math.abs(k) * 100)}%, ${neu})`;
+    const x = ml + j * cw, y = mt + i * ch;
+    out += `<rect x="${x + 1}" y="${y + 1}" width="${cw - 2}" height="${ch - 2}" fill="${fill}"><title>2 Norte ${M} · 34 Oriente ${m} veh/h: PARE ${fmtS(c.pare[met])}, ${CN[rb]} ${fmtS(c[rb][met])}</title></rect>`;
+    if (cw > 34) out += `<text x="${x + cw / 2}" y="${y + ch / 2 + 5}" text-anchor="middle" font-size="${cw > 56 ? 14 : 12}" font-weight="600" fill="${Math.abs(k) > .55 ? "#fff" : "currentColor"}" style="paint-order:normal">${fmtD(d).replace(" min", "m").replace(" s", "")}</text>`;
+  }));
+  rows.forEach((M, i) => { if (W >= 520 || i % 2 === 0) out += `<text x="${ml - 6}" y="${mt + i * ch + ch / 2 + 5}" text-anchor="end" font-size="13" fill="currentColor">${nf.format(M)}</text>`; });
+  cols.forEach((m, j) => { if (W >= 520 || j % 2 === 0) out += `<text x="${ml + j * cw + cw / 2}" y="${H - mb + 18}" text-anchor="middle" font-size="13" fill="currentColor">${m}</text>`; });
+  out += `<text x="${ml + (W - ml - mr) / 2}" y="${H - 6}" text-anchor="middle" font-size="13" fill="currentColor">34 Oriente, veh/h (ambos sentidos)</text>`;
+  out += `<text transform="translate(12 ${mt + (H - mt - mb) / 2}) rotate(-90)" text-anchor="middle" font-size="13" fill="currentColor">2 Norte, veh/h</text>`;
+  const idx = (arr, v) => { if (v <= arr[0]) return 0; for (let i = 0; i < arr.length - 1; i++) if (v <= arr[i + 1]) return i + (v - arr[i]) / (arr[i + 1] - arr[i]); return arr.length - 1; };
+  const px = m => ml + (idx(cols, m) + .5) * cw, py = M => mt + (rows.length - 1 - idx(D.maj, M) + .5) * ch;
+  for (const k in D.scen) {
+    const v = D.scen[k].vol, M = v.W + v.E, m = v.S + v.N;
+    out += `<circle cx="${px(m)}" cy="${py(M)}" r="7" fill="#f2c230" stroke="#15181c" stroke-width="2"><title>${D.scen[k].label}</title></circle>`;
+  }
+  heatSvg.innerHTML = out;
+  $("#heatTitle").textContent = src === "sumo" ? "La rotonda gana en casi todo el mapa; el PARE solo empata con poco tráfico"
+    : "Con el HCM, el PARE gana por segundos si 34 Oriente lleva poco tráfico; la rotonda, en todo lo demás";
+}
+const heatRO = new ResizeObserver(heat); heatRO.observe(heatSvg);
+document.querySelectorAll("#cuando input").forEach(i => i.addEventListener("change", heat));
+
+/* ---------- calculator ---------- */
+const AP = [["W", "2 Norte desde el poniente"], ["E", "2 Norte desde el oriente"], ["S", "34 Oriente desde el sur"], ["N", "34 Oriente desde el norte"]];
+let turns = null;
+function turnInputs() {
+  $("#turns").innerHTML = `<span></span><span>Der.</span><span>Derecho</span><span>Izq.</span>` + AP.map(([a, n]) =>
+    `<span>${n}</span>` + ["R", "T", "L"].map(m => `<input type="number" id="t${a}${m}" min="0" max="100" value="${Math.round(turns[a][m] * 100)}" aria-label="${n} ${m}">`).join("")).join("");
+  $("#turns").querySelectorAll("input").forEach(i => i.addEventListener("input", calc));
+}
+function setVol(vol) { for (const [a] of AP) $("#v" + a).value = Math.round(vol[a] / 4); }
+function calc() {
+  const vol = {}, tt = {};
+  for (const [a] of AP) {
+    vol[a] = Math.max(1, (+$("#v" + a).value || 0) * 4);
+    const r = ["R", "T", "L"].map(m => Math.max(0, +$(`#t${a}${m}`).value || 0)), s = r[0] + r[1] + r[2] || 1;
+    tt[a] = {R: r[0] / s, T: r[1] / s, L: r[2] / s};
+  }
+  try { localStorage.setItem("r2n34o", JSON.stringify({vol, tt})); } catch (e) {}
+  const rb = c => HCM.roundabout(vol, tt, D.ccw, D.rot[c].icd, D.rot[c].vel_kmh / 3.6);
+  const P = HCM.twsc(vol, tt, D.roles), R = rb("rotonda"), Mi = rb("minirot");
+  const cap = d => Math.min(d, 900);
+  const avg = (X, ks) => [...ks].reduce((s, a) => s + X[a].v * cap(X[a].d), 0) / [...ks].reduce((s, a) => s + X[a].v, 0);
+  const cell = x => `${x.d >= 900 ? "&gt;15 min" : fmtS(x.d)} <small>${x.los}</small>`;
+  $("#calcTab").innerHTML = `<thead><tr><th>Llegan por</th><th>veh/h</th><th>PARE</th><th>Rotonda</th><th>Mini</th></tr></thead><tbody>` +
+    AP.map(([a, n]) => `<tr><td>${n}</td><td>${nf.format(vol[a])}</td><td class="p">${cell(P[a])}</td><td class="b">${cell(R[a])}</td><td>${cell(Mi[a])}</td></tr>`).join("") +
+    `<tr><td><b>Todos</b></td><td>${nf.format(Object.values(vol).reduce((a, b) => a + b))}</td><td class="p">${fmtS(avg(P, "WESN"))}</td><td class="b">${fmtS(avg(R, "WESN"))}</td><td>${fmtS(avg(Mi, "WESN"))}</td></tr></tbody>`;
+  const dAll = avg(R, "WESN") - avg(P, "WESN"), dMin = avg(R, "SN") - avg(P, "SN"), dMaj = avg(R, "WE") - avg(P, "WE");
+  $("#calcRes").textContent = dAll < -1 ? `Con estos conteos la rotonda ahorra ${fmtS(-dAll)} por vehículo: ${fmtS(-dMin)} menos en 34 Oriente, ${fmtS(dMaj)} más en 2 Norte.`
+    : dAll > 1 ? `Con estos conteos el PARE es mejor por ${fmtS(dAll)} por vehículo; en 34 Oriente la rotonda igual ahorra ${fmtS(Math.max(0, -dMin))}.`
+    : `Con estos conteos da casi igual: la rotonda ahorra ${fmtS(Math.max(0, -dMin))} en 34 Oriente y cuesta ${fmtS(Math.max(0, dMaj))} en 2 Norte.`;
+  const M = vol.W + vol.E, m = vol.S + vol.N;
+  const near = (arr, x) => arr.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a);
+  const k = `${near(D.maj, M)}_${near(D.min, m)}`, c = D.sweep[k];
+  const out = M > 1900 || m > 900 ? " (fuera del rango simulado: usa el HCM con cautela)" : "";
+  $("#calcSumo").textContent = `Simulación SUMO más parecida (2 Norte ${k.split("_")[0]}, 34 Oriente ${k.split("_")[1]} veh/h): espera media PARE ${fmtS(c.pare.delay)}, rotonda ${fmtS(c.rotonda.delay)}, minirrotonda ${fmtS(c.minirot.delay)}; en 34 Oriente, PARE ${fmtS(c.pare.delay_minor)} y rotonda ${fmtS(c.rotonda.delay_minor)}${out}.`;
+}
+function setupCalc() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem("r2n34o")); } catch (e) {}
+  turns = saved?.tt || JSON.parse(JSON.stringify(D.turns));
+  turnInputs();
+  setVol(saved?.vol || D.scen.tarde.vol);
+  $("#presets").innerHTML = Object.entries(D.scen).map(([k, s]) => `<button data-k="${k}">${s.label.split(" (")[0]}</button>`).join("");
+  $("#presets").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { setVol(D.scen[b.dataset.k].vol); calc(); }));
+  AP.forEach(([a]) => $("#v" + a).addEventListener("input", calc));
+  $("#reset").addEventListener("click", () => { turns = JSON.parse(JSON.stringify(D.turns)); turnInputs(); setVol(D.scen.tarde.vol); calc(); });
+  calc();
+}
+
+/* ---------- scenario + volume tables ---------- */
+function tables() {
+  const rows = Object.entries(D.named).map(([k, v]) => {
+    const s = D.scen[k];
+    return `<tr><td>${s.label}</td><td>${nf.format(s.vol.W + s.vol.E)} / ${nf.format(s.vol.S + s.vol.N)}</td>` +
+      ["pare", "minirot", "rotonda"].map(c => `<td class="${c === "pare" ? "p" : c === "rotonda" ? "b" : ""}">${fmtS(v[c].delay_minor)}</td>`).join("") +
+      ["pare", "rotonda"].map(c => `<td>${fmtS(v[c].delay_major)}</td>`).join("") +
+      ["pare", "rotonda"].map(c => `<td>${fmtS(v[c].delay)} <small>±${nf1.format(v[c].delay_ci)}</small></td>`).join("") +
+      `<td>${nf.format(v.pare.qmax_S)} m</td><td>${nf.format(v.rotonda.qmax_S)} m</td><td>${nf.format(v.pare.co2_kg)} / ${nf.format(v.rotonda.co2_kg)}</td></tr>`;
+  }).join("");
+  $("#scTab").innerHTML = `<thead><tr><th>Escenario</th><th>veh/h 2 N / 34 O</th><th>34 O PARE</th><th>34 O mini</th><th>34 O rotonda</th><th>2 N PARE</th><th>2 N rotonda</th><th>Todos PARE</th><th>Todos rotonda</th><th>Cola 34 O sur PARE</th><th>Cola rotonda</th><th>CO₂ kg/h PARE / rot.</th></tr></thead><tbody>${rows}</tbody>`;
+  const n = {W: "2 N, poniente", E: "2 N, oriente", S: "34 O, sur", N: "34 O, norte"};
+  $("#volTab").innerHTML = `<thead><tr><th>veh/h</th>${Object.keys(D.scen).map(k => `<th>${D.scen[k].label.split(" (")[0].replace("Punta ", "")}</th>`).join("")}<th>Der/Der/Izq %</th></tr></thead><tbody>` +
+    "WESN".split("").map(a => `<tr><td>${n[a]}</td>${Object.values(D.scen).map(s => `<td>${s.vol[a]}</td>`).join("")}<td>${["R", "T", "L"].map(m => Math.round(D.turns[a][m] * 100)).join("/").replace(/^(\d+)\/(\d+)\/(\d+)$/, "$1/$2/$3")}</td></tr>`).join("") + "</tbody>";
+  $("#volTab thead th:last-child").textContent = "Der/Dcho/Izq %";
+}
+
+/* ---------- calibration small multiples ---------- */
+function calib() {
+  const sets = [["pare", "L", "PARE, izquierda"], ["pare", "T", "PARE, derecho"], ["pare", "R", "PARE, derecha"], ["minirot", "T", "Minirrotonda"], ["rotonda", "T", "Rotonda"]];
+  $("#cal").innerHTML = sets.map((s, i) => `<div><h3 style="font-size:15px;margin:6px 0">${s[2]}</h3><div class="fig"><svg id="cs${i}"></svg></div></div>`).join("");
+  sets.forEach(([c, m], i) => {
+    const s = $("#cs" + i), pts = D.cal.filter(r => r.c === c && r.m === m);
+    const draw = () => {
+      const W = s.clientWidth, H = s.clientHeight, ml = 40, mb = 22, mt = 6, mr = 8, ymax = 1400;
+      const x = v => ml + v / 1200 * (W - ml - mr), y = v => H - mb - v / ymax * (H - mb - mt);
+      const tc = {R: [6.25, 3.345], T: [6.55, 4.045], L: [7.15, 3.545]}[m];
+      let d = "";
+      for (let v = 60; v <= 1200; v += 20) {
+        const cap = c === "pare" ? v * Math.exp(-v * (tc[0] - .05) / 3600) / (1 - Math.exp(-v * (tc[1] - .045) / 3600)) : 1380 * Math.exp(-1.02e-3 * v);
+        d += (d ? "L" : "M") + x(v).toFixed(1) + " " + y(Math.min(cap, ymax)).toFixed(1);
+      }
+      s.innerHTML = [0, 700, 1400].map(t => `<line x1="${ml}" x2="${W - mr}" y1="${y(t)}" y2="${y(t)}" stroke="var(--rule)"/><text x="${ml - 5}" y="${y(t) + 4}" font-size="13" text-anchor="end" fill="currentColor">${nf.format(t)}</text>`).join("") +
+        [0, 600, 1200].map(t => `<text x="${x(t)}" y="${H - 5}" font-size="13" text-anchor="${t ? t === 1200 ? "end" : "middle" : "start"}" fill="currentColor">${nf.format(t)}</text>`).join("") +
+        `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2"/>` +
+        pts.map(p => `<circle cx="${x(p.vc)}" cy="${y(p.sumo)}" r="5" fill="#f2c230" stroke="var(--ink)"><title>${p.vc} veh/h: SUMO ${p.sumo}, HCM ${p.hcm}</title></circle>`).join("");
+    };
+    const ro = new ResizeObserver(draw); ro.observe(s);
+  });
+}
+
+/* ---------- conflict diagrams ---------- */
+function conflicts() {
+  const road = `<rect x="44" y="0" width="32" height="120" fill="#3a3e44"/><rect x="0" y="44" width="120" height="32" fill="#3a3e44"/>`;
+  let a = road, b = road;
+  const dot = (x, y, f) => `<circle cx="${x}" cy="${y}" r="3.2" fill="${f}" stroke="#fff" stroke-width="1"/>`;
+  [50, 56.7, 63.3, 70].forEach(x => [50, 56.7, 63.3, 70].forEach(y => a += dot(x, y, "#d7262e")));
+  [[52, 38], [68, 38], [52, 82], [68, 82], [38, 52], [38, 68], [82, 52], [82, 68]].forEach(([x, y], i) => a += dot(x, y, i % 2 ? "#f2c230" : "#ffffff"));
+  b += `<circle cx="60" cy="60" r="24" fill="none" stroke="#3a3e44" stroke-width="12"/><circle cx="60" cy="60" r="17" fill="#5d7a52"/>`;
+  [[52, 34], [86, 52], [68, 86], [34, 68]].forEach(([x, y]) => b += dot(x, y, "#ffffff"));
+  [[68, 34], [86, 68], [52, 86], [34, 52]].forEach(([x, y]) => b += dot(x, y, "#f2c230"));
+  $("#cf1").innerHTML = a; $("#cf2").innerHTML = b;
+}
+
+/* ---------- animation ---------- */
+const PH = 20 * Math.PI / 180, VIEW = 62;
+const RING = {minirot: {R: 7, w: 4.5}, rotonda: {R: 11, w: 5}};
+const LEG = {N: 24.2, E: 110.1, S: 202.1, W: 289.9};
+let A = null, t = 0, playing = !matchMedia("(prefers-reduced-motion: reduce)").matches, speed = 2, last = 0;
+const panels = [];
+function rot(x, y) { return [x * Math.cos(PH) - y * Math.sin(PH), x * Math.sin(PH) + y * Math.cos(PH)]; }
+function setupAnim() {
+  const order = [["pare", "Hoy: PARE en 34 Oriente", "tr", "PARE"], ["minirot", "Minirrotonda Ø19 m", "tb", "ceda el paso"], ["rotonda", "Rotonda compacta Ø28 m", "tb", "ceda el paso"]];
+  $("#panels").innerHTML = order.map(([k, n, c, tg]) => `<div class="pn"><header><h3>${n}</h3><span class="tag ${c}">${tg}</span></header><div class="cv"><canvas id="c_${k}"></canvas><span class="ov" id="o_${k}">detenidos: 0</span></div><div class="st" id="s_${k}"></div></div>`).join("");
+  for (const [k] of order) {
+    const cv = $("#c_" + k), base = document.createElement("canvas");
+    const p = {k, cv, base, ctx: cv.getContext("2d"), o: $("#o_" + k)};
+    const size = () => { const r = devicePixelRatio || 1; for (const c of [cv, base]) { c.width = cv.clientWidth * r; c.height = cv.clientHeight * r; } p.sc = cv.width / (2 * VIEW); drawBase(p); frame(); };
+    const ro = new ResizeObserver(size); ro.observe(cv);
+    panels.push(p);
+    const n = D.named.tarde[k];
+    $("#s_" + k).textContent = `Hora completa: 34 Oriente espera ${fmtS(n.delay_minor)}, 2 Norte ${fmtS(n.delay_major)} (10 réplicas).`;
+  }
+  $("#scrub").max = A.win / A.dt;
+}
+function tx(p, x, y) { const [a, b] = rot(x, y); return [p.cv.width / 2 + a * p.sc, p.cv.height / 2 - b * p.sc]; }
+function drawBase(p) {
+  const g = p.base.getContext("2d"), G = A.controls[p.k].geo, sc = p.sc;
+  g.fillStyle = "#30353a"; g.fillRect(0, 0, p.base.width, p.base.height);
+  g.lineCap = "butt"; g.lineJoin = "round";
+  g.fillStyle = "#1b1d21";
+  for (const j of G.junctions) { g.beginPath(); j.forEach(([x, y], i) => { const [a, b] = tx(p, x, y); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.closePath(); g.fill(); }
+  g.strokeStyle = "#1b1d21";
+  for (const l of G.lanes) { g.lineWidth = (l.w + .3) * sc; g.beginPath(); l.s.forEach(([x, y], i) => { const [a, b] = tx(p, x, y); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke(); }
+  const rr = RING[p.k], r0 = rr ? rr.R + rr.w / 2 + 2 : 9;
+  g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = Math.max(1, .15 * sc); g.setLineDash([3 * sc, 3 * sc]);
+  for (const k in LEG) {
+    const b = LEG[k] * Math.PI / 180, s = rr ? r0 + 12 : r0;
+    const [x0, y0] = tx(p, s * Math.sin(b), s * Math.cos(b)), [x1, y1] = tx(p, 140 * Math.sin(b), 140 * Math.cos(b));
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+  }
+  g.setLineDash([]);
+  if (rr) {
+    const [cx, cy] = tx(p, 0, 0);
+    g.fillStyle = p.k === "minirot" ? "#8a8d91" : "#a3a6aa"; g.beginPath(); g.arc(cx, cy, (rr.R - rr.w / 2) * sc, 0, 7); g.fill();
+    g.fillStyle = "#56704b"; g.beginPath(); g.arc(cx, cy, (rr.R - rr.w / 2 - (p.k === "minirot" ? 2.2 : 1.5)) * sc, 0, 7); g.fill();
+    for (const k in LEG) { // splitter islands
+      const b = LEG[k] * Math.PI / 180, ux = Math.sin(b), uy = Math.cos(b), s0 = r0 + 1, s1 = r0 + 11;
+      const pts = [[s0, 0], [s1, -.9], [s1, .9]].map(([s, o]) => tx(p, s * ux + o * uy, s * uy - o * ux));
+      g.fillStyle = "#a3a6aa"; g.beginPath(); pts.forEach(([a, c], i) => i ? g.lineTo(a, c) : g.moveTo(a, c)); g.closePath(); g.fill();
+    }
+  } else {
+    g.strokeStyle = "#fff"; g.lineWidth = .5 * sc; g.fillStyle = "#fff"; g.font = `800 ${Math.max(9, 2.2 * sc)}px Overpass,sans-serif`; g.textAlign = "center";
+    for (const k of ["N", "S"]) {
+      const b = LEG[k] * Math.PI / 180, ux = Math.sin(b), uy = Math.cos(b), s = 9.5;
+      const a = tx(p, s * ux + .2 * uy, s * uy - .2 * ux), c = tx(p, s * ux + 3.6 * uy, s * uy - 3.6 * ux);
+      g.beginPath(); g.moveTo(...a); g.lineTo(...c); g.stroke();
+      const [px, py] = tx(p, 15 * ux + 1.9 * uy, 15 * uy - 1.9 * ux);
+      g.save(); g.translate(px, py); g.rotate((LEG[k] - 20 + 180) * Math.PI / 180); g.fillText("PARE", 0, 0); g.restore();
+    }
+  }
+}
+function frame() {
+  if (!A) return;
+  const f = t / A.dt;
+  for (const p of panels) {
+    const c = p.ctx, sc = p.sc;
+    c.drawImage(p.base, 0, 0);
+    let stopped = 0;
+    for (const v of A.controls[p.k].veh) {
+      const n = v.p.length / 4, i = Math.floor(f - v.t);
+      if (i < 0 || i >= n) continue;
+      const j = Math.min(n - 1, i + 1), u = f - v.t - i, q = v.p;
+      let x = (q[4 * i] + (q[4 * j] - q[4 * i]) * u) / 10, y = (q[4 * i + 1] + (q[4 * j + 1] - q[4 * i + 1]) * u) / 10;
+      let a1 = q[4 * i + 2], a2 = q[4 * j + 2]; if (Math.abs(a2 - a1) > 180) a2 += a2 < a1 ? 360 : -360;
+      const ang = a1 + (a2 - a1) * u, spd = q[4 * i + 3] / 10;
+      if (spd < 1) stopped++;
+      const [px, py] = tx(p, x, y), L = (v.h ? 12 : 4.5) * sc, Wd = (v.h ? 2.5 : 1.8) * sc;
+      c.save(); c.translate(px, py); c.rotate((ang - 20) * Math.PI / 180);
+      c.fillStyle = spd < 1 ? "#ff4b40" : v.h ? "#f2c230" : "#eef1f4";
+      c.beginPath(); c.roundRect ? c.roundRect(-Wd / 2, 0, Wd, L, Math.min(Wd / 3, 4)) : c.rect(-Wd / 2, 0, Wd, L); c.fill();
+      c.restore();
+    }
+    p.o.textContent = `detenidos: ${stopped}`;
+  }
+  const s = A.t0 - 900 + t;
+  $("#clock").textContent = `18:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  $("#scrub").value = Math.round(f);
+}
+function loop(ts) {
+  if (playing && A) { t += Math.min(.1, (ts - last) / 1000) * speed; if (t >= A.win - A.dt) t = 0; frame(); }
+  last = ts; requestAnimationFrame(loop);
+}
+$("#play").addEventListener("click", () => { playing = !playing; $("#play").textContent = playing ? "Pausa" : "Reproducir"; $("#play").setAttribute("aria-pressed", playing); });
+$("#play").textContent = playing ? "Pausa" : "Reproducir";
+$("#spd").addEventListener("click", () => { speed = speed === 2 ? 5 : speed === 5 ? 1 : 2; $("#spd").textContent = `Velocidad ${speed}×`; });
+$("#scrub").addEventListener("input", e => { t = e.target.value * A.dt; frame(); });
+
+async function getJSON(url, onp) {
+  const r = await fetch(url); if (!r.ok) throw new Error(url + " " + r.status);
+  const rd = r.body.getReader(), parts = []; let n = 0;
+  for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); n += value.length; onp && onp(n); }
+  return JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+}
+(async () => {
+  try {
+    D = await getJSON("data.json");
+    figures(); heat(); setupCalc(); tables(); calib(); conflicts();
+    $("#animnote").dataset.t = $("#animnote").textContent;
+    A = await getJSON("anim.json", n => { $("#animnote").textContent = `Cargando la simulación… ${nf.format(n / 1024)} KB`; });
+    $("#animnote").textContent = $("#animnote").dataset.t;
+    setupAnim(); t = 0; frame(); requestAnimationFrame(loop);
+  } catch (e) {
+    $("#animnote").textContent = "No se pudieron cargar los resultados: " + e.message;
+  }
+})();
+}
+</script>
+</body>
+</html>
