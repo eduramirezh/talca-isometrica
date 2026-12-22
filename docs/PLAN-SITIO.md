@@ -132,7 +132,7 @@ El arranque en Chromium con SwiftShader en el Mac, 390 × 844 y densidad 2, `too
 
 Las cuatro cargas de cada columna difieren en menos de 0,4 s en el primer cuadro. En `4g` (9 Mbit/s) la ganancia esperable es de ~0,2 s, y con wifi, nada. Sin red emulada, el arranque es el de antes: al recargar, el primer cuadro a los ~1,6 s y todo a los ~6,7.
 
-**Google Fonts.** Con la conexión real, la hoja de Google tardó ese día entre 1 y 32 s mientras la red del lugar andaba mal (10 y 12 s en dos primeras cargas), y nada partía antes: ni el póster, ni los datos, ni el script. Una hora después, con la red bien, 60–90 ms. Las fuentes propias no ahorran nada en una red buena; quitan ese caso.
+**Google Fonts.** Con la conexión real, la hoja de Google tardó ese día entre 3 y 32 s en siete cargas sin caché, mientras la red del lugar andaba mal (con `curl`, 4 a 6 s), y nada partía antes: ni el póster, ni los datos, ni el script. Una hora después, con la red bien, 60–90 ms. Las fuentes propias no ahorran nada en una red buena; quitan ese caso.
 
 **En un teléfono de verdad, nada de esto está medido todavía** (PENDIENTES, «Rendimiento»).
 
