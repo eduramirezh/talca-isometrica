@@ -14,7 +14,8 @@ Comprueba:
   - que las secciones del script empiecen con «// ==== nombre ====» (section_headers);
   - que src/style.css no tenga colores fijos fuera de los tokens y que sus dos bloques oscuros coincidan (css_tokens);
   - que las dependencias tengan versiones fijas: == en requirements*.txt, iguales en los encabezados PEP 723 de tools/ y
-    pipeline/, y exactas en package.json y scripts/deploy/package.json, como las resuelve su package-lock.json (pins);
+    pipeline/, exactas en package.json y scripts/deploy/package.json, como las resuelve su package-lock.json, y las
+    acciones de .github/workflows/ en el SHA de un commit, con su versión en un comentario (pins);
   - que la guía de Claude Code siga siendo progresiva (guide): CLAUDE.md y cada regla de .claude/rules/ bajo su tope
     de tamaño, un `paths:` válido en cada regla y cuyos globs calcen con archivos, el índice de trampas de CLAUDE.md
     igual a las trampas de las reglas, y cada cita de una trampa en el código y los docs, el comienzo de un título;
@@ -459,7 +460,8 @@ def railx(fail):
 def pins(fail):
     """Every Python dependency is pinned with == in requirements*.txt, the same version wherever two files name it, and
     the PEP 723 headers of tools/ and pipeline/ (which Dependabot does not read) repeat those pins exactly; package.json
-    (the root and scripts/deploy/) uses exact versions that its package-lock.json resolves."""
+    (the root and scripts/deploy/) uses exact versions that its package-lock.json resolves; and every action of
+    .github/workflows/ is pinned to a full commit SHA (a tag can be moved), with its version in the comment."""
     norm = lambda n: re.sub(r'[-_.]+', '-', n).lower()
     req = {}
     for f in sorted(ROOT.glob('requirements*.txt'), key=lambda f: (f.name != 'requirements.txt', f.name)):
@@ -491,6 +493,11 @@ def pins(fail):
             if not re.fullmatch(r'\d+\.\d+\.\d+', v): fail(f'{name}: {k} «{v}» no es una versión exacta (sin ^ ni ~)')
             elif got is not None and got.get(f'node_modules/{k}', {}).get('version') != v:
                 fail(f'{lock.relative_to(ROOT)}: no resuelve {k} {v} (npm install --prefix {pj.parent.relative_to(ROOT)})')
+    for f in sorted((ROOT / '.github' / 'workflows').glob('*.y*ml')):
+        for k, line in enumerate(f.read_text().splitlines(), 1):
+            m = re.match(r'\s*(?:- )?uses:\s*(.*)', line)
+            if m and not re.fullmatch(r'[\w./-]+@[0-9a-f]{40} # v\d+(\.\d+)*', m[1].strip()):
+                fail(f'{f.relative_to(ROOT)}:{k}: «{m[1].strip()}» no está fija: acción@<SHA de 40> # vX.Y.Z')
 
 PIPELINE = (usos_bi, usos_order, railx)
 

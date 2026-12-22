@@ -1,0 +1,19 @@
+#!/bin/sh
+# Avisa si el mensaje no sigue la convención (CLAUDE.md, «Commits»): un asunto de unos 70 caracteres, una línea en
+# blanco y el detalle en el cuerpo. SOLO AVISA: termina siempre con 0, el commit sigue. Se instala con `make hooks`.
+# Para corregir el último commit, si no se ha empujado: git commit --amend
+python3 - "$1" <<'PY' || true
+import re, sys
+TOPE = 72
+lineas = []
+for l in open(sys.argv[1], encoding='utf-8', errors='replace').read().splitlines():
+    if re.match(r'# -+ >8 -+', l): break              # git commit -v: lo que sigue es el diff
+    if not l.startswith('#'): lineas.append(l.rstrip())
+while lineas and not lineas[0]: lineas.pop(0)
+if not lineas or re.match(r'(Merge|Revert|fixup!|squash!|amend!) ?', lineas[0]): sys.exit()
+asunto, avisos = lineas[0], []
+if len(asunto) > TOPE: avisos.append(f'el asunto tiene {len(asunto)} caracteres: déjelo en unos 70 y pase el detalle al cuerpo')
+if len(lineas) > 1 and lineas[1]: avisos.append('falta la línea en blanco entre el asunto y el cuerpo')
+for a in avisos: print(f'commit-msg: AVISO: {a} (CLAUDE.md, «Commits»). El commit sigue.', file=sys.stderr)
+PY
+exit 0

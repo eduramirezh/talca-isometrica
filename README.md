@@ -157,6 +157,7 @@ tools/regress.py         ¿sale el mismo mapa?: capturas fijas y __stats de refe
 tools/profile.py         perfil de CPU del arranque: ms por función de src/ (propio, total, --callers), en Chromium o en el teléfono (--android); por etapa (--etapa) y las tareas largas de la segunda (--tareas)
 tools/heap.py            la memoria del arranque: el montón de JS por fase (window.__mem), su pico, lo que queda tras un GC y quién asigna o retiene más (MB por función de src/)
 tools/lint.py            ESLint sobre el script unido (make lint; reglas en tools/eslint.config.mjs), con el archivo y la línea de src/
+.github/                 workflows/revision.yml: make check, make lint y make smoke en cada PR y cada push a main; dependabot.yml: las versiones nuevas de las dependencias
 scripts/deploy-cloudflare.sh  publica dist/ en Cloudflare Pages (make deploy); .githooks/pre-push lo corre al empujar main
 scripts/deploy/          package.json y package-lock.json de Wrangler (versión fija), que deploy-cloudflare.sh instala con npm ci
 tools/ml_buildings.py    huellas de edificios de Overture (Microsoft, Google) y alturas de Google 2.5D Temporal -> raw/edificios-ml/, para edificios.py (make edificios-ml)
@@ -208,7 +209,7 @@ docs/                    metodología, fuentes, investigación de proyectos simi
 
 ¿Un lugar mal ubicado, una dirección vieja, un dato que no calza? Use «Reportar un error en este lugar» en su ficha, que abre un [issue en GitHub](https://github.com/eduramirezh/talca-isometrica/issues) con el lugar ya escrito, o abra uno a mano con el lugar (su nombre o el `#id` de su enlace), qué está mal y una fuente: una página oficial, una foto fechada o el objeto de OpenStreetMap. Las correcciones de OSM conviene hacerlas también en [OpenStreetMap](https://www.openstreetmap.org), de donde salen calles, ríos y plantas.
 
-Los cambios de código o de datos se reciben como pull request en GitHub. Antes de enviarlo: `make hooks` una vez (deja `make check` antes de cada commit) y, si el cambio se ve, una captura con `tools/screenshot.py`. Los lugares van en `pipeline/pois.py` con fuente y confianza honesta, y los textos en español de Chile; las convenciones y las trampas conocidas están en [CLAUDE.md](CLAUDE.md) y [docs/METODOLOGIA.md](docs/METODOLOGIA.md). Quien envía un cambio autoriza a publicarlo como parte del proyecto, bajo su licencia ([LICENSE](LICENSE), cláusula 6).
+Los cambios de código o de datos se reciben como pull request en GitHub. GitHub corre en cada uno `make check`, `make lint` y `make smoke` (`.github/workflows/revision.yml`). Antes de enviarlo: `make hooks` una vez (deja `make check` antes de cada commit y avisa si el asunto del mensaje es muy largo: unos 70 caracteres, y el detalle en el cuerpo) y, si el cambio se ve, una captura con `tools/screenshot.py`. Los lugares van en `pipeline/pois.py` con fuente y confianza honesta, y los textos en español de Chile; las convenciones y las trampas conocidas están en [CLAUDE.md](CLAUDE.md) y [docs/METODOLOGIA.md](docs/METODOLOGIA.md). Quien envía un cambio autoriza a publicarlo como parte del proyecto, bajo su licencia ([LICENSE](LICENSE), cláusula 6).
 
 ## Documentación
 
