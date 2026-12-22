@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+- **Los cambios se unen en el equipo, sin pull requests; borrar una sesión ya quita su worktree** (`CLAUDE.md`, «Flujo de trabajo» (nuevo); `README.md`, `.claude/hooks/worktree-quitar.sh`).
+  - **El flujo.** Un worktree por tarea, que termina en un commit; Edu lo une a `main` con `talca-merge` (en su consola: `--no-ff`, `make check`, y deshace si falla) y empuja a mano, que publica el sitio. Los PR quedan para Dependabot y para quien contribuye de afuera.
+  - **El hook `WorktreeRemove`** leía «path» del JSON de Claude Code, que manda «worktree_path»: salía con error, y la vista de agentes no borraba la sesión ni el worktree. Ahora lee el campo correcto, toma la copia principal de esa ruta, sale con 1 solo si el worktree no se pudo quitar y borra también la rama ya unida al `main` local.
+  - Revisado: con Claude Code 2.1.355 en un repositorio de prueba, el hook anterior reproduce el error y el nuevo quita el worktree y la rama; `make check`.
+
 - **Contar el tránsito de 2 Norte con 34 Oriente** (`transito/CONTEO.md`, `transito/informes/2n-34o/contador.html`, `transito/sim/{conteo,umbrales,ensayo}.py`, `tests/test_transito.py`, todos nuevos; FUENTES «Tránsito», METODOLOGIA §18, `transito.md`). El estudio sigue con volúmenes supuestos: no se encontró ningún conteo público. Queda listo para reemplazarlos.
   - **Búsqueda.** La tesis de la UCM (2018) está en el repositorio nuevo de la universidad, con su registro abierto y el texto tras la cuenta de la biblioteca. SECTRA cataloga un estudio de Alameda – 2 Norte (2005) sin archivo. Corrige FUENTES: las ~7,4 UF son de un conteo continuo; uno periódico vale 0,1963 UF por hora.
   - **Contar.** Una página para el teléfono, sin red: un botón por giro, pesados, peatones, la fila del PARE, turnos de 5 minutos para una persona sola, y la hoja de papel. `conteo.py` revisa el CSV, lo lleva a la hora con su incertidumbre (más lo que creció la fila) y lo escribe con su origen; `make check` comprueba que lo medido salga de sus archivos y que no entre nada sintético.

@@ -62,6 +62,15 @@ Cada script de `pipeline/` y `tools/` documenta su uso en su docstring (`python 
 
 **Godot, siempre oculto.** Una sesión de Claude nunca corre el binario de Godot a la vista: al partir se pone al frente y le quita a Edu el teclado y el mouse. Se corre con `tools/godot_oculto.sh … --png|--fps|--recorrido|--cuadro` (sin una de esas quedaría corriendo oculto) o con `--headless` cuando no dibuja (`modelo3d.md`).
 
+## Flujo de trabajo
+
+Todo cambio se hace en un worktree de este equipo. La sesión termina con su commit en la rama; Edu lo une a `main` con `talca-merge` y empuja a mano. **Una sesión no une a `main`, no empuja y no abre pull requests**: los PR quedan para Dependabot y para quien contribuye de afuera (README, «Correcciones y contribuciones»).
+
+1. **Un worktree por tarea** (`claude --worktree <nombre>`, o `EnterWorktree` desde la copia principal): `.claude/worktrees/<nombre>`, rama `worktree-<nombre>`, desde `origin/main`. La copia principal queda en `main` y limpia: ahí no se edita.
+2. **Al terminar**: `git merge main` si `main` avanzó (los conflictos se resuelven aquí), `make check` (y `make lint` y `make smoke` si cambió la página), y todo en un commit, sin archivos sueltos: `talca-merge` no une un worktree con cambios sin commit. El informe final dice que está listo y su nombre.
+3. **Edu**: `talca-merge` (elige de una lista) o `talca-merge <nombre>`. Trae `origin/main`, une con `--no-ff`, corre `make check` en la copia principal y, si algo falla, deja `main` como estaba; no empuja (`~/.oh-my-zsh/custom/talca.zsh`). Después, `git push`. Ese push publica el sitio («El sitio publicado»); GitHub corre `make check`, `make lint` y `make smoke` después, no antes.
+4. **Borrar la sesión** en la vista de agentes (Ctrl+X dos veces) quita el worktree, y su rama si ya está en `main` (hook `WorktreeRemove`, `worktree-quitar.sh`). Solo después de unir: lo que no esté en un commit se pierde.
+
 ## Arquitectura
 
 **Pipeline (Python, solo biblioteca estándar).** `raw/` (las descargas, fuera de git) y `config/` (lo escrito a mano) → los scripts de `pipeline/` (se corren desde `pipeline/`, porque se importan entre sí por nombre) → `data/*.json` → `pipeline/build.py` → `dist/`. Los módulos compartidos (`common.py`, `geom.py`, `osm.py`, `net.py`, `cli.py`) y el flujo de cada archivo de datos: `pipeline.md`.
@@ -126,7 +135,7 @@ Cada script de `pipeline/` y `tools/` documenta su uso en su docstring (`python 
 - **Tema.** Los colores de la interfaz son tokens CSS en `:root`, redefinidos para el modo oscuro en `@media (prefers-color-scheme: dark)` y en `[data-theme="dark"]`. Cualquier color nuevo debe definirse en los tres lugares; `tools/check.py` (`css_tokens`) falla con un color fijo fuera de un token y si los dos bloques oscuros difieren.
 - **Tipografía.** Alegreya SC (títulos), Alegreya Sans (texto) e IBM Plex Mono (direcciones y datos).
 - **Herramientas.** Toda herramienta que se escriba durante una tarea y pueda volver a servir (un panel de diagnóstico, una revisión contra OSM, un script que deriva datos) se agrega al repo, no se deja en el scratchpad ni en un directorio temporal: en `pipeline/` (Python, solo biblioteca estándar; Pillow solo para dibujar, importado dentro de la función) o en `tools/`. Su uso se documenta una sola vez, en su docstring (lo imprime `--help`); además, una línea en «Comandos» de la regla de su tema (`.claude/rules/<tema>.md`; aquí solo si la usan todas las sesiones), otra en la estructura del README y una mención en docs/METODOLOGIA.md donde se use. Si la herramienta necesita algo de la página, se expone en `window.__*` (como `__look`, `__pads` y `__E`, la altura del suelo). Así `pipeline/traces.py` salió de la revisión del Lircay y el Piduco.
-- **Commits.** Un asunto de unos 70 caracteres que diga qué cambió (`git log --oneline` tiene que poder leerse), una línea en blanco, y en el cuerpo el detalle: por qué, los archivos, lo medido y lo revisado, en líneas de unos 100 caracteres. Lo que ya explica el CHANGELOG no se repite entero. Lo mismo para el título y la descripción de un PR. El hook `commit-msg` (`make hooks`) avisa si el asunto pasa de 72 o falta la línea en blanco, sin detener el commit. Los asuntos largos de antes de diciembre de 2026 se quedan así: la historia no se reescribe.
+- **Commits.** Un asunto de unos 70 caracteres que diga qué cambió (`git log --oneline` tiene que poder leerse), una línea en blanco, y en el cuerpo el detalle: por qué, los archivos, lo medido y lo revisado, en líneas de unos 100 caracteres. Lo que ya explica el CHANGELOG no se repite entero. Lo mismo para el título y la descripción de un PR de afuera. El hook `commit-msg` (`make hooks`) avisa si el asunto pasa de 72 o falta la línea en blanco, sin detener el commit. Los asuntos largos de antes de diciembre de 2026 se quedan así: la historia no se reescribe.
 
   ```
   La estatua de Monseñor Larraín, esculpida y con su colisión
