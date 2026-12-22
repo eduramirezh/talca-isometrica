@@ -71,7 +71,7 @@ lint:                         ## ESLint (versión fija de package.json: npm inst
 smoke: build lint             ## carga la página en Chromium y falla si hay errores de consola o la generación sale vacía (~1 min)
 	$(PW) tools/screenshot.py shots/smoke.png --strict
 
-hooks:                        ## instala .githooks/ (pre-commit = make check; pre-push = make deploy al empujar main a origin, sin bloquear)
+hooks:                        ## instala .githooks/ (pre-commit = make check; commit-msg = avisa si el asunto es muy largo; pre-push = make deploy al empujar main a origin, sin bloquear)
 	git config core.hooksPath .githooks
 
 datos3d:                      ## $(M3D)/datos/hito-<id>.json: las fichas de los hitos (config/hitos/<id>.json) para sus modelos de cerca en 3D (modelos/entorno/hito.gd); make modelo3d lo corre, y basta este tras editar una ficha
