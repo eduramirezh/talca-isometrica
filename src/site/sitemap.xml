@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Las páginas del sitio: el mapa y la maqueta en 3D (dist/3d/, make web3d). Los lugares son enlaces #id del mapa, no páginas. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://talca.eduramirez.com/</loc></url>
+  <url><loc>https://talca.eduramirez.com/3d/</loc></url>
+</urlset>

@@ -11,14 +11,14 @@ Maqueta isométrica interactiva de Talca (Región del Maule, Chile) que destaca 
 - **~89.000 edificios:** ~3.900 de OpenStreetMap con su planta (todo el centro, y supermercados, colegios, torres y villas en el resto de la comuna), ~67.000 huellas de Microsoft y Google (vía Overture Maps) donde OSM no los tiene, con pisos de Google Open Buildings 2.5D, ~18.000 generados en el navegador frente a cada calle real en los frentes que quedan libres, con alturas según la densidad del censo, y 24 hitos con modelo propio, sobre su planta real.
 - **Relieve real** del modelo de elevación Copernicus GLO-30: los cerros del poniente y las terrazas de la ciudad hacia sus ríos, con exageración logarítmica.
 - **Vistas:** pixel art (píxeles de 0,5 m con contorno), modo noche, giro de la vista en 90°, tema claro y oscuro, y diseño para móvil.
-- **Un solo archivo HTML** autocontenido (~820 KB). Solo carga three.js desde cdnjs y las fuentes de Google Fonts.
+- **Nada de otro servidor:** la página, el script, three.js, los datos y las tipografías salen del mismo sitio (~1,5 MB comprimidos la primera vez, más el póster; después, solo lo que cambió).
 
 ## Inicio rápido
 
 No hace falta descargar nada para ver o modificar la página: los datos procesados ya están en `data/`.
 
 ```bash
-npm install         # una vez: three.js r128, que make build copia a dist/, y ESLint (package.json, versiones fijas)
+npm install         # una vez: three.js r128, que make build copia a dist/, acorn (quita los comentarios del script publicado) y ESLint (package.json, versiones fijas)
 make build          # -> dist/: index.html y assets/ (el script, three.js y los datos)
 make serve          # sirve en http://localhost:8765 y lo abre en el navegador (desde file:// no carga: pide sus datos con fetch)
 make check          # revisión rápida (<1 s): JSON, marcadores, hitos, node --check, los archivos que pide la página; make hooks la deja en el pre-commit
@@ -102,6 +102,7 @@ pipeline/
   grilla.py              el giro de la grilla de una ciudad (el rumbo dominante de sus calles alrededor de la plaza), para otra comuna
   wikidata.py            cruce de los lugares con Wikidata: distancias, fechas, patrimonio y fotos que faltan, candidatos
   build.py               plantilla + datos -> dist/; --where traduce una línea de dist/ a su archivo de src/
+  sin_comentarios.js     quita los comentarios del script al armar, sin mover ninguna línea (lo corre build.py, con node y acorn)
   diagnostics.py         paneles PNG para revisar trazados contra las manzanas
   satellite.py           imagen satelital con las manzanas y los usos de suelo encima (qué hay de verdad en cada una); `marco`: la imagen girada al marco local de un hito;
                          --fecha: de cuándo es la imagen; Esri Wayback: --release, `historia` (versiones de una tesela), `tiempo` (una caja en cada captura)
@@ -136,7 +137,7 @@ src/                     toda la aplicación (CSS, UI y motor three.js r128), en
   js/NN-<sección>.js     el script por secciones (terreno, ciudad, Ruta 5, vía, trenes, usos…), unidas en orden de número
   js/hitos/<id>.js       un hito por archivo, dentro de buildModels (marcador /*HITOS*/ de js/45-landmarks.js)
   js/hitos/ORDER         el orden de los hitos (importa: explanadas vecinas, ayudantes de la plaza)
-  site/                  lo que el sitio publicado lleva junto a index.html: favicon.svg, apple-touch-icon.png, og.jpg, los pósters del arranque (poster-movil.webp, poster-escritorio.webp) y _headers (la caché de assets/ en Cloudflare Pages)
+  site/                  lo que el sitio publicado lleva junto a index.html: favicon.svg, apple-touch-icon.png, og.jpg, los pósters del arranque (poster-movil y poster-escritorio, .avif y .webp), fonts/ (las tipografías), 404.html, robots.txt, sitemap.xml y _headers (la caché de assets/ y fonts/ en Cloudflare Pages)
 data/                    datos procesados (versionados)
 .claude/rules/           la guía de Claude Code por tema (CLAUDE.md es el índice); tools/check.py (guide) revisa que sigan calzando
 .claude/skills/          procedimientos para Claude Code (modelar-hito)
@@ -145,6 +146,7 @@ tools/page.py            lo que comparten las herramientas de Playwright: Map (s
 tools/screenshot.py      capturas con Chromium sin interfaz
 tools/variants.py        hoja de comparación: varias vistas por varias variantes de render (--diff: píxeles distintos)
 tools/site_assets.py     la imagen de Open Graph, el ícono y los pósters del arranque de src/site/, desde el mapa (make site-assets)
+tools/fuentes.py         las tipografías del sitio (src/site/fonts/, los woff2 de Google Fonts) y su @font-face en src/style.css
 tools/gif.py             un GIF animado para mostrar el mapa: se acerca, gira de día, pasa a la noche y vuelve al comienzo
 tools/video.py           el mismo paseo como video vertical de alta calidad para una historia de Instagram (MP4, 1080x1920)
 tools/hitos.py           los hitos uno por uno: ms de cada uno y una huella exacta de lo que dibuja y cambia (--save/--against)

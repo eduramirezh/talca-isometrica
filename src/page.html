@@ -16,9 +16,6 @@ window.__data=window.__go.then(()=>{const F=/*DATA*/;
   return Promise.all(Object.entries(F).map(([k,u])=>fetch(u).then(r=>{if(!r.ok)throw new Error(`${u}: ${r.status}`);return r.json();}).then(v=>[k,v])))
     .then(Object.fromEntries).then(d=>(window.__dataT=Math.round(performance.now()),d));});
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700;800&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 :root{color-scheme:light}body{margin:0}[hidden]{display:none!important}
 /*STYLE*/
@@ -27,7 +24,7 @@ window.__data=window.__go.then(()=>{const F=/*DATA*/;
 
 <div id="app">
   <div id="stage"><canvas id="gl" aria-label="Maqueta isométrica de Talca. Arrastre para mover, rueda o pellizco para acercar."></canvas>
-<picture><source media="(max-width:760px)" srcset="poster-movil.webp"><img id="poster" src="poster-escritorio.webp" alt="" aria-hidden="true" elementtiming="poster" fetchpriority="high"></picture>
+<picture><source media="(max-width:760px)" type="image/avif" srcset="poster-movil.avif"><source media="(max-width:760px)" srcset="poster-movil.webp"><source type="image/avif" srcset="poster-escritorio.avif"><img id="poster" src="poster-escritorio.webp" alt="" aria-hidden="true" elementtiming="poster" fetchpriority="high"></picture>
   </div>
   <div id="overlay" aria-hidden="false"></div>
 
@@ -123,11 +120,14 @@ window.__data=window.__go.then(()=>{const F=/*DATA*/;
 // Not for a link to a place or a tour, which opens elsewhere. Once it is in (or not shown), the rest starts (__go).
 (function(){const p=document.getElementById('poster'),L=document.getElementById('loading'),go=()=>window.__goR();
   if(!p)return go();
-  if(location.hash.length>1){p.remove();return go();}
+  // out with its <picture>: an <img> taken out of it loads its own src, the desktop's poster, on a phone too (587 KB
+  // more in every visit until December 2026). Not needed at all: its download is cut (no source, no src)
+  const pic=p.parentNode;
+  if(location.hash.length>1){pic.replaceChildren(p);p.removeAttribute('src');pic.remove();return go();}
   if(p.complete)go();else{p.addEventListener('load',go);p.addEventListener('error',go);}
   const mob=matchMedia('(max-width:760px)').matches,P=document.getElementById('panel');
   if(mob)P.classList.add('folded');else p.style.left=`calc(50% + ${P.getBoundingClientRect().right/2}px)`;
-  L.classList.add('over');p.onerror=()=>{p.remove();L.classList.remove('over');};
+  L.classList.add('over');p.onerror=()=>{pic.remove();L.classList.remove('over');};
   if(p.complete&&!p.naturalWidth)p.onerror(); // it failed before this script ran
   // when it is on screen (Chromium: element timing), for __stats.load.poster
   try{new PerformanceObserver(l=>{for(const e of l.getEntries())if(e.identifier==='poster')window.__posterT=Math.round(e.renderTime||e.loadTime);}).observe({type:'element',buffered:true});}catch(e){}

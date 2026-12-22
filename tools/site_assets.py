@@ -6,15 +6,17 @@
 
   uv run tools/site_assets.py og      # src/site/og.jpg: la imagen de Open Graph (1200 × 630) desde el mapa, sin el panel
   uv run tools/site_assets.py icon    # src/site/apple-touch-icon.png (180 × 180) desde src/site/favicon.svg
-  uv run tools/site_assets.py poster  # src/site/poster-movil.webp y poster-escritorio.webp: la vista inicial, sin interfaz
+  uv run tools/site_assets.py poster  # src/site/poster-movil y poster-escritorio (.avif y .webp): la vista inicial, sin interfaz
   uv run tools/site_assets.py         # las tres (make site-assets); varias: og poster
 
 El póster es la imagen que la página muestra mientras genera la maqueta (trampa «El póster del arranque»):
 la vista inicial (homeView()) sin panel, marcadores ni etiquetas, con la Plaza de Armas al centro de la imagen. La
 página lo escala a la altura del mapa (la vista inicial muestra los mismos metros de alto en cualquier pantalla) y
 lo corre a la derecha del panel como homeView(); src/page.html lo enlaza. Vuelva a correrlo cuando cambie lo que se
-ve desde la vista inicial, o la página mostrará un póster viejo durante el arranque. Necesita Pillow para el WebP
-(`uv run` lo trae, del encabezado).
+ve desde la vista inicial, o la página mostrará un póster viejo durante el arranque. Necesita Pillow para el AVIF y
+el WebP (`uv run` lo trae, del encabezado). El AVIF es el que se usa; el WebP, para los navegadores que no lo leen. Con
+la misma fidelidad a la captura (PSNR, que imprime), el AVIF pesa un tercio menos (diciembre de 2026), y los datos y el
+script esperan al póster: cada KB suyo atrasa el mapa.
 
 Usa dist/index.html (make build) y Map de tools/page.py (cada imagen se toma cuando el mapa quedó quieto). Vuelva a
 correrlo cuando cambie la vista de la imagen (OG_VIEW) o el ícono, y suba el resultado: las imágenes van en git, no
@@ -36,22 +38,25 @@ async def og(p, gl):
     print('->', (SITE / 'og.jpg').relative_to(ROOT))
     return m.print_logs()
 
-# the posters: (name, CSS viewport, device pixel ratio, WebP quality). The page scales them to the map's height, so
+# the posters: (name, CSS viewport, device pixel ratio, WebP quality, AVIF quality: about the same PSNR). The page scales them to the map's height, so
 # each one is wider than the screens it covers: the phone's up to 430 × 932 (and narrower), the desktop's up to an
 # aspect of 2.2 with the panel (21:9 shows the stage's background at the left edge)
-POSTERS = [('movil', '480x900', 2, 72), ('escritorio', '2400x1000', 1, 76)]
+POSTERS = [('movil', '480x900', 2, 72, 50), ('escritorio', '2400x1000', 1, 76, 52)]
 async def poster(p, gl):
-    import io
-    from PIL import Image
+    import io, math
+    from PIL import Image, ImageChops, ImageStat
+    def psnr(a, b): return 10 * math.log10(65025 / (sum(x * x for x in ImageStat.Stat(ImageChops.difference(a, b)).rms) / 3))
     bad = []
-    for name, size, dpr, q in POSTERS:
+    for name, size, dpr, webp, avif in POSTERS:
         async with Map(size, dpr, gl=gl, p=p) as m:
             # without the panel, homeView() leaves the plaza in the middle of the screen (the page moves the image, ox)
             await m.hide(overlay=True, brand=True); await m.run('__home()')
             png = await m.page.screenshot()
-        f = SITE / f'poster-{name}.webp'
-        Image.open(io.BytesIO(png)).convert('RGB').save(f, 'WEBP', quality=q, method=6)
-        print('->', f.relative_to(ROOT), f'{f.stat().st_size // 1024} KB')
+        im = Image.open(io.BytesIO(png)).convert('RGB')
+        for ext, opts in (('avif', {'quality': avif, 'speed': 2}), ('webp', {'quality': webp, 'method': 6})):
+            f = SITE / f'poster-{name}.{ext}'
+            im.save(f, ext.upper(), **opts)
+            print('->', f.relative_to(ROOT), f'{f.stat().st_size // 1024} KB, {psnr(im, Image.open(f).convert("RGB")):.1f} dB')
         bad += m.print_logs()
     return bad
 

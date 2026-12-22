@@ -37,13 +37,14 @@ Cada etapa se puede publicar sola y deja el mapa idéntico, píxel a píxel, sal
 
 Hecho en el Pixel 8a por wifi (§4): el mapa llega igual que antes y el póster antes. Falta en una red móvil de verdad (con el teléfono fuera del wifi, `tools/perf.py --android --arranque 3 --url https://talca.eduramirez.com/`), en una segunda visita después de una publicación que cambie solo el código, en un iPhone (depuración de Safari) y en un Android de gama baja (docs/PENDIENTES.md, «Rendimiento»).
 
-### 3.1 Las fuentes, del mismo origen
+### 3.1 Las fuentes, del mismo origen (hecho, diciembre de 2026)
 
-Las fuentes de Google son lo único que queda de otro origen: una hoja de estilos que bloquea el primer pintado (también el del póster) y dos conexiones más (fonts.googleapis.com y fonts.gstatic.com). Servir los `woff2` desde `assets/` (Alegreya SC, Alegreya Sans e IBM Plex Mono, con licencia OFL; solo los pesos y el subconjunto latino que se usan) con `@font-face` en `style.css` y `font-display: swap`. Una herramienta en `tools/` que los baje una vez y los deje en `src/site/fonts/`. Ganancia: el póster y el panel se pintan sin esperar a otro servidor.
+Las fuentes de Google eran lo único que quedaba de otro origen, y costaban más que el primer pintado: su hoja de estilos bloqueaba también el script en línea del póster, el que suelta los datos y el script (`__go`), así que el mapa entero esperaba a Google (§4). Ahora los nueve `woff2` (subconjunto latino, ~153 KB; el navegador baja solo los que usa) van en `src/site/fonts/`, con su licencia, y su `@font-face` en `src/style.css`: `tools/fuentes.py` los baja una vez. Los archivos son los mismos de Google: la página se ve igual.
 
 ### 3.2 Empaquetador y módulos
 
 - esbuild (con `npx`, como ya se usa Wrangler) en vez de concatenar. Primer paso sin cambiar el código: el resultado de `script()` minificado, con mapa de fuentes (`app.<hash>.js.map`); `build.py --where` y `tools/profile.py` pasan a leer el mapa.
+- Los comentarios ya no se publican (diciembre de 2026, `pipeline/sin_comentarios.js`: de 286 a 179 KB con gzip, en las mismas líneas, sin mapa de fuentes): lo que falta por medir de minificar son los nombres y los espacios.
 - Después, sección por sección, `src/js/NN-*.js` pasan a ser módulos con `import`/`export`. Los hitos se quedan como están: son trozos del cuerpo de `buildModels` que comparten sus variables locales (`C`, `at`, `reserve`, `palmS`…), y volverlos módulos es un trabajo aparte.
 - Ganancia: desaparece la trampa «Un solo script en muchos archivos», hay errores por archivo y el script baja de ~580 KB (~180 KB con brotli, mucho de ello comentarios: medir cuánto queda minificado). Es requisito de 3.5.
 
@@ -81,7 +82,7 @@ Las fuentes de Google son lo único que queda de otro origen: una hoja de estilo
 
 Chromium con SwiftShader en un Mac, `dist/` servido en local, 1440 × 900, la mediana de tres cargas (`TALCA_DIST=<copia de antes> tools/perf.py --arranque 3 --size 1440x900 --dpr 1`); ms desde la navegación.
 
-Chromium con SwiftShader en un Mac, 390 × 844 y densidad 2, `--red lenta` (150 ms de ida y vuelta, 1,6 Mbit/s), `dist/` servido en local como lo sirve Cloudflare (gzip; Cloudflare usa brotli, ~15 % menos) por HTTP/1.1. Mediana de tres cargas, ms desde la navegación; el 18 de octubre de 2026, con dos procesos del sistema ocupando ~2 núcleos (los ms varían ±0,5 s entre cargas).
+Chromium con SwiftShader en un Mac, 390 × 844 y densidad 2, `--red lenta` (150 ms de ida y vuelta, 1,6 Mbit/s), `dist/` servido en local como lo sirve Cloudflare (gzip; el brotli de Cloudflare pesa lo mismo, medido en diciembre de 2026) por HTTP/1.1. Mediana de tres cargas, ms desde la navegación; el 18 de octubre de 2026, con dos procesos del sistema ocupando ~2 núcleos (los ms varían ±0,5 s entre cargas).
 
 | | antes (artifact + sitio) | ahora |
 |---|---|---|
@@ -107,6 +108,33 @@ En el Pixel 8a (Chrome 155, Mali-G715), por su propia red (wifi), el 18 de octub
 En una red rápida el mapa llega igual (la generación, ~3,4 s, es casi todo el arranque) y el póster sale antes: la página ya no tiene que bajar 750 KB para llegar a él.
 
 Sin red (`tools/perf.py --arranque 3 --size 1440x900 --dpr 1`), los dos arrancan igual: el primer cuadro a los ~2,4–2,5 s al recargar, ~4,1 s en frío, la mayor parte en crear el contexto WebGL.
+
+
+**Diciembre de 2026: las fuentes propias, el script sin comentarios y los pósters en AVIF.** Lo que baja una primera visita del teléfono, comprimido (medido en el sitio con `curl`; brotli y gzip pesan lo mismo, porque Cloudflare comprime al vuelo con una calidad baja):
+
+| | antes | ahora |
+|---|---|---|
+| página | 10 KB | 11 KB |
+| script (`app.js`) | 286 | 179 |
+| three.js | 150 | 150 |
+| datos: edificios 635, geometry 312, elevation 118, los otros cuatro 56 | 1.121 | 1.121 |
+| póster del teléfono (escritorio) | 305 (586) | 182 (359) |
+| el póster del escritorio, que el teléfono bajaba al quitar el suyo | 587 | 0 |
+
+El arranque en Chromium con SwiftShader en el Mac, 390 × 844 y densidad 2, `tools/perf.py --arranque 3 --red lenta --frio`, versiones alternadas, el 22 de diciembre, con el equipo cargado por otras sesiones (carga 15–25). La mediana de cuatro cargas, sin contar la primera de cada navegador: ahí no pinta nada hasta los ~1,9 s, lo que tarda en crear su proceso de GPU, y eso esconde lo que se gana en la red. En «antes», la hoja y las fuentes de Google salen de otro puerto local, sin el costo de conectarse a otro servidor: es el mejor caso de la versión anterior.
+
+| ms desde la navegación | antes | sin comentarios y fuentes propias | además, pósters en AVIF |
+|---|---|---|---|
+| póster | 2.322 | 2.292 | 1.740 |
+| datos y script listos | 10.320 | 9.802 | 9.186 |
+| primer cuadro | 12.063 | 11.568 | 10.937 |
+| todo (`full`) | 16.123 | 15.628 | 15.038 |
+
+Las cuatro cargas de cada columna difieren en menos de 0,4 s en el primer cuadro. En `4g` (9 Mbit/s) la ganancia esperable es de ~0,2 s, y con wifi, nada. Sin red emulada, el arranque es el de antes: al recargar, el primer cuadro a los ~1,6 s y todo a los ~6,7.
+
+**Google Fonts.** Con la conexión real, la hoja de Google tardó ese día entre 1 y 32 s mientras la red del lugar andaba mal (10 y 12 s en dos primeras cargas), y nada partía antes: ni el póster, ni los datos, ni el script. Una hora después, con la red bien, 60–90 ms. Las fuentes propias no ahorran nada en una red buena; quitan ese caso.
+
+**En un teléfono de verdad, nada de esto está medido todavía** (PENDIENTES, «Rendimiento»).
 
 ## 5. Preguntas abiertas
 

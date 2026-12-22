@@ -13,6 +13,9 @@ Comprueba:
   - que las capas planas que se tocan (Y_OVER de src/js/30-geometry.js) queden separadas al menos Y_STEP (layer_heights);
   - que las secciones del script empiecen con «// ==== nombre ====» (section_headers);
   - que src/style.css no tenga colores fijos fuera de los tokens y que sus dos bloques oscuros coincidan (css_tokens);
+  - que estén los archivos del sitio sin los que Cloudflare Pages responde mal (sitio): 404.html, robots.txt, sitemap.xml
+    y _headers en src/site/ y en dist/; que el 404 use direcciones que parten con / y los colores de src/style.css, que
+    el sitemap liste páginas que existen, y que las tipografías estén enteras y sean las que pide el CSS (tools/fuentes.py);
   - que las dependencias tengan versiones fijas: == en requirements*.txt, iguales en los encabezados PEP 723 de tools/ y
     pipeline/, exactas en package.json y scripts/deploy/package.json, como las resuelve su package-lock.json, y las
     acciones de .github/workflows/ en el SHA de un commit, con su versión en un comentario (pins);
@@ -38,10 +41,12 @@ pruebas de tests/ y compileall.
 """
 import json, re, shutil, subprocess, sys, time
 from pathlib import Path
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'pipeline'))
 import build, hitos_spec
+sys.path.insert(0, str(ROOT / 'tools')); import fuentes
 SRC_PAGE = build.SRC / 'page.html'
 
 def js_depth(t):
@@ -193,6 +198,49 @@ def modelo3d_contratos(fail):
     except ValueError as e: fail(str(e))
 # ---- end of calidad-tools ----
 
+def css_block(css, start):
+    """The custom properties {--token: value} defined in the block of css that opens after `start`, or None."""
+    i = css.find(start)
+    if i < 0: return None
+    i = css.index('{', i + len(start) - 1) + 1; depth = 1; j = i
+    while depth:
+        depth += {'{': 1, '}': -1}.get(css[j], 0); j += 1
+    return dict(re.findall(r'(--[\w-]+):\s*([^;]+?)\s*;', css[i:j - 1]))
+
+SITIO = 'https://talca.eduramirez.com'
+
+def sitio(fail, dist=True):
+    """The files of src/site/ that the site does not work without (build.py copies them to dist/). Without a 404.html at
+    the top, Cloudflare Pages answers every path with index.html and 200. The 404 is served at any depth: its addresses
+    start with /. Its colours are the tokens of src/style.css. The sitemap lists pages of the site that exist."""
+    site, css = build.SRC / 'site', (build.SRC / 'style.css').read_text()
+    falta = [n for n in ('404.html', 'robots.txt', 'sitemap.xml', '_headers') if not (site / n).is_file()]
+    for n in falta: fail(f'src/site/{n}: falta' + (' (sin él, Cloudflare Pages responde el mapa con 200 a cualquier dirección)' if n == '404.html' else ''))
+    if dist and (ROOT / 'dist' / 'index.html').exists():
+        for f in site.rglob('*'):
+            if f.is_file() and not (ROOT / 'dist' / f.relative_to(site)).is_file(): fail(f'dist/{f.relative_to(site)}: falta (make build lo copia de src/site/)')
+    pagina = lambda u: u in ('/', '/3d/') or (site / u.split('#')[0].lstrip('/')).is_file()   # 3d/: make web3d
+    if '404.html' not in falta:
+        t = (site / '404.html').read_text()
+        for u in re.findall(r'\s(?:src|href|srcset)="([^"]+)"', t) + re.findall(r'url\("?([^")]+)"?\)', t):
+            if re.match(r'https?://', u): continue
+            if not u.startswith('/'): fail(f'src/site/404.html: «{u}» es relativa: se sirve en cualquier carpeta, debe partir con /')
+            elif not pagina(u): fail(f'src/site/404.html: {u} no existe en el sitio')
+        for start, base in ((':root{', ':root{'), ('@media (prefers-color-scheme: dark){', ':root[data-theme="dark"]')):
+            suyos, sitio_ = css_block(t, start) or {}, css_block(css, base) or {}
+            if not suyos: fail(f'src/site/404.html: faltan los colores de «{start}»')
+            for k, v in suyos.items():
+                if sitio_.get(k) != v: fail(f'src/site/404.html: {k} es {v} y en src/style.css {sitio_.get(k)}')
+    if 'sitemap.xml' not in falta:
+        try: locs = [e.text for e in ElementTree.parse(site / 'sitemap.xml').getroot().iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
+        except ElementTree.ParseError as e: fail(f'src/site/sitemap.xml: XML inválido: {e}'); locs = [SITIO + '/']
+        if SITIO + '/' not in locs: fail(f'src/site/sitemap.xml: falta {SITIO}/')
+        for u in locs:
+            if not (u or '').startswith(SITIO + '/') or '#' in u or not pagina(u[len(SITIO):]): fail(f'src/site/sitemap.xml: {u} no es una página del sitio')
+    if 'robots.txt' not in falta and f'Sitemap: {SITIO}/sitemap.xml' not in (site / 'robots.txt').read_text().splitlines():
+        fail(f'src/site/robots.txt: falta la línea «Sitemap: {SITIO}/sitemap.xml»')
+    fuentes.revisar(fail)
+
 def css_tokens(fail):
     """The colours of src/style.css are tokens (CLAUDE.md, Convenciones → Tema): no colour literal outside a `--token:`
     definition, and the two dark blocks (the media query and [data-theme="dark"]) define the same tokens with the same
@@ -201,14 +249,7 @@ def css_tokens(fail):
     body = re.sub(r'--[\w-]+:[^;}]*', '', re.sub(r'/\*.*?\*/', '', css, flags=re.S))
     for m in re.finditer(r'#[0-9A-Fa-f]{3,8}\b|\b(?:rgba?|hsla?)\(', body):
         fail(f'src/style.css: color fijo «{m.group(0)}» fuera de un token: defínalo en :root y en los dos bloques oscuros')
-    def block(start):
-        i = css.find(start)
-        if i < 0: return None
-        i = css.index('{', i + len(start) - 1) + 1; depth = 1; j = i
-        while depth:
-            depth += {'{': 1, '}': -1}.get(css[j], 0); j += 1
-        return dict(re.findall(r'(--[\w-]+):\s*([^;]+?)\s*;', css[i:j - 1]))
-    a, b = block(':root:not([data-theme="light"])'), block(':root[data-theme="dark"]')
+    a, b = css_block(css, ':root:not([data-theme="light"])'), css_block(css, ':root[data-theme="dark"]')
     if a is None or b is None: fail('src/style.css: falta uno de los dos bloques del tema oscuro'); return
     for k in sorted(set(a) | set(b)):
         if a.get(k) != b.get(k): fail(f'src/style.css: {k} difiere entre los dos bloques oscuros ({a.get(k)} / {b.get(k)})')
@@ -326,7 +367,7 @@ def main(dist=True):
         t, name = f.read_text(), f.relative_to(ROOT)
         if not t.endswith('\n'): fail(f'{name}: no termina en un salto de línea (build.py lo pegaría al siguiente)')
 
-    css_tokens(fail); section_headers(fail); layer_heights(fail); pins(fail); guide(fail)
+    css_tokens(fail); sitio(fail, dist); section_headers(fail); layer_heights(fail); pins(fail); guide(fail)
 
     pois = json.load(open(ROOT / 'data' / 'pois.json'))
     ids = [p['id'] for p in pois['pois']]
@@ -341,6 +382,7 @@ def main(dist=True):
         else:
             html = index.read_text()
             asked = set(re.findall(r'\s(?:src|href|srcset)="([^"]+)"', html))
+            asked |= set(re.findall(r'url\("([^"]+)"\)', html))     # the fonts (src/style.css)
             asked |= set(re.findall(r'"(assets/[^"]+)"', html))   # the data (/*DATA*/) and the scripts, asked for from JS
             if not re.search(r'"assets/geometry\.\w+\.json"', html): fail('dist/index.html: no pide los datos (/*DATA*/ en src/page.html)')
             local = {u.split('#')[0] for u in asked if not re.match(r'[a-z]+:|//|#', u)}

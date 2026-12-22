@@ -1,7 +1,7 @@
 {
   "name": "talca-isometrica",
   "private": true,
-  "description": "three.js r128: pipeline/build.py lo copia a dist/assets/ (make build necesita npm install); ESLint para make lint (tools/lint.py).",
+  "description": "three.js r128: pipeline/build.py lo copia a dist/assets/ (make build necesita npm install); acorn: build.py publica el script sin comentarios (pipeline/sin_comentarios.js); ESLint para make lint (tools/lint.py).",
   "devEngines": {
     "runtime": {
       "name": "node",
@@ -10,6 +10,7 @@
     }
   },
   "devDependencies": {
+    "acorn": "8.19.0",
     "eslint": "10.16.0",
     "three": "0.128.0"
   }

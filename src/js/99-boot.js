@@ -33,14 +33,14 @@ function loop(now){
 // generation ends (full); plus the navigation's own (the HTML's response, DOMContentLoaded), three.js, the script's
 // file (app) and the data (data: all of it parsed, src/page.html; dataKB, what was transferred)
 const LOAD={script:Math.round(T_SCRIPT)};
-// the poster (src/page.html) gives way to the map once its first frame is on screen; poster: when it was (Chromium)
-function posterOff(){const p=$('#poster');if(!p)return;p.style.opacity=0;setTimeout(()=>p.remove(),450);}
+// the poster (src/page.html), with its <picture>, gives way to the map once its first frame is on screen; poster: when it was (Chromium)
+function posterOff(){const p=$('#poster');if(!p)return;p.style.opacity=0;setTimeout(()=>p.parentNode.remove(),450);}
 function loadTimes(){if(window.__posterT)LOAD.poster=window.__posterT;const n=performance.getEntriesByType?.('navigation')[0],r=performance.getEntriesByType?.('resource')||[];
   if(n){LOAD.html=Math.round(n.responseEnd);LOAD.htmlKB=Math.round((n.transferSize||0)/1024);LOAD.dcl=Math.round(n.domContentLoadedEventEnd);}
   const t=r.find(e=>/three/.test(e.name));if(t){LOAD.three=Math.round(t.responseEnd);LOAD.threeKB=Math.round((t.transferSize||0)/1024);}
   const a=r.find(e=>/\/app\.\w+\.js$/.test(e.name));if(a){LOAD.app=Math.round(a.responseEnd);LOAD.appKB=Math.round((a.transferSize||0)/1024);}
   if(window.__dataT)LOAD.data=window.__dataT;const d=r.filter(e=>/\.json$/.test(e.name));if(d.length)LOAD.dataKB=Math.round(d.reduce((s,e)=>s+(e.transferSize||0),0)/1024);
-  const f=r.filter(e=>/fonts\.(googleapis|gstatic)/.test(e.name));if(f.length)LOAD.fonts=Math.round(Math.max(...f.map(e=>e.responseEnd)));
+  const f=r.filter(e=>/\/fonts\/.*\.woff2$/.test(e.name));if(f.length)LOAD.fonts=Math.round(Math.max(...f.map(e=>e.responseEnd)));
   return LOAD;}
 // The rest of the generation runs after the first frame, in slices of SLICE_MS (SLICE_BUSY while the camera moves) so
 // that the map can be moved meanwhile: gen is a generator that yields between pieces of work. A MessageChannel instead
