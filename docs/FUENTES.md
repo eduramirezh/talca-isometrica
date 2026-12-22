@@ -272,4 +272,5 @@ Los estudios de una esquina (`transito/`, `.claude/rules/transito.md`). Lo consu
 
 - [three.js](https://threejs.org) r128 (MIT), cargado desde cdnjs.
 - [Eclipse SUMO](https://eclipse.dev/sumo/) 1.29 (EPL-2.0; con sumolib y traci, del mismo proyecto), para los estudios de tránsito (`requirements-transito.txt`); no se distribuye con el repositorio.
-- Tipografías Alegreya SC, Alegreya Sans e IBM Plex Mono (SIL Open Font License), vía Google Fonts.
+- Tipografías Alegreya SC, Alegreya Sans (Huerta Tipográfica) e IBM Plex Mono (IBM), SIL Open Font License 1.1: los woff2 de Google Fonts (subconjunto latino, sin modificar) en `src/site/fonts/`, con su licencia (`OFL.txt`); los baja `tools/fuentes.py`.
+- [acorn](https://github.com/acornjs/acorn) (MIT), para quitar los comentarios del script al armar (`pipeline/sin_comentarios.js`); no va en el sitio.

@@ -64,13 +64,13 @@ def headers_for(rules, path):
 
 class Site(http.server.SimpleHTTPRequestHandler):
     """dist/ as Cloudflare Pages serves it, so that the downloads weigh what they weigh on the site: text compressed
-    (gzip; the site uses brotli, ~15 % smaller), the headers of dist/_headers (src/site/_headers: assets/ cached
+    (gzip; the site answers brotli to a browser, and it weighs the same: app.js 287 KB against 286, December 2026), the headers of dist/_headers (src/site/_headers: assets/ cached
     without asking again, the cross-origin isolation of /3d/), the rest revalidated (Last-Modified /
     If-Modified-Since)."""
     _gz = {}
     _rules = {}
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.wasm': 'application/wasm',
-                      '.gz': 'application/gzip', '.pck': 'application/octet-stream'}
+                      '.gz': 'application/gzip', '.woff2': 'font/woff2', '.avif': 'image/avif', '.pck': 'application/octet-stream'}
     def log_message(self, *a): pass
     def guess_type(self, path):   # x.glb.gz is a gzip file, not a glb (Pages serves it without Content-Encoding)
         return 'application/gzip' if str(path).endswith('.gz') else super().guess_type(path)

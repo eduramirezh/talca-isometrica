@@ -12,14 +12,15 @@
   - mapillary.py: a vector tile written here is read back (properties of every type, points and lines), a point of a
     tile lands in that tile, the bearing from the grid to true north (the grid's +y points 5° east of north), and the
     poles of postes along a segment and where the lines of cruce meet.
-Standard library only; ~0.2 s. The tests that need raw/ (the commune's limit) or node are skipped without them.
+  - build.py: the published script loses its comments and nothing else, line by line (sin_comentarios).
+Standard library only; ~0.4 s. The tests that need raw/ (the commune's limit) or node are skipped without them.
 """
 import contextlib, io, json, math, random, shutil, subprocess, sys, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'pipeline'))
-import cli, geom, common, edificios, gis, mapillary
+import build, cli, geom, common, edificios, gis, mapillary
 
 LIMIT = common.RAW / 'osm' / 'comuna-talca.json'
 
@@ -294,6 +295,26 @@ class Mapillary(unittest.TestCase):
         self.assertAlmostEqual(pano.at(0, 0, 1.5)[0], 1024)
         u = pano.at(0, -100, 1.5)[0]; self.assertAlmostEqual(min(u, 2048 - u), 0, delta=.01)   # behind it: the seam
 
+
+@unittest.skipUnless(shutil.which('node') and (ROOT / 'node_modules' / 'acorn').exists(), 'node y node_modules/acorn')
+class SinComentarios(unittest.TestCase):
+    def test_solo_los_comentarios(self):
+        """build.sin_comentarios: only the comments go, and every line stays where it was."""
+        js = ('// ---- src/js/a.js ----\n'
+              'const u="http://x//y", t=`a // b ${1/*c*/+2} /* d */  `; // fuera\n'
+              '  // sangrada\n'
+              '/* de\n   dos líneas */ let r=/[/*]\\/\\//g;\n'
+              'return/*x*/u;  /* fin */\n')
+        out = build.sin_comentarios('function f(){' + js + '}\n')
+        self.assertEqual(out, 'function f(){// ---- src/js/a.js ----\n'
+                              'const u="http://x//y", t=`a // b ${1 +2} /* d */  `;\n'
+                              '\n'
+                              '\n let r=/[/*]\\/\\//g;\n'
+                              'return u;\n}\n')
+
+    def test_error_de_sintaxis(self):
+        """A script that does not parse is published as it is: tools/check.py says where the error is."""
+        with contextlib.redirect_stdout(io.StringIO()): self.assertEqual(build.sin_comentarios('let a=; // b\n'), 'let a=; // b\n')
 
 if __name__ == '__main__':
     unittest.main()

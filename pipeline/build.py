@@ -1,6 +1,8 @@
 """Arma el sitio (talca.eduramirez.com) en dist/: la página (src/page.html, con src/style.css en línea), el script
 (src/js/, ver script_pieces()) en su propio archivo, three.js y los datos, con un hash de su contenido en el nombre
-(dist/assets/), y los archivos de src/site/ (ícono, imagen de Open Graph, pósters, _headers).
+(dist/assets/), y los archivos de src/site/ (ícono, imagen de Open Graph, pósters, tipografías, _headers, 404.html,
+robots.txt, sitemap.xml). El script se publica sin sus comentarios (sin_comentarios.js: necesita node), en las mismas
+líneas.
 
 Los datos son data/geometry.json (más los usos de config/usos.json y de los archivos de las fuentes chilenas, USOS_FILES,
 como `usos`; config/manzanas.json reclasifica como construidas, tipo 3, manzanas «sin información» del Censo, y las
@@ -16,7 +18,7 @@ cada uno, que la página pide con fetch apenas empieza (src/page.html, el marcad
                                                     (app.<hash>.js:N como en la consola del navegador, o solo N);
                                                     index.html:N o (index):N para una línea de la página
 """
-import hashlib, json, re, shutil
+import hashlib, json, os, re, shutil, subprocess
 import cli, hitos_spec
 from common import ROOT, DATA, CONFIG, require, loc
 from geom import dec, enc, pip, in_ring, area
@@ -78,6 +80,17 @@ def page():
 def script():
     """The script, one file (dist/assets/app.<hash>.js): a single function that the files of src/js/ open and close."""
     return ''.join(t for _, _, t in script_pieces())
+
+def sin_comentarios(js):
+    """The script without its comments, line by line the same (sin_comentarios.js, with node and node_modules/acorn)."""
+    require(ROOT / 'node_modules' / 'acorn', 'Ejecute: npm install')
+    if not shutil.which('node'): raise SystemExit('node no está en el PATH: build.py lo usa para quitar los comentarios del script (nodenv / brew install node; Linux: apt install nodejs o nvm)')
+    r = subprocess.run(['node', str(ROOT / 'pipeline' / 'sin_comentarios.js')], input=js.encode(), capture_output=True,
+                       env={**os.environ, 'NODE_PATH': str(ROOT / 'node_modules')})
+    if not r.returncode: return r.stdout.decode()
+    # a syntax error: publish it as it is, and tools/check.py (node --check) says where it is in src/
+    print('build: el script no compila (make check dice dónde):', next((l for l in r.stderr.decode().splitlines() if 'Error' in l), ''))
+    return js
 
 def where(line, pieces=script_pieces):
     """A line of the script (or of the page, with pieces=page_pieces: the markers that build.py fills take one line)
@@ -218,14 +231,15 @@ def main(*, where=None):
     (DIST / 'talca.html').unlink(missing_ok=True)   # the old fragment for Claude's artifacts (until October 2026)
     dump = lambda o: json.dumps(o, separators=(',', ':'), ensure_ascii=False).encode()
     urls = {k: asset(name, dump(o)) for k, (name, o) in files.items()}
-    three, app = asset('three-r128.js', THREE.read_bytes()), asset('app.js', script().encode())
+    three, app = asset('three-r128.js', THREE.read_bytes()), asset('app.js', sin_comentarios(script()).encode())
     t = page()
     for m in ('/*DATA*/', '<!--SCRIPTS-->'): assert t.count(m) == 1, f'src/page.html: el marcador {m} debe aparecer una vez'
     html = (t.replace('/*DATA*/', json.dumps(urls))
              .replace('<!--SCRIPTS-->', '<script>window.__go.then(()=>{for(const u of %s){const s=document.createElement("script");'
                       's.src=u;s.async=false;document.body.append(s);}});</script>' % json.dumps([three, app])))
     (DIST / 'index.html').write_text(html)
-    for f in sorted((SRC / 'site').iterdir()): shutil.copy(f, DIST / f.name)
+    shutil.rmtree(DIST / 'fonts', ignore_errors=True)   # a font that is gone from src/site/fonts/
+    shutil.copytree(SRC / 'site', DIST, dirs_exist_ok=True)
     size = lambda u: (DIST / u).stat().st_size
     print('dist/index.html:', len(html.encode()), 'bytes;', ', '.join(f'{u.split("/")[-1]}: {size(u)}' for u in [app, three, *urls.values()]))
 
