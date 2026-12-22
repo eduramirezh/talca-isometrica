@@ -26,9 +26,9 @@
     for (const a in vol) m[a] = { R: vol[a] * turns[a].R, T: vol[a] * turns[a].T, L: vol[a] * turns[a].L };
     return m;
   }
-  function twsc(vol, turns, r) {
+  function twsc(vol, turns, r, phv = PHV) {
     const mm = split(vol, turns), W = mm[r.M1], E = mm[r.M2], S = mm[r.m1], N = mm[r.m2];
-    const tcHV = 1.0 * PHV, tfHV = 0.9 * PHV;
+    const tcHV = 1.0 * phv, tfHV = 0.9 * phv;
     const c1 = cp(E.T + E.R, 4.1 + tcHV, 2.2 + tfHV), c4 = cp(W.T + W.R, 4.1 + tcHV, 2.2 + tfHV);
     const p01 = 1 - W.L / c1, p04 = 1 - E.L / c4;
     const pstar = (p0, a) => { const y = (a.T + a.R) / 1800; return y < 1 ? Math.max(0, 1 - (1 - p0) / (1 - y)) : 0; };
@@ -61,9 +61,9 @@
     }
     return out;
   }
-  function roundabout(vol, turns, order, icd = 28, vRing = 27 / 3.6) {
+  function roundabout(vol, turns, order, icd = 28, vRing = 27 / 3.6, phv = PHV) {
     const m = split(vol, turns), steps = { R: 1, T: 2, L: 3 };
-    const fpce = 1 + PHV, R = icd / 2 - 3, out = {};
+    const fpce = 1 + phv, R = icd / 2 - 3, out = {};
     order.forEach((a, i) => {
       let vc = 0;
       order.forEach((b, j) => {

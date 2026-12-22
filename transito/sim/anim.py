@@ -37,6 +37,7 @@ def geometry(net_path):
 
 def traces(E, control, offset):
     A = E["animacion"]
+    E = esquina.para(E, A["escenario"])
     t0, win, crop = run.WARM + A["desde_s"], A["ventana_s"], A["recorte_m"]
     tmp = tempfile.mkdtemp(dir=os.environ.get("SIM_TMP"))
     try:

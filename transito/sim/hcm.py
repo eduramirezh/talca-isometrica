@@ -5,8 +5,8 @@ transito/informes/<esquina>/hcm.js: deben dar lo mismo (pack.py lo revisa con no
 
     python transito/sim/hcm.py 2n-34o        # demora y nivel de servicio por rama en cada escenario de la esquina
 
-PARE (cap. 20): capacidades potenciales con tc y tf de una principal de una pista por sentido, 5 % de pesados
-(tc,HV = 1,0, tf,HV = 0,9), impedancias de rango 2-4, el bloqueo de la pista compartida por quien dobla a la
+PARE (cap. 20): capacidades potenciales con tc y tf de una principal de una pista por sentido, con los pesados de la
+esquina o del escenario (tc,HV = 1,0, tf,HV = 0,9), impedancias de rango 2-4, el bloqueo de la pista compartida por quien dobla a la
 izquierda desde la principal (p*0) y la capacidad de la pista compartida de la secundaria.
 Rotonda (cap. 22): c = 1380 exp(-1,02e-3 vc) en pc/h, con el flujo que circula frente a cada entrada.
 Demora de control con la fórmula del HCM (T = 0,25 h); para comparar lo mismo, se le suma la demora geométrica: lo
@@ -53,10 +53,10 @@ def cp(vc, tc, tf):
     return vc * math.exp(-vc * tc / 3600) / (1 - math.exp(-vc * tf / 3600))
 
 
-def twsc(vol, turns, r):
+def twsc(vol, turns, r, phv=PHV):
     m = {a: {k: vol[a] * s for k, s in turns[a].items()} for a in vol}
     W, E, S, N = m[r["M1"]], m[r["M2"]], m[r["m1"]], m[r["m2"]]
-    tcHV, tfHV = 1.0 * PHV, 0.9 * PHV
+    tcHV, tfHV = 1.0 * phv, 0.9 * phv
     c1 = cp(E["T"] + E["R"], 4.1 + tcHV, 2.2 + tfHV)     # izquierda desde M1, contra lo que viene de M2
     c4 = cp(W["T"] + W["R"], 4.1 + tcHV, 2.2 + tfHV)
     p01, p04 = 1 - W["L"] / c1, 1 - E["L"] / c4
@@ -98,11 +98,11 @@ def twsc(vol, turns, r):
     return out
 
 
-def roundabout(vol, turns, order, icd=28, v_ring=27 / 3.6):
+def roundabout(vol, turns, order, icd=28, v_ring=27 / 3.6, phv=PHV):
     """order: las ramas en el sentido de la circulación (esquina.anillo)"""
     m = {a: {k: vol[a] * s for k, s in turns[a].items()} for a in vol}
     steps = {"R": 1, "T": 2, "L": 3}          # la salida de cada movimiento, en ramas desde la entrada
-    fpce = 1 + PHV * (2.0 - 1)
+    fpce = 1 + phv * (2.0 - 1)
     R = icd / 2 - 3
     out = {}
     for i, a in enumerate(order):
@@ -124,13 +124,14 @@ def roundabout(vol, turns, order, icd=28, v_ring=27 / 3.6):
 
 
 def todos(E, vol):
-    """{control: {rama: resultado}} para la esquina E (esquina.cargar)"""
+    """{control: {rama: resultado}} para la esquina E (esquina.cargar; de un escenario, esquina.para)"""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import esquina
     r, o = esquina.roles(E), esquina.anillo(E)
-    out = {"pare": twsc(vol, E["giros"], r)}
+    phv = E.get("pesados", PHV)
+    out = {"pare": twsc(vol, E["giros"], r, phv)}
     for c, p in E["rotondas"].items():
-        out[c] = roundabout(vol, E["giros"], o, icd=p["icd"], v_ring=p["vel_kmh"] / 3.6)
+        out[c] = roundabout(vol, E["giros"], o, icd=p["icd"], v_ring=p["vel_kmh"] / 3.6, phv=phv)
     return out
 
 
@@ -147,6 +148,6 @@ if __name__ == "__main__":
     import esquina
     E = esquina.cargar(sys.argv[1])
     for k, s in E["escenarios"].items():
-        for c, res in todos(E, s["vol"]).items():
+        for c, res in todos(esquina.para(E, k), s["vol"]).items():
             print(f"{k:8} {c:8}", {a: (round(x["d"], 1), x["los"], round(x["x"], 2)) for a, x in res.items()},
                   round(promedio(res), 1))

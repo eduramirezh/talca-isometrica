@@ -5,6 +5,9 @@ una calle principal (dos ramas opuestas, con preferencia hoy) y una secundaria (
 JSON (ver 2n-34o.json) da el rumbo de cada rama (grados desde el norte, en el sentido del reloj, medido a 40-110 m
 del nodo: osm_esquina.py), las rotondas a probar, los giros, los escenarios de demanda, el barrido y la animación.
 
+Cada escenario dice su `origen`: "supuesto", "medido" (viene de un conteo, el de su `conteo` en la lista `conteos`,
+con sus propios `giros` y `pesados`) o "derivado" (otro escenario por un factor). Los escribe conteo.py.
+
 Rutas: transito/redes/<nombre>/ (las redes de SUMO, fuera de git: las rehace build.py),
 transito/resultados/<nombre>/ (los JSON de los experimentos) y transito/informes/<nombre>/ (la página).
 """
@@ -13,6 +16,7 @@ import os
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CLAVES = ("N", "E", "S", "W")
+ORIGENES = ("supuesto", "medido", "derivado")
 
 
 def ruta(*p):
@@ -28,10 +32,37 @@ def cargar(nombre):
     if sorted(E["principal"] + E["secundaria"]) != sorted(CLAVES):
         raise SystemExit(f"{nombre}: principal y secundaria deben repartir las cuatro ramas")
     for k in CLAVES:
-        if abs(sum(E["giros"][k].values()) - 1) > 1e-6:
-            raise SystemExit(f"{nombre}: los giros de {k} no suman 1")
+        for g in [E["giros"]] + [s["giros"] for s in E["escenarios"].values() if "giros" in s]:
+            if abs(sum(g[k].values()) - 1) > 1e-6:
+                raise SystemExit(f"{nombre}: los giros de {k} no suman 1")
+    ids = {c["id"] for c in E.get("conteos", [])}
+    for k, s in E["escenarios"].items():
+        if s.get("origen", "supuesto") not in ORIGENES:
+            raise SystemExit(f"{nombre}: el origen de {k} debe ser uno de {ORIGENES}")
+        if s.get("origen") == "medido" and s.get("conteo") not in ids:
+            raise SystemExit(f"{nombre}: {k} dice ser medido y su conteo no está en `conteos`")
     E["rumbos"] = {k: E["ramas"][k]["rumbo"] for k in CLAVES}
     return E
+
+
+def para(E, esc):
+    """la esquina con los giros y los pesados del escenario esc, si los trae (los medidos), o los generales"""
+    s = E["escenarios"][esc]
+    return {**E, **{k: s[k] for k in ("giros", "pesados") if k in s}}
+
+
+def texto(o, sangria=0, ancho=190):
+    """el JSON de una esquina como está escrito a mano: lo que cabe en una línea, en una línea"""
+    una = json.dumps(o, ensure_ascii=False)
+    hijos = o.values() if isinstance(o, dict) else o if isinstance(o, list) else ()
+    plano = not any(isinstance(h, (dict, list)) for h in hijos)
+    if not isinstance(o, (dict, list)) or not o or ((plano or sangria > 2) and sangria and len(una) + sangria <= ancho):
+        return una
+    p = " " * (sangria + 2)
+    if isinstance(o, dict):
+        f = [f"{p}{json.dumps(k, ensure_ascii=False)}: {texto(v, sangria + 2, ancho)}" for k, v in o.items()]
+        return "{\n" + ",\n".join(f) + "\n" + " " * sangria + "}"
+    return "[\n" + ",\n".join(p + texto(v, sangria + 2, ancho) for v in o) + "\n" + " " * sangria + "]"
 
 
 def dirs(E):

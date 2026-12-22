@@ -5,6 +5,7 @@
 - El porqué de cada paso: [docs/METODOLOGIA.md §18](../docs/METODOLOGIA.md).
 - Las fuentes consultadas, también las que no se pudieron usar: [docs/FUENTES.md, «Tránsito»](../docs/FUENTES.md).
 - Las perillas de SUMO y las trampas: [.claude/rules/transito.md](../.claude/rules/transito.md).
+- **Reemplazar los volúmenes supuestos por un conteo:** [CONTEO.md](CONTEO.md) (qué volúmenes cambiarían la respuesta, el protocolo, el contador para el teléfono y la secuencia).
 - Lo que falta: [docs/PENDIENTES.md](../docs/PENDIENTES.md), «Los estudios de tránsito».
 
 ## Estructura
@@ -12,6 +13,8 @@
 ```
 esquinas/<id>.json      la esquina: nodo de OSM, rumbo de cada rama, principal y secundaria, rotondas, giros,
                         escenarios, barrido, animación y notas (de dónde sale cada número)
+CONTEO.md               cómo contar en la esquina y rehacer el estudio con lo contado
+conteos/<id>/           los CSV de los conteos reales que usa una esquina (aparece con el primero)
 sim/esquina.py          lee el JSON: rutas, roles (M1, M2, m1, m2), el orden del anillo, el destino de cada giro
 sim/osm_esquina.py      las ramas de un nodo de OSM y un borrador del JSON (solo biblioteca estándar)
 sim/build.py            las redes de SUMO -> redes/<id>/ (fuera de git)
@@ -20,8 +23,11 @@ sim/calibrate.py        el comportamiento en el cruce contra las capacidades del
 sim/experiments.py      escenarios (10 semillas) y barrido (3), y el HCM -> resultados/<id>/{named,sweep,hcm}.json
 sim/hcm.py              el método del HCM 6 (cap. 20 y 22); informes/<id>/hcm.js es su copia en JavaScript
 sim/anim.py, pack.py    la animación y los datos del informe -> informes/<id>/{anim,data}.json
+sim/conteo.py           un conteo (CSV): lo revisa, lo lleva a la hora con su ± y lo escribe en la esquina
+sim/umbrales.py         desde qué volúmenes cambia la respuesta y el margen de cada escenario
+sim/ensayo.py           la secuencia entera con un conteo sintético, en una copia temporal
 sim/captura.py          el informe en Chromium: errores, ancho y capturas
-informes/<id>/          el informe: index.html, hcm.js, data.json, anim.json (una página sola)
+informes/<id>/          el informe: index.html, hcm.js, data.json, anim.json (una página sola); y contador.html, para contar
 ```
 
 ## Correr
@@ -42,9 +48,9 @@ Las semillas son fijas: con SUMO 1.29 y estos archivos, `experiments.py` da los 
 ## Una esquina nueva
 
 1. Busque el nodo del cruce en openstreetmap.org («Consultar objetos») y corra `python3 transito/sim/osm_esquina.py --nodo <id> --escribir <nombre>`.
-2. Revise el borrador: qué par es la principal (la que hoy tiene preferencia; el orden de `principal` y `secundaria` define los roles), los giros, los escenarios y el reparto del barrido. Escriba en `notas` de dónde sale cada número; si hay conteos, su fecha y fuente.
+2. Revise el borrador: qué par es la principal (la que hoy tiene preferencia; el orden de `principal` y `secundaria` define los roles), los giros, los escenarios y el reparto del barrido. Escriba en `notas` de dónde sale cada número, y el `origen` de cada escenario; un conteo entra con `conteo.py`.
 3. `build.py`, `calibrate.py` (la calibración de 2n-34o vale para otra esquina de una pista por sentido a 50 km/h, pero es mejor tener la propia), `experiments.py`, `anim.py`, `pack.py`.
-4. El informe: copie `informes/2n-34o/index.html` y `hcm.js` a `informes/<nombre>/` y cambie los textos propios de la esquina (contexto, datos, a quién pedirlo). Los números los lee de `data.json`.
+4. El informe: copie `informes/2n-34o/index.html` y `hcm.js` a `informes/<nombre>/` y cambie los textos propios de la esquina (contexto, datos, a quién pedirlo). Los números los lee de `data.json`. Para contar ahí, copie también `contador.html` y cambie su título y su bloque «esquina».
 
 ## 2 Norte con 34 Oriente (diciembre de 2026)
 
@@ -70,4 +76,4 @@ Lo que concluye, sobre el barrido, donde coinciden los dos métodos:
 
 Calibración contra el HCM 6 (error cuadrático medio relativo de la capacidad): PARE 16,5 % (`jmTimegapMinor=2`, `jmStopSignWait=0.5`, `impatience=0.3`), rotonda 14,4 % (`impatience=0.3`), minirrotonda 18,3 % (`impatience=0.6`).
 
-Para afinarlo, lo que más pesa es un conteo de la punta de la tarde: con la calculadora del informe («Con tus conteos») se ve al tiro de qué lado del borde cae.
+Para afinarlo, lo que más pesa es un conteo de la punta de la tarde. La tarde supuesta deja de darle la ventaja a la rotonda si las dos calles traen 13 % menos, o si 34 Oriente sola trae 30 % menos; la mañana supuesta, con 5 % y 12 % menos (`umbrales.py`). Cómo contar y qué correr después: [CONTEO.md](CONTEO.md).

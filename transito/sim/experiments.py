@@ -52,7 +52,7 @@ def main(nombre, which=("named", "sweep")):
     jobs = []
     if "named" in which:
         for (k, s), c, seed in itertools.product(E["escenarios"].items(), ctl, range(1, 11)):
-            jobs.append((E, "named", k, c, s["vol"], seed))
+            jobs.append((esquina.para(E, k), "named", k, c, s["vol"], seed))
     if "sweep" in which:
         B = E["barrido"]
         for M, m, c, seed in itertools.product(B["principal"], B["secundaria"], ctl, range(1, 4)):
@@ -67,7 +67,7 @@ def main(nombre, which=("named", "sweep")):
         res[kind].setdefault(key, {})[c] = agg(g)
     for kind in which:
         guardar(os.path.join(out, f"{kind}.json"), res[kind])
-    H = {"named": {k: hcm.todos(E, s["vol"]) for k, s in E["escenarios"].items()},
+    H = {"named": {k: hcm.todos(esquina.para(E, k), s["vol"]) for k, s in E["escenarios"].items()},
          "sweep": {f"{M}_{m}": hcm.todos(E, esquina.barrido(E, M, m))
                    for M, m in itertools.product(E["barrido"]["principal"], E["barrido"]["secundaria"])}}
     guardar(os.path.join(out, "hcm.json"), H)

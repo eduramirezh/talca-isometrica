@@ -20,6 +20,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "pipeline"))
+import esquina  # noqa: E402
 import net  # noqa: E402  (pipeline/net.py: User-Agent y reintentos)
 
 API = "https://api.openstreetmap.org/api/0.6"
@@ -109,7 +110,7 @@ def borrador(nodo, c, R):
         "rotondas": {"minirot": {"nombre": "Minirrotonda", "R": 7.0, "ancho": 4.5, "vel_kmh": 20, "icd": 19},
                      "rotonda": {"nombre": "Rotonda compacta", "R": 11.0, "ancho": 5.0, "vel_kmh": 27, "icd": 28}},
         "pesados": 0.05, "giros": giros,
-        "escenarios": {"punta": {"label": "Punta (supuesta)", "vol": vol}},
+        "escenarios": {"punta": {"label": "Punta (supuesta)", "vol": vol, "origen": "supuesto"}},
         "barrido": {"principal": [400, 600, 800, 1000, 1200, 1400, 1600, 1800],
                     "secundaria": [50, 100, 150, 200, 250, 300, 400, 500, 600, 800],
                     "reparto": {k: 0.5 for k in "WESN"}},
@@ -135,7 +136,7 @@ def main():
         if os.path.exists(p):
             raise SystemExit(f"{p} ya existe")
         with open(p, "w") as f:
-            json.dump(borrador(a.nodo, c, cardinal(rs)), f, ensure_ascii=False, indent=2)
+            f.write(esquina.texto(borrador(a.nodo, c, cardinal(rs))) + "\n")
         print("escrito", p)
 
 
