@@ -4,6 +4,7 @@
 # package-lock.json. tools/check.py (pins, en make check y el hook de pre-commit) lo exige, y también que los
 # encabezados PEP 723 de tools/ repitan las versiones de requirements*.txt: Dependabot no los lee, así que al aceptar un
 # PR de pip hay que cambiarlos igual (make check dice cuáles). El Makefile y tests/golden.py leen requirements.txt.
+# Cada PR pasa por .github/workflows/revision.yml (make check, make lint y make smoke).
 version: 2
 updates:
   - package-ecosystem: npm
@@ -24,6 +25,19 @@ updates:
       # three.js va en r128 a propósito: winMat() (src/js/40-three.js) reemplaza trozos del sombreador de esa versión
       # (CLAUDE.md, Convenciones: Dependencias). Se sube a mano, revisando eso.
       - dependency-name: three
+
+  - package-ecosystem: github-actions
+    directory: "/"           # .github/workflows/: cada acción fija al SHA de un commit, con su versión en el comentario
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Santiago
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "Dependencias"
 
   - package-ecosystem: pip
     directory: "/"           # requirements.txt (Pillow, Playwright), requirements-geo.txt (tools/ml_buildings.py, sentinel.py) y

@@ -1,0 +1,59 @@
+# La revisión de cada pull request (también los de Dependabot) y de cada push a main, en Linux y desde un clon limpio:
+# sin raw/, modelo3d/mapa/ ni modelo3d/datos/, que no están en git (se saltan dos pruebas de tests/, las que leen raw/).
+#
+# Solo revisa: no publica (eso lo hace .githooks/pre-push desde el equipo de Edu), no usa secretos y su token solo lee.
+# Las versiones salen de donde ya estaban: Node, de devEngines en package.json; los paquetes, de package-lock.json y
+# requirements.txt; Python, el de la imagen (3.12 en ubuntu-24.04). Las acciones van fijas al SHA de un commit, con su
+# versión al lado: las sube Dependabot (.github/dependabot.yml) y tools/check.py (pins) falla si una no lo está.
+#
+# usos_order (tools/check.py) compara con HEAD, que aquí ya trae el cambio: esa trampa la ve solo el hook de pre-commit.
+name: Revisión
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: revision-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true   # un push nuevo al mismo PR reemplaza la corrida anterior
+
+jobs:
+  check:
+    name: make check y make lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: make check
+      - run: make lint
+
+  smoke:
+    name: make smoke (Chromium, sin GPU)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Playwright (requirements.txt) y su Chromium
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet -r requirements.txt
+          "$RUNNER_TEMP/venv/bin/playwright" install --with-deps --only-shell chromium
+      - run: make smoke PW="$RUNNER_TEMP/venv/bin/python"
