@@ -21,16 +21,16 @@
   },
   "pesados": 0.05,
   "giros": {
-    "W": {"R": 0.15, "T": 0.75, "L": 0.10},
-    "E": {"R": 0.10, "T": 0.75, "L": 0.15},
-    "S": {"R": 0.25, "T": 0.25, "L": 0.50},
-    "N": {"R": 0.30, "T": 0.45, "L": 0.25}
+    "W": {"R": 0.15, "T": 0.75, "L": 0.1},
+    "E": {"R": 0.1, "T": 0.75, "L": 0.15},
+    "S": {"R": 0.25, "T": 0.25, "L": 0.5},
+    "N": {"R": 0.3, "T": 0.45, "L": 0.25}
   },
   "escenarios": {
-    "valle": {"label": "Valle (mediodía)", "vol": {"W": 400, "E": 400, "S": 80, "N": 60}},
-    "manana": {"label": "Punta mañana (7:30–8:30)", "vol": {"W": 450, "E": 750, "S": 120, "N": 100}},
-    "tarde": {"label": "Punta tarde (18:00–19:00)", "vol": {"W": 750, "E": 550, "S": 150, "N": 90}},
-    "tarde20": {"label": "Punta tarde +20 % (crecimiento)", "vol": {"W": 900, "E": 660, "S": 180, "N": 108}}
+    "valle": {"label": "Valle (mediodía)", "vol": {"W": 400, "E": 400, "S": 80, "N": 60}, "origen": "supuesto"},
+    "manana": {"label": "Punta mañana (7:30–8:30)", "vol": {"W": 450, "E": 750, "S": 120, "N": 100}, "origen": "supuesto"},
+    "tarde": {"label": "Punta tarde (18:00–19:00)", "vol": {"W": 750, "E": 550, "S": 150, "N": 90}, "origen": "supuesto"},
+    "tarde20": {"label": "Punta tarde +20 % (crecimiento)", "vol": {"W": 900, "E": 660, "S": 180, "N": 108}, "origen": "derivado", "derivado": {"de": "tarde", "factor": 1.2}}
   },
   "barrido": {
     "principal": [400, 600, 800, 1000, 1200, 1400, 1600, 1800],

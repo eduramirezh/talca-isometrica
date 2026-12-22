@@ -3,11 +3,13 @@
     python transito/sim/pack.py 2n-34o
 
 data.json lleva los escenarios, el barrido (SUMO y HCM), la calibración y los roles y el orden del anillo que usa
-hcm.js. Si hay node, revisa que hcm.js (la calculadora del informe) dé lo mismo que hcm.py en cada escenario.
+hcm.js; de cada escenario, también su origen (supuesto, medido, derivado) y, si es medido, sus giros, sus pesados y
+su conteo: con uno medido, imprime las líneas del informe que siguen diciendo «supuesto». Si hay node, revisa que hcm.js (la calculadora del informe) dé lo mismo que hcm.py en cada escenario.
 Las demoras del HCM se cortan en 900 s (trampa «El HCM se dispara cerca de capacidad cero»).
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -48,10 +50,13 @@ def main(nombre):
     calrows = [{"c": r["scenario"], "m": r["mov"], "vc": r["vc"], "sumo": r["cap"], "hcm": round(r["hcm"])}
                for r in cal if P.get(r["scenario"]) == r["beh"]]
     out = {"esquina": E["nombre"], "maj": E["barrido"]["principal"], "min": E["barrido"]["secundaria"],
-           "turns": E["giros"], "roles": esquina.roles(E), "ccw": esquina.anillo(E),
+           "turns": E["giros"], "pesados": E.get("pesados", hcm.PHV), "roles": esquina.roles(E), "ccw": esquina.anillo(E),
            "rot": {c: {k: p[k] for k in ("nombre", "icd", "vel_kmh")} for c, p in E["rotondas"].items()},
            "ramas": {k: E["ramas"][k]["nombre"] for k in K},
-           "scen": {k: {"label": s["label"], "vol": s["vol"]} for k, s in E["escenarios"].items()},
+           "scen": {k: {"label": s["label"], "vol": s["vol"], "origen": s.get("origen", "supuesto"),
+                        **{x: s[x] for x in ("giros", "pesados", "conteo") if x in s}}
+                    for k, s in E["escenarios"].items()},
+           "conteos": E.get("conteos", []),
            "named": {k: {c: sumo_cell(v[c]) for c in v} for k, v in named.items()},
            "named_hcm": {k: {c: hcm_cell(v[c]) for c in v} for k, v in H["named"].items()},
            "sweep": {k: {c: {kk: r1(v[c][kk]) for kk in ("delay", "delay_minor", "delay_major", "teleports")}
@@ -64,15 +69,23 @@ def main(nombre):
     js = os.path.join(O, "hcm.js")
     if shutil.which("node") and os.path.exists(js):
         prueba = ("const H=require(process.argv[1]),D=require(process.argv[2]);let m=0;"
-                  "for(const[k,s]of Object.entries(D.scen))for(const c of Object.keys(D.named_hcm[k])){"
-                  "const r=c==='pare'?H.twsc(s.vol,D.turns,D.roles):H.roundabout(s.vol,D.turns,D.ccw,D.rot[c].icd,D.rot[c].vel_kmh/3.6);"
-                  "for(const a of 'NSEW')m=Math.max(m,Math.abs(Math.min(r[a].d,900)-D.named_hcm[k][c]['delay_'+a]))}"
+                  "for(const[k,s]of Object.entries(D.scen)){const t=s.giros||D.turns,p=s.pesados??D.pesados;for(const c of Object.keys(D.named_hcm[k])){"
+                  "const r=c==='pare'?H.twsc(s.vol,t,D.roles,p):H.roundabout(s.vol,t,D.ccw,D.rot[c].icd,D.rot[c].vel_kmh/3.6,p);"
+                  "for(const a of 'NSEW')m=Math.max(m,Math.abs(Math.min(r[a].d,900)-D.named_hcm[k][c]['delay_'+a]))}}"
                   "console.log(m.toFixed(3))")
         dif = float(subprocess.run(["node", "-e", prueba, js, os.path.join(O, "data.json")],
                                    capture_output=True, text=True, check=True).stdout)
         print(f"hcm.js contra hcm.py: diferencia máxima {dif} s")
         if dif > 0.1:
             raise SystemExit("hcm.js y hcm.py no dan lo mismo: corrija la copia en JavaScript")
+    medidos = [k for k, s in E["escenarios"].items() if s.get("origen") == "medido"]
+    html = os.path.join(O, "index.html")
+    if medidos and os.path.exists(html):
+        print(f"medidos: {', '.join(medidos)}. Revise estas líneas de {html}, que hablan de tránsito supuesto o sin conteos:")
+        with open(html) as f:
+            for i, ln in enumerate(f, 1):
+                if re.search(r"supuest|no hay conteos", ln, re.I) and "<script" not in ln and "=>" not in ln:
+                    print(f"  {i}: {re.sub(r'<[^>]+>', '', ln).strip()[:150] or ln.strip()[:150]}")
 
 
 if __name__ == "__main__":

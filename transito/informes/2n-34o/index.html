@@ -138,7 +138,7 @@ code{font-size:14px;overflow-wrap:anywhere}
   <div>
    <h3>Cómo leerlo</h3>
    <p>Cada celda es una hora de tráfico: filas según cuántos vehículos pasan por 2 Norte (ambos sentidos), columnas según 34 Oriente. La cifra es cuánto cambia la espera media por vehículo al pasar del PARE a la rotonda; negativa es ahorro.</p>
-   <p>Los puntos amarillos son los cuatro escenarios supuestos. Si sabes cuánto tráfico hay, ubícate en la celda; si no, la calculadora de abajo te dice cómo contarlo en 15 minutos.</p>
+   <p>Los puntos amarillos son los escenarios supuestos (uno medido en la esquina sale en verde). Si sabes cuánto tráfico hay, ubícate en la celda; si no, la calculadora de abajo te dice cómo contarlo en 15 minutos.</p>
    <h3>Por qué los dos métodos difieren con poco tráfico</h3>
    <p>SUMO mide lo que cada auto pierde de verdad: frenar a 27 km/h para la rotonda cuesta 1 a 2 s en 2 Norte. El HCM suma además un tiempo de servicio fijo de unos 3 s en cada ceda el paso y un recorrido más largo, por lo que castiga más a la rotonda: si 34 Oriente lleva poco (menos de unos 250 veh/h con 1.000 en 2 Norte, o 150 con 1.400) da ganador al PARE por 5 a 10 s. Ambos coinciden en dónde colapsa el PARE.</p>
    <h3>Con 2 Norte muy cargada, gana hasta 2 Norte</h3>
@@ -152,7 +152,7 @@ code{font-size:14px;overflow-wrap:anywhere}
  <div class="wrap calc">
   <div>
    <h2>Con tus conteos</h2>
-   <p>Párate en la esquina en la hora punta y cuenta 15 minutos los vehículos que llegan por cada calle. Una moto cuenta como medio auto y un bus como dos.</p>
+   <p>Párate en la esquina en la hora punta y cuenta 15 minutos los vehículos que llegan por cada calle. Cada vehículo cuenta uno, también una moto o un bus: el método ya incluye los pesados.</p>
    <div class="seg" id="presets" role="group" aria-label="Escenarios supuestos"></div>
    <div class="inp" style="margin-top:12px">
     <label>2 Norte, desde el poniente<input type="number" id="vW" min="0" step="1" inputmode="numeric"></label>
@@ -226,7 +226,7 @@ code{font-size:14px;overflow-wrap:anywhere}
    <ul>
     <li>Dirección de Tránsito de la Municipalidad de Talca: decide la señalización y las obras menores.</li>
     <li>SEREMI de Transportes del Maule y su UOCT: tienen cámaras y conteos de los ejes de la ciudad.</li>
-    <li>Un conteo oficial de esta intersección se puede comprar a la Subsecretaría de Transportes (<a href="https://chileatiende.gob.cl/fichas/23628-solicitar-informacion-de-transito">ChileAtiende</a>): unas 7,4 UF por intersección.</li>
+    <li>Un conteo oficial de esta intersección se puede comprar a la Subsecretaría de Transportes, si existe (<a href="https://chileatiende.gob.cl/fichas/23628-solicitar-informacion-de-transito">ChileAtiende</a>): 0,2 UF por hora los periódicos y unas 7,4 UF los continuos.</li>
    </ul>
   </div>
  </div>
@@ -238,7 +238,7 @@ code{font-size:14px;overflow-wrap:anywhere}
   <div class="cols3">
    <div>
     <h3>Datos</h3>
-    <p>No hay conteos públicos de esta esquina. Las cuentas de la <a href="https://x.com/MTTMaule/status/2054161957666607458">SEREMITT Maule</a> informan alzas de flujo en 2 Norte sin cifras. Una tesis de la UCM sobre 2 Norte entre 30 y 34 Oriente midió flujos (<a href="http://repositorio.ucm.cl/handle/ucm/2670">repositorio UCM</a>), pero el repositorio no se pudo leer. SECTRA vende mediciones y redes calibradas.</p>
+    <p>No hay conteos públicos de esta esquina. Las cuentas de la <a href="https://x.com/MTTMaule/status/2054161957666607458">SEREMITT Maule</a> informan alzas de flujo en 2 Norte sin cifras. Una tesis de la UCM sobre 2 Norte entre 30 y 34 Oriente midió flujos (<a href="https://repositorioinstitucional.ucm.cl/handle/ucm/1820">repositorio UCM</a>), pero su texto pide la cuenta de la biblioteca. SECTRA vende mediciones y redes calibradas.</p>
     <p>La geometría viene de OpenStreetMap (nodo 535765100): ángulos reales de las cuatro calles, un carril por sentido, 50 km/h.</p>
    </div>
    <div>
@@ -319,7 +319,7 @@ function heat() {
   const px = m => ml + (idx(cols, m) + .5) * cw, py = M => mt + (rows.length - 1 - idx(D.maj, M) + .5) * ch;
   for (const k in D.scen) {
     const v = D.scen[k].vol, M = v.W + v.E, m = v.S + v.N;
-    out += `<circle cx="${px(m)}" cy="${py(M)}" r="7" fill="#f2c230" stroke="#15181c" stroke-width="2"><title>${D.scen[k].label}</title></circle>`;
+    out += `<circle cx="${px(m)}" cy="${py(M)}" r="7" fill="${D.scen[k].origen === "medido" ? "#2fae66" : "#f2c230"}" stroke="#15181c" stroke-width="2"><title>${D.scen[k].label} (${D.scen[k].origen})</title></circle>`;
   }
   heatSvg.innerHTML = out;
   $("#heatTitle").textContent = src === "sumo" ? "La rotonda gana en casi todo el mapa; el PARE solo empata con poco tráfico"
@@ -330,7 +330,7 @@ document.querySelectorAll("#cuando input").forEach(i => i.addEventListener("chan
 
 /* ---------- calculator ---------- */
 const AP = [["W", "2 Norte desde el poniente"], ["E", "2 Norte desde el oriente"], ["S", "34 Oriente desde el sur"], ["N", "34 Oriente desde el norte"]];
-let turns = null;
+let turns = null, heavy = .05;
 function turnInputs() {
   $("#turns").innerHTML = `<span></span><span>Der.</span><span>Derecho</span><span>Izq.</span>` + AP.map(([a, n]) =>
     `<span>${n}</span>` + ["R", "T", "L"].map(m => `<input type="number" id="t${a}${m}" min="0" max="100" value="${Math.round(turns[a][m] * 100)}" aria-label="${n} ${m}">`).join("")).join("");
@@ -345,8 +345,8 @@ function calc() {
     tt[a] = {R: r[0] / s, T: r[1] / s, L: r[2] / s};
   }
   try { localStorage.setItem("r2n34o", JSON.stringify({vol, tt})); } catch (e) {}
-  const rb = c => HCM.roundabout(vol, tt, D.ccw, D.rot[c].icd, D.rot[c].vel_kmh / 3.6);
-  const P = HCM.twsc(vol, tt, D.roles), R = rb("rotonda"), Mi = rb("minirot");
+  const rb = c => HCM.roundabout(vol, tt, D.ccw, D.rot[c].icd, D.rot[c].vel_kmh / 3.6, heavy);
+  const P = HCM.twsc(vol, tt, D.roles, heavy), R = rb("rotonda"), Mi = rb("minirot");
   const cap = d => Math.min(d, 900);
   const avg = (X, ks) => [...ks].reduce((s, a) => s + X[a].v * cap(X[a].d), 0) / [...ks].reduce((s, a) => s + X[a].v, 0);
   const cell = x => `${x.d >= 900 ? "&gt;15 min" : fmtS(x.d)} <small>${x.los}</small>`;
@@ -366,13 +366,14 @@ function calc() {
 function setupCalc() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem("r2n34o")); } catch (e) {}
-  turns = saved?.tt || JSON.parse(JSON.stringify(D.turns));
+  const usar = k => { turns = JSON.parse(JSON.stringify(D.scen[k].giros || D.turns)); heavy = D.scen[k].pesados ?? D.pesados; };
+ usar("tarde"); turns = saved?.tt || turns;
   turnInputs();
   setVol(saved?.vol || D.scen.tarde.vol);
   $("#presets").innerHTML = Object.entries(D.scen).map(([k, s]) => `<button data-k="${k}">${s.label.split(" (")[0]}</button>`).join("");
-  $("#presets").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { setVol(D.scen[b.dataset.k].vol); calc(); }));
+  $("#presets").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { usar(b.dataset.k); turnInputs(); setVol(D.scen[b.dataset.k].vol); calc(); }));
   AP.forEach(([a]) => $("#v" + a).addEventListener("input", calc));
-  $("#reset").addEventListener("click", () => { turns = JSON.parse(JSON.stringify(D.turns)); turnInputs(); setVol(D.scen.tarde.vol); calc(); });
+  $("#reset").addEventListener("click", () => { usar("tarde"); turnInputs(); setVol(D.scen.tarde.vol); calc(); });
   calc();
 }
 
@@ -380,7 +381,7 @@ function setupCalc() {
 function tables() {
   const rows = Object.entries(D.named).map(([k, v]) => {
     const s = D.scen[k];
-    return `<tr><td>${s.label}</td><td>${nf.format(s.vol.W + s.vol.E)} / ${nf.format(s.vol.S + s.vol.N)}</td>` +
+    return `<tr><td>${s.label} <small>${s.origen}</small></td><td>${nf.format(s.vol.W + s.vol.E)} / ${nf.format(s.vol.S + s.vol.N)}</td>` +
       ["pare", "minirot", "rotonda"].map(c => `<td class="${c === "pare" ? "p" : c === "rotonda" ? "b" : ""}">${fmtS(v[c].delay_minor)}</td>`).join("") +
       ["pare", "rotonda"].map(c => `<td>${fmtS(v[c].delay_major)}</td>`).join("") +
       ["pare", "rotonda"].map(c => `<td>${fmtS(v[c].delay)} <small>±${nf1.format(v[c].delay_ci)}</small></td>`).join("") +
@@ -388,7 +389,7 @@ function tables() {
   }).join("");
   $("#scTab").innerHTML = `<thead><tr><th>Escenario</th><th>veh/h 2 N / 34 O</th><th>34 O PARE</th><th>34 O mini</th><th>34 O rotonda</th><th>2 N PARE</th><th>2 N rotonda</th><th>Todos PARE</th><th>Todos rotonda</th><th>Cola 34 O sur PARE</th><th>Cola rotonda</th><th>CO₂ kg/h PARE / rot.</th></tr></thead><tbody>${rows}</tbody>`;
   const n = {W: "2 N, poniente", E: "2 N, oriente", S: "34 O, sur", N: "34 O, norte"};
-  $("#volTab").innerHTML = `<thead><tr><th>veh/h</th>${Object.keys(D.scen).map(k => `<th>${D.scen[k].label.split(" (")[0].replace("Punta ", "")}</th>`).join("")}<th>Der/Der/Izq %</th></tr></thead><tbody>` +
+  $("#volTab").innerHTML = `<thead><tr><th>veh/h</th>${Object.keys(D.scen).map(k => `<th>${D.scen[k].label.split(" (")[0].replace("Punta ", "")}<br><small>${D.scen[k].origen}</small></th>`).join("")}<th>Der/Der/Izq %</th></tr></thead><tbody>` +
     "WESN".split("").map(a => `<tr><td>${n[a]}</td>${Object.values(D.scen).map(s => `<td>${s.vol[a]}</td>`).join("")}<td>${["R", "T", "L"].map(m => Math.round(D.turns[a][m] * 100)).join("/").replace(/^(\d+)\/(\d+)\/(\d+)$/, "$1/$2/$3")}</td></tr>`).join("") + "</tbody>";
   $("#volTab thead th:last-child").textContent = "Der/Dcho/Izq %";
 }

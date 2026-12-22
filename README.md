@@ -200,7 +200,7 @@ modelo3d/args.gd, fps.gd, glb.gd   las banderas de la línea de comandos (más l
 tools/check.py           revisión rápida del repo (make check), con las trampas de config/ y data/ que se pueden comprobar; .githooks/pre-commit la corre antes de cada commit (make hooks)
 tools/datadiff.py        qué cambió en los data/*.json (de una línea): claves, tamaños y elementos distintos contra HEAD u otra versión
 tests/                   pruebas del pipeline que corre make check (test_pipeline.py: huellas en Python y en la plantilla, geometría, línea de comandos; test_preparar.py: tools/preparar.sh rehace los enlaces rotos de un worktree) y golden.py (make golden: la salida de cada comando del pipeline, antes y después de un cambio)
-transito/                estudios de tránsito de una esquina, fuera de la maqueta: esquinas/<id>.json (la esquina), sim/ (SUMO calibrado contra el HCM 6, y el HCM), resultados/ e informes/ (2 Norte con 34 Oriente: PARE o rotonda); requirements-transito.txt
+transito/                estudios de tránsito de una esquina, fuera de la maqueta: esquinas/<id>.json (la esquina), sim/ (SUMO calibrado contra el HCM 6, y el HCM), resultados/ e informes/ (2 Norte con 34 Oriente: PARE o rotonda); CONTEO.md, cómo contar en la esquina y rehacer el estudio (el contador para el teléfono, conteo.py, umbrales.py); requirements-transito.txt
 docs/                    metodología, fuentes, investigación de proyectos similares
 ```
 

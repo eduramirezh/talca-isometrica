@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contador 2 Norte–34 Oriente</title>
+<!-- Anota un conteo de tránsito en la esquina y lo exporta al CSV que lee transito/sim/conteo.py. Una página sola, sin
+     red: cárguela antes de salir. Cómo contar: transito/CONTEO.md. Para otra esquina, copie el archivo y cambie el
+     título y el bloque «esquina» (los mismos nombres y rumbos de transito/esquinas/<id>.json: lo revisa make check). -->
+<script type="application/json" id="esquina">
+{"id": "2n-34o", "nombre": "2 Norte con 34 Oriente", "principal": ["W", "E"], "secundaria": ["S", "N"],
+ "ramas": {"N": {"rumbo": 24.2, "calle": "34 Oriente", "nombre": "34 Oriente desde el norte"},
+           "E": {"rumbo": 110.1, "calle": "2 Norte", "nombre": "2 Norte desde el oriente"},
+           "S": {"rumbo": 202.1, "calle": "34 Oriente", "nombre": "34 Oriente desde el sur"},
+           "W": {"rumbo": 289.9, "calle": "2 Norte", "nombre": "2 Norte desde el poniente"}}}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121417);--ink:light-dark(#15181c,#f1efe9);--mute:light-dark(#555b63,#a9adb3);--rule:light-dark(#d5d5d0,#343940);--panel:light-dark(#f3f3ef,#1b1f23);--a:light-dark(#1658b8,#3f7fdc);--b:light-dark(#8a4b00,#b86a10);--on:#fff;--red:light-dark(#c01f27,#ff6b70);--yel:#f2c230}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:760px;margin:0 auto;padding:12px 16px 96px}
+h1{font-size:21px;margin:4px 0 2px}h2{font-size:17px;margin:0}
+p{margin:6px 0}.note{color:var(--mute);font-size:15px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none;border:1px solid var(--rule);background:var(--panel);border-radius:8px;min-height:44px;padding:8px 12px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:1px}
+label{display:block;margin:12px 0;font-weight:600}
+label input:not([type=checkbox]),label select{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);font-weight:400}
+label.ch{display:flex;gap:10px;align-items:center}label.ch input{width:22px;height:22px;flex:none}
+.pr{background:var(--a);border-color:var(--a);color:var(--on);font-weight:700}
+.top{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.top b{font-size:28px;font-variant-numeric:tabular-nums}
+.ens{background:var(--yel);color:#15181c;font-weight:700;padding:4px 10px;border-radius:6px;margin:8px 0}
+.card{margin-top:12px;border-top:4px solid var(--a);padding-top:6px}.card.sec{border-color:var(--b)}
+.g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.liv{min-height:92px;background:var(--a);border-color:var(--a);color:var(--on);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;line-height:1.15}
+.sec .liv{background:var(--b);border-color:var(--b)}
+.liv .n{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}.liv small,.ped small{font-size:13px}
+.liv .fl{font-size:22px;line-height:1}
+.pes{min-height:48px;font-size:15px}.ped{width:100%;margin-top:8px}
+.liv:active,.pes:active,.ped:active{filter:brightness(1.35)}
+.fila{display:flex;align-items:center;gap:8px;margin-top:8px}.fila span{flex:1}.fila b{min-width:2ch;text-align:center;font-size:22px;font-variant-numeric:tabular-nums}.fila button{min-width:52px;font-size:20px}
+.bar{position:fixed;inset:auto 0 0 0;background:var(--bg);border-top:1px solid var(--rule);padding:8px 16px calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center}
+.bar button{flex:1;max-width:240px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:6px;border-bottom:1px solid var(--rule);text-align:right}td:first-child,th:first-child{text-align:left}
+textarea{width:100%;height:130px;font:13px/1.4 ui-monospace,Menlo,monospace;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:8px}
+.fx{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.err{color:var(--red);font-weight:600}
+[hidden]{display:none!important}
+.hoja{display:none}
+@media print{main,.bar{display:none!important}.hoja{display:block;color:#000;font:11pt/1.3 system-ui,sans-serif}.hoja h1{font-size:15pt}.hoja table{font-size:10pt;table-layout:fixed}.hoja td,.hoja th{border:1px solid #000;text-align:center;padding:3px}.hoja td{height:30mm;vertical-align:bottom}.hoja td:first-child{width:auto;text-align:left;vertical-align:middle}@page{size:A4 landscape;margin:10mm}}
+</style>
+</head>
+<body>
+<main>
+ <section id="ini">
+  <h1>Contar en <span class="nom"></span></h1>
+  <p class="note">Todo queda en este teléfono hasta que lo exporte. Funciona sin red, pero no cierre ni recargue la pestaña sin conexión.</p>
+  <label>Quién cuenta<input id="quien" maxlength="60" autocomplete="off"></label>
+  <p class="note">Bastan las iniciales: el archivo queda en un repositorio público.</p>
+  <label>Qué va a contar<select id="modo">
+   <option value="alt">Una persona: una calle a la vez, por turnos</option>
+   <option value="P"></option><option value="Q"></option>
+   <option value="todo">Las cuatro ramas (video o tableta)</option></select></label>
+  <label>Minutos de cada intervalo<select id="dur"><option>5</option><option>10</option><option>15</option></select></label>
+  <label>De dónde<select id="metodo"><option value="en vivo">En la esquina, en vivo</option><option value="video">De un video</option></select></label>
+  <label id="lvid" hidden>Fecha y hora en que empieza el video<input id="cuando" type="datetime-local"></label>
+  <label class="ch"><input type="checkbox" id="ped" checked><span>Contar también peatones</span></label>
+  <label class="ch"><input type="checkbox" id="ens"><span>Es un ensayo (el archivo sale marcado como sintético)</span></label>
+  <p class="err" id="e0" hidden></p>
+  <div class="fx"><button class="pr" id="go">Empezar a contar</button><button id="ver">Ver lo guardado</button><button id="imp">Imprimir la hoja de papel</button></div>
+ </section>
+
+ <section id="con" hidden>
+  <div class="top"><span id="que"></span><b id="reloj" role="timer"></b></div>
+  <p class="ens" data-ens hidden>Ensayo: estos números no son un conteo</p>
+  <div id="cards"></div>
+  <div id="filas"></div>
+  <p class="note">Una vuelta en U es «izquierda». Moto, auto, camioneta y colectivo: el botón grande. Bus, minibús y camión: «pesado».</p>
+  <p class="err" id="e1" hidden></p>
+ </section>
+
+ <section id="dat" hidden>
+  <h1>Lo contado</h1>
+  <p class="ens" data-ens hidden>Ensayo: estos números no son un conteo</p>
+  <div class="scroll"><table id="tab"></table></div>
+  <label>Nota (clima, corte de calle, choque, evento)<input id="nota" maxlength="200"></label>
+  <div class="fx"><button class="pr" id="comp">Compartir el CSV</button><button id="desc">Descargar</button><button id="copi">Copiar</button></div>
+  <p class="note" id="ok" role="status"></p>
+  <textarea id="csv" readonly aria-label="El CSV"></textarea>
+  <p class="note">Después, en el computador: <code>python3 transito/sim/conteo.py <span class="eid"></span> archivo.csv</code></p>
+  <div class="fx"><button id="seguir">Seguir contando</button><button id="borrar">Borrar todo</button></div>
+ </section>
+</main>
+<div class="bar" id="bar" hidden><button id="undo">Deshacer</button><button id="pausa" aria-pressed="false">Pausa</button><button id="fin">Terminar</button></div>
+<section class="hoja" id="hoja"></section>
+
+<script>
+{
+const $ = s => document.querySelector(s), E = JSON.parse($("#esquina").textContent), K = "conteo-" + E.id;
+const MOV = [["izq", "↰", 90], ["recto", "↑", 180], ["der", "↱", -90]], NOMB = {izq: "izquierda", recto: "recto", der: "derecha"};
+const ang = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+const destino = (r, g) => Object.keys(E.ramas).filter(k => k !== r).reduce((a, b) => ang(E.ramas[b].rumbo, E.ramas[r].rumbo + g) < ang(E.ramas[a].rumbo, E.ramas[r].rumbo + g) ? b : a);
+const LADO = {N: "norte", E: "oriente", S: "sur", W: "poniente"};
+const hacia = (r, g) => { const k = destino(r, g); return `${E.ramas[k].calle} ${LADO[k]}`; };
+const calle = p => E.ramas[E[p][0]].calle, dos = n => String(n).padStart(2, "0");
+const vacio = () => ({quien: "", modo: "alt", dur: 5, metodo: "en vivo", ped: true, ens: false, nota: "", hechos: [], act: null, i: 0, sig: null, cola: {}});
+let S = vacio(), pausado = false, ultimo = 0, seguro = null, luz = null;
+try { S = {...S, ...JSON.parse(localStorage.getItem(K) || "{}")}; } catch (e) {}
+function guardar() {
+  try { localStorage.setItem(K, JSON.stringify(S)); $("#e1").hidden = true; }
+  catch (e) { $("#e1").textContent = "Este navegador no guarda los datos: exporte antes de cerrar la pestaña."; $("#e1").hidden = false; }
+}
+const ramasDe = i => S.modo === "todo" ? [...E.principal, ...E.secundaria] : S.modo === "P" ? E.principal : S.modo === "Q" ? E.secundaria : i % 2 ? E.secundaria : E.principal;
+
+/* ---- intervalos: en vivo los cierra el reloj; de un video, la persona. «seg» son los segundos contados de verdad:
+   una pausa, o el teléfono dormido más de 20 s, no suman (conteo.py divide por esos minutos) */
+function abrir(t) {
+  const c = {};
+  for (const r of ramasDe(S.i)) { c[r] = {}; for (const [m] of MOV) c[r][m + "_liv"] = c[r][m + "_pes"] = 0; c[r].peatones = 0; }
+  S.act = {t, seg: 0, dur: S.dur, c, cola0: {...S.cola}, pila: []};
+  ultimo = Date.now(); pausado = false; guardar(); pintar();
+}
+function cerrar(sigue) {
+  const a = S.act, fin = a.t + a.dur * 60000;
+  const min = S.metodo === "video" ? a.dur : Math.round(Math.min(a.seg, a.dur * 60) / 6) / 10;
+  if (min > 0) S.hechos.push({t: a.t, min, ped: S.ped, c: a.c, cola: Object.fromEntries(E.secundaria.map(r => [r, [a.cola0[r] ?? 0, S.cola[r] ?? 0]]))});
+  S.i++; S.sig = fin; S.act = null;
+  if (navigator.vibrate) navigator.vibrate(200);
+  if (sigue) abrir(S.metodo === "video" ? fin : Math.max(fin, Date.now() - 1000)); else { guardar(); mostrar("dat"); }
+}
+setInterval(() => {
+  if (!S.act || S.metodo === "video") return;
+  const n = Date.now(), d = n - ultimo; ultimo = n;
+  const tope = S.act.t + S.act.dur * 60000;
+  if (!pausado && d < 20000) S.act.seg += Math.max(0, Math.min(n, tope) - (n - d)) / 1000;
+  if (n >= tope) { guardar(); cerrar(!pausado); return; }
+  if (Math.floor(n / 5000) !== Math.floor((n - d) / 5000)) guardar();   // los segundos contados sobreviven a una recarga
+  reloj();
+}, 500);
+function reloj() {
+  if (S.metodo === "video") { const d = new Date(S.act.t); $("#reloj").textContent = `${dos(d.getHours())}:${dos(d.getMinutes())}`; return; }
+  const s = Math.max(0, Math.ceil((S.act.t + S.act.dur * 60000 - Date.now()) / 1000));
+  $("#reloj").textContent = pausado ? "en pausa" : `${Math.floor(s / 60)}:${dos(s % 60)}`;
+}
+
+/* ---- la pantalla de contar */
+function pintar() {
+  const rs = Object.keys(S.act.c);
+  $("#que").textContent = `Intervalo ${S.i + 1}: ` + (rs.length > 2 ? "las cuatro ramas" : E.ramas[rs[0]].calle);
+  $("#cards").innerHTML = rs.map(r => `<div class="card ${E.secundaria.includes(r) ? "sec" : ""}"><h2>${E.ramas[r].nombre}</h2><div class="g">` +
+    MOV.map(([m, f, g]) => `<button class="liv" data-k="${r}.${m}_liv" aria-label="${E.ramas[r].nombre}, ${NOMB[m]}"><span class="fl">${f}</span><span class="n"></span><small>${hacia(r, g)}</small></button>`).join("") +
+    MOV.map(([m]) => `<button class="pes" data-k="${r}.${m}_pes" aria-label="${E.ramas[r].nombre}, ${NOMB[m]}, pesado">pesado <span class="n"></span></button>`).join("") +
+    `</div>${S.ped ? `<button class="ped" data-k="${r}.peatones">Peatón que cruza ${E.ramas[r].calle} al ${LADO[r]} <b class="n"></b></button>` : ""}</div>`).join("");
+  $("#filas").innerHTML = `<div class="card sec"><h2>Vehículos en fila ahora</h2>` + E.secundaria.map(r =>
+    `<div class="fila"><span>${E.ramas[r].nombre}</span><button data-q="${r},-1" aria-label="uno menos en fila, ${E.ramas[r].nombre}">−</button><b id="q${r}"></b><button data-q="${r},1" aria-label="uno más en fila, ${E.ramas[r].nombre}">+</button></div>`).join("") +
+    `<p class="note">Déjelo al día, sobre todo al cambiar de intervalo.</p></div>`;
+  $("#fin").textContent = S.metodo === "video" ? "Cerrar intervalo" : "Terminar";
+  $("#pausa").textContent = S.metodo === "video" ? "Terminar" : "Pausa";
+  numeros(); reloj();
+}
+function numeros() {
+  document.querySelectorAll("[data-k]").forEach(b => { const [r, k] = b.dataset.k.split("."); b.querySelector(".n").textContent = S.act.c[r][k]; });
+  E.secundaria.forEach(r => $("#q" + r).textContent = S.cola[r] ?? 0);
+  $("#undo").disabled = !S.act.pila.length;
+}
+$("#con").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-k]"), q = ev.target.closest("[data-q]");
+  if (!S.act || pausado && b) return;
+  if (b) { const [r, k] = b.dataset.k.split("."); S.act.c[r][k]++; S.act.pila.push(b.dataset.k); }
+  else if (q) { const [r, d] = q.dataset.q.split(","); S.cola[r] = Math.max(0, (S.cola[r] ?? 0) + +d); }
+  else return;
+  numeros(); guardar();
+});
+$("#undo").addEventListener("click", () => { const x = S.act.pila.pop(); if (x) { const [r, k] = x.split("."); S.act.c[r][k]--; numeros(); guardar(); } });
+const dosVeces = (b, t, f) => { if (seguro === b) { seguro = null; f(); return; } const o = b.textContent; seguro = b; b.textContent = t; setTimeout(() => { if (seguro === b) { seguro = null; b.textContent = o; } }, 3000); };
+$("#fin").addEventListener("click", ev => S.metodo === "video" ? cerrar(true) : dosVeces(ev.target, "¿Terminar?", () => cerrar(false)));
+$("#pausa").addEventListener("click", ev => {
+  if (S.metodo === "video") return dosVeces(ev.target, "¿Descartar el abierto?", () => { S.act = null; guardar(); mostrar("dat"); });
+  pausado = !pausado; ultimo = Date.now(); ev.target.textContent = pausado ? "Seguir" : "Pausa"; ev.target.setAttribute("aria-pressed", pausado); reloj();
+});
+
+/* ---- el CSV, con las columnas de conteo.py; vacío es «no se contó» */
+function csv() {
+  const limpio = s => String(s).replace(/[\r\n]+/g, " ").trim(), out = [`# esquina: ${E.id}`, `# quien: ${limpio(S.quien)}`, `# metodo: ${S.metodo}`, `# sintetico: ${S.ens ? "si" : "no"}`];
+  if (limpio(S.nota)) out.push(`# nota: ${limpio(S.nota)}`);
+  out.push("fecha,inicio,minutos,rama,izq_liv,izq_pes,recto_liv,recto_pes,der_liv,der_pes,peatones,cola_ini,cola_fin");
+  for (const h of S.hechos) {
+    const d = new Date(h.t), f = `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())},${dos(d.getHours())}:${dos(d.getMinutes())},${h.min}`;
+    for (const r of [...E.principal, ...E.secundaria]) {
+      const c = h.c[r], q = h.cola[r];
+      if (c || q) out.push([f, r, ...MOV.flatMap(([m]) => [c ? c[m + "_liv"] : "", c ? c[m + "_pes"] : ""]), c && h.ped ? c.peatones : "", ...(q || ["", ""])].join(","));
+    }
+  }
+  return out.join("\n") + "\n";
+}
+const archivo = () => { const d = new Date(S.hechos[0]?.t ?? Date.now()); return `${S.ens ? "ensayo-" : ""}${E.id}-${d.getFullYear()}${dos(d.getMonth() + 1)}${dos(d.getDate())}-${dos(d.getHours())}${dos(d.getMinutes())}.csv`; };
+function tabla() {
+  const suma = (h, rs) => rs.every(r => h.c[r]) ? rs.reduce((s, r) => s + MOV.reduce((t, [m]) => t + h.c[r][m + "_liv"] + h.c[r][m + "_pes"], 0), 0) : "—";
+  $("#tab").innerHTML = `<thead><tr><th>Desde</th><th>min</th><th>${calle("principal")}</th><th>${calle("secundaria")}</th><th>En fila al final</th></tr></thead><tbody>` + (S.hechos.map(h => {
+    const d = new Date(h.t);
+    return `<tr><td>${dos(d.getHours())}:${dos(d.getMinutes())}</td><td>${String(h.min).replace(".", ",")}</td><td>${suma(h, E.principal)}</td><td>${suma(h, E.secundaria)}</td><td>${E.secundaria.map(r => h.cola[r][1]).join(" + ")}</td></tr>`;
+  }).join("") || `<tr><td colspan="5">Todavía no hay intervalos terminados.</td></tr>`) + "</tbody>";
+  $("#csv").value = csv(); $("#ok").textContent = "";
+  for (const b of ["#comp", "#desc", "#copi"]) $(b).disabled = !S.hechos.length;
+}
+$("#nota").addEventListener("input", ev => { S.nota = ev.target.value; $("#csv").value = csv(); guardar(); });
+const dice = t => $("#ok").textContent = t;
+$("#copi").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(csv()); dice("Copiado."); }
+  catch (e) { $("#csv").focus(); $("#csv").select(); let ok = false; try { ok = document.execCommand("copy"); } catch (x) {} dice(ok ? "Copiado." : "No se pudo copiar solo: el texto quedó seleccionado; cópielo a mano."); }
+});
+$("#desc").addEventListener("click", () => {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv()], {type: "text/csv"})); a.download = archivo();
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  dice("Si no aparece en las descargas, use Copiar.");
+});
+$("#comp").addEventListener("click", async () => {
+  const f = new File([csv()], archivo(), {type: "text/csv"});
+  try {
+    if (navigator.canShare?.({files: [f]})) await navigator.share({files: [f]});
+    else if (navigator.share) await navigator.share({title: archivo(), text: csv()});
+    else dice("Este navegador no comparte archivos: use Descargar o Copiar.");
+  } catch (e) { if (e.name !== "AbortError") dice("No se pudo compartir: use Descargar o Copiar."); }
+});
+$("#borrar").addEventListener("click", ev => dosVeces(ev.target, "¿Borrar todo?", () => { S = {...vacio(), quien: S.quien}; guardar(); location.reload(); }));
+
+/* ---- pantallas */
+function mostrar(q) {
+  for (const s of ["ini", "con", "dat"]) $("#" + s).hidden = s !== q;
+  $("#bar").hidden = q !== "con"; document.querySelectorAll("[data-ens]").forEach(e => e.hidden = !S.ens);
+  if (q === "dat") { $("#nota").value = S.nota; tabla(); }
+  if (q === "ini") for (const b of ["#ens"]) $(b).disabled = S.hechos.length > 0;   // no mezcla ensayo y conteo
+  scrollTo(0, 0);
+}
+async function despierto() { try { luz = await navigator.wakeLock?.request("screen"); } catch (e) {} }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S.act) despierto(); });
+$("#go").addEventListener("click", () => {
+  const falta = !$("#quien").value.trim() ? "Escriba quién cuenta." : $("#metodo").value === "video" && !$("#cuando").value && !(S.sig && S.metodo === "video") ? "Falta la fecha y hora en que empieza el video." : "";
+  $("#e0").textContent = falta; $("#e0").hidden = !falta; if (falta) return;
+  const antes = S.metodo;
+  Object.assign(S, {quien: $("#quien").value.trim(), modo: $("#modo").value, dur: +$("#dur").value, metodo: $("#metodo").value, ped: $("#ped").checked, ens: $("#ens").checked});
+  mostrar("con"); despierto();
+  abrir(S.metodo === "video" ? ($("#cuando").value ? new Date($("#cuando").value).getTime() : antes === "video" && S.sig) : Date.now());
+});
+$("#ver").addEventListener("click", () => mostrar("dat"));
+$("#seguir").addEventListener("click", () => mostrar("ini"));
+$("#imp").addEventListener("click", () => print());
+$("#metodo").addEventListener("change", ev => { const v = ev.target.value === "video"; $("#lvid").hidden = !v; if (v) { $("#modo").value = "todo"; $("#dur").value = "15"; } });
+$("#modo").addEventListener("change", ev => $("#dur").value = ev.target.value === "alt" ? "5" : "15");
+
+document.querySelectorAll(".nom").forEach(e => e.textContent = E.nombre); document.querySelectorAll(".eid").forEach(e => e.textContent = E.id);
+$("#modo").options[1].textContent = `Solo ${calle("principal")} (dos personas)`; $("#modo").options[2].textContent = `Solo ${calle("secundaria")} (dos personas)`;
+$("#quien").value = S.quien; $("#modo").value = S.modo; $("#dur").value = S.dur; $("#metodo").value = S.metodo; $("#ped").checked = S.ped; $("#ens").checked = S.ens; $("#lvid").hidden = S.metodo !== "video";
+$("#hoja").innerHTML = `<h1>Conteo en ${E.nombre} · un cuarto de hora por hoja</h1><p>Fecha ____________ &nbsp; Empieza ____:____ &nbsp; Minutos ______ &nbsp; Quién ____________________ &nbsp; Nota ________________________________</p>
+<table><colgroup><col style="width:15%">${MOV.map(() => `<col style="width:15%"><col style="width:7%">`).join("")}<col style="width:7%"><col style="width:6%"><col style="width:6%"></colgroup><thead><tr><th rowspan="2">Llegan por</th>${MOV.map(([m, f]) => `<th colspan="2">${f} ${NOMB[m]}</th>`).join("")}<th rowspan="2">Peatones que cruzan esta rama</th><th rowspan="2">En fila al empezar</th><th rowspan="2">En fila al terminar</th></tr>
+<tr>${MOV.map(() => `<th>livianos</th><th>pesados</th>`).join("")}</tr></thead><tbody>${[...E.principal, ...E.secundaria].map(r => `<tr><td><b>${r}</b> · ${E.ramas[r].nombre}</td>${"<td></td>".repeat(7)}${E.secundaria.includes(r) ? "<td></td><td></td>" : "<td>—</td><td>—</td>"}</tr>`).join("")}</tbody></table>
+<p>Palotes de cinco en cinco. Livianos: moto, auto, camioneta, colectivo. Pesados: bus, minibús, camión. Vuelta en U: izquierda. Lo que no contó, déjelo vacío; si no pasó ninguno, 0. En la fila: los detenidos detrás del PARE.</p>`;
+if (S.act) { mostrar("con"); pintar(); ultimo = Date.now(); if (S.metodo !== "video") despierto(); } else mostrar("ini");
+}
+</script>
+</body>
+</html>
